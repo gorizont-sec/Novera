@@ -51,10 +51,12 @@
             android:orientation="vertical"
             android:paddingLeft="20dp" android:paddingRight="20dp" android:paddingBottom="18dp">
 
-            <!-- Cover BESAR: selebar layar (disingkronkan persegi di kode), sudut membulat -->
+            <!-- Cover BESAR: selebar layar (disingkronkan persegi di kode), sudut membulat.
+                 transitionName "np_cover" = shared element dari sampul mini player (v0.9.12). -->
             <com.novera.app.util.MusicArt android:id="@+id/npArt"
                 android:layout_width="match_parent" android:layout_height="@dimen/music_np_art_big"
                 android:layout_marginTop="4dp"
+                android:transitionName="np_cover"
                 android:contentDescription="@string/music_cd_art"/>
             <TextView android:id="@+id/npEmptyHint" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:gravity="center" android:layout_marginTop="6dp" android:textSize="11.5sp"
