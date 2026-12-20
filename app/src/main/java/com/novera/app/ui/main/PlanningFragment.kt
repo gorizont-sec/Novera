@@ -31,6 +31,10 @@ class PlanningFragment : Fragment() {
 
     override fun onViewCreated(v: View, s: Bundle?) {
         val sid = world.visibleSeries().firstOrNull()?.id
+        // v0.9.18: tombol ☰ membuka sidebar.
+        v.findViewById<View>(R.id.btnSidebar).setOnClickListener {
+            (activity as? MainActivity)?.openSidebar()
+        }
         v.findViewById<View>(R.id.btnHideTarget).setOnClickListener {
             v.findViewById<View>(R.id.cardTarget).visibility = View.GONE
             Ext.demoToast(requireContext(), "Target disembunyikan — tidak ada paksaan produktivitas")

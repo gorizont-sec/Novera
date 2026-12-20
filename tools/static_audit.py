@@ -796,7 +796,7 @@ allowBackup angle background centerColor checked clickable clipToPadding color c
 // audit pra-rilis: backup ketat + hanya HTTPS
 dataExtractionRules fullBackupContent usesCleartextTraffic networkSecurityConfig
 contentDescription dashGap dashWidth drawable drawableEnd drawablePadding drawableStart drawableTint elevation
-ellipsize endColor exported fillColor fillViewport focusable fontFamily foreground gravity height hint icon id
+ellipsize endColor exported fillColor fillViewport fitsSystemWindows focusable fontFamily foreground gravity height hint icon id
 imeOptions inputType insetBottom insetTop label layout_gravity layout_height layout_margin layout_marginBottom
 layout_marginEnd layout_marginLeft layout_marginRight layout_marginTop layout_weight layout_width letterSpacing
 lineHeight lineSpacingExtra max maxLines maxSdkVersion min minHeight minLines name navigationBarColor orientation padding thumb thumbOffset

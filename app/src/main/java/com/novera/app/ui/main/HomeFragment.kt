@@ -37,6 +37,10 @@ class HomeFragment : Fragment() {
         v.findViewById<TextView>(R.id.tvName).text = world.user.name
         v.findViewById<View>(R.id.avatar).setOnClickListener { Ext.go(requireContext(), ProfileActivity::class.java) }
         v.findViewById<View>(R.id.btnBell).setOnClickListener { Ext.go(requireContext(), NotificationsActivity::class.java) }
+        // v0.9.18: tombol ☰ membuka sidebar (Pengaturan menempel di dasarnya).
+        v.findViewById<View>(R.id.btnSidebar).setOnClickListener {
+            (activity as? MainActivity)?.openSidebar()
+        }
         v.findViewById<View>(R.id.musicBtnHome).setOnClickListener { Ext.go(requireContext(), com.novera.app.ui.music.MusicHubActivity::class.java) }
         v.findViewById<View>(R.id.musicCardHome).setOnClickListener { Ext.go(requireContext(), com.novera.app.ui.music.MusicHubActivity::class.java) }
         v.findViewById<View>(R.id.netBtnHome).setOnClickListener { Ext.go(requireContext(), com.novera.app.ui.music.MusicNetActivity::class.java) }

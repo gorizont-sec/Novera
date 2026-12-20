@@ -8,8 +8,13 @@
         android:orientation="vertical" android:paddingLeft="20dp" android:paddingRight="20dp"
         android:paddingBottom="110dp">
 
+        <ImageButton android:id="@+id/btnSidebar" android:layout_width="42dp" android:layout_height="42dp"
+            android:layout_marginLeft="-10dp" android:layout_marginTop="6dp"
+            android:src="@drawable/ic_menu" app:tint="@color/gold_text"
+            android:background="?selectableItemBackgroundBorderless"
+            android:contentDescription="@string/cd_open_menu"/>
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="14dp" android:text="@string/nav_planning"
+            android:layout_marginTop="2dp" android:text="@string/nav_planning"
             android:textSize="17sp" android:textStyle="bold" android:textColor="@color/text_primary"/>
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginTop="2dp" android:text="Melihat pekerjaan, bukan menekan. Target bisa disembunyikan."

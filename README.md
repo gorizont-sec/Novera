@@ -2,19 +2,20 @@
 
 > *Build worlds. Write stories.* · Android native (Kotlin + XML) · `com.novera.app` · minSdk 24 / targetSdk 34
 
-**Versi saat ini: `0.9.17` (`versionCode 18`)** — nilai ini dibaca dari `versionName` di
+**Versi saat ini: `0.9.18` (`versionCode 19`)** — nilai ini dibaca dari `versionName` di
 [`app/build.gradle.kts`](app/build.gradle.kts). Layar **Tentang Novera** menampilkan
 `"Versi ${BuildConfig.VERSION_NAME}"`, jadi nomor versi tidak pernah di-hardcode lagi.
 
-**v0.9.17 = sleep timer dijalankan service pemutaran**: hitungan tidak lagi bergantung
-pada `Handler` di proses UI. UI mengirim custom command Media3 berisi batas akhir
-waktu; `NoveraMediaService` menjadwalkan sendiri dan menjeda pemutar (audio +
-notifikasi) tepat waktu, termasuk saat layar mati atau aplikasi di latar. Batas akhir
-disimpan sebagai waktu dinding dan dipulihkan setelah proses mati. Tema navy + emas
-dan Dynamic Bar tidak berubah. Lihat RELEASE_NOTES_v0.9.17.md.
+**v0.9.18 = sidebar ☰ (tahap 1 perombakan navigasi)**: tombol ☰ di header Beranda,
+Library, dan Planning membuka drawer dari kiri (drag tepi kiri, tutup dengan scrim
+atau tombol kembali). Header drawer memuat profil + status lokal + ringkasan proyek;
+**Pengaturan menempel di dasar drawer** dan sudah keluar dari Bottom Navigation Bar.
+Menu yang layarnya belum dibangun ditandai "Segera hadir" dan tidak bisa diklik. FAB
+disembunyikan di Pengaturan. Tema navy + emas dan Dynamic Bar tidak berubah. Lihat
+RELEASE_NOTES_v0.9.18.md.
 
-Angka aktual: **145 berkas Kotlin, 31 berkas tes (199 tes JVM), 102 layout,
-161 drawable, 54 activity (21 layar Music), 1 MediaSessionService, 1 FileProvider.**
+Angka aktual: **146 berkas Kotlin, 31 berkas tes (199 tes JVM), 102 layout,
+162 drawable, 54 activity (21 layar Music), 1 MediaSessionService, 1 FileProvider.**
 Build, tes JVM, lint, dan 5 audit statis terverifikasi di VM. Uji perangkat belum dijalankan —
 lihat [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
 
@@ -105,7 +106,7 @@ Heuristik tanpa compiler; dijalankan otomatis (informatif) di awal CI. **Bukan p
 │   └── src/
 │       ├── main/
 │       │   ├── AndroidManifest.xml    # 54 <activity>, allowBackup=false, cleartext ditolak
-│       │   ├── java/com/novera/app/   # 145 file Kotlin
+│       │   ├── java/com/novera/app/   # 146 file Kotlin
 │       │   │   ├── NoveraApp.kt       # tema DayNight, container DI lazy, MusicOverlay, MotionFx
 │       │   │   ├── data/              # model, mock, db/ (Room v1), prefs/ (DataStore), repository/, di/
 │       │   │   ├── media/             # NoveraMediaService (Media3 MediaSessionService)

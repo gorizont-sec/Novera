@@ -1,17 +1,23 @@
 package com.novera.app.ui.main
 
 import android.os.Bundle
+import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityOptionsCompat
+import androidx.core.content.ContextCompat
+import androidx.core.view.GravityCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.drawerlayout.widget.DrawerLayout
 import androidx.fragment.app.Fragment
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -23,6 +29,11 @@ import com.novera.app.data.NovelStore
 import com.novera.app.data.Series
 import com.novera.app.ui.music.MusicNowPlayingActivity
 import com.novera.app.ui.notes.NoteEditActivity
+import com.novera.app.ui.notes.NotesActivity
+import com.novera.app.ui.settings.AboutActivity
+import com.novera.app.ui.settings.PrivacyActivity
+import com.novera.app.ui.tools.BackupActivity
+import com.novera.app.ui.tools.ImportExportActivity
 import com.novera.app.ui.series.CreateSeriesActivity
 import com.novera.app.ui.series.CreateVolumeActivity
 import com.novera.app.util.Ext
@@ -39,6 +50,9 @@ import com.novera.app.util.MusicPlayer
 class MainActivity : AppCompatActivity() {
 
     private var fabSheet: BottomSheetDialog? = null
+
+    /** v0.9.18: sidebar (DrawerLayout). Pengaturan menempel di dasar drawer. */
+    private lateinit var drawer: DrawerLayout
 
     /**
      * v0.9.15: tab utama disimpan (keep-alive) — perpindahan tab memakai show/hide,
@@ -154,21 +168,43 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         setupMusicMini()
+        drawer = findViewById(R.id.drawer)
+        setupSidebar()
         val nav = findViewById<BottomNavigationView>(R.id.bottomNav)
         nav.setOnItemSelectedListener { item ->
+            // v0.9.18: Pengaturan TIDAK ada di bottom bar (pindah ke dasar sidebar).
             when (item.itemId) {
                 R.id.nav_home -> showTab(TAB_HOME) { HomeFragment() }
                 R.id.nav_library -> showTab(TAB_LIBRARY) { LibraryFragment() }
                 R.id.nav_planning -> showTab(TAB_PLANNING) { PlanningFragment() }
-                R.id.nav_settings -> showTab(TAB_SETTINGS) { SettingsFragment() }
             }
             // v0.9.12: pop kenyal pada item yang baru aktif (indikator pil M3 sudah
             // meluncur sendiri antar tab; ini menambah rasa jelly saat berpindah).
             nav.findViewById<View>(item.itemId)?.let { Jelly.bounce(it) }
             true
         }
+        // Setelah Pengaturan dibuka dari sidebar, tab yang sama masih tampak terpilih.
+        // Ketukan ulang pada tab itu harus tetap membawa pengguna kembali ke tab tersebut.
+        nav.setOnItemReselectedListener { item ->
+            when (item.itemId) {
+                R.id.nav_home -> showTab(TAB_HOME) { HomeFragment() }
+                R.id.nav_library -> showTab(TAB_LIBRARY) { LibraryFragment() }
+                R.id.nav_planning -> showTab(TAB_PLANNING) { PlanningFragment() }
+            }
+        }
         showTab(TAB_HOME) { HomeFragment() }
         findViewById<ImageButton>(R.id.fab).setOnClickListener { fabMenu() }
+        // Tombol kembali menutup sidebar lebih dulu, baru keluar layar.
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (drawer.isDrawerOpen(GravityCompat.START)) {
+                    drawer.closeDrawers()
+                } else {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                }
+            }
+        })
         // Pembaruan otomatis (v0.9.9): cek GitHub Releases di background; bila ada versi
         // lebih baru, tampilkan dialog "Update Tersedia" (versi Saat ini → Baru, Unduh).
         UpdateDialogs.checkAndOffer(this) { dlg -> updateDialog = dlg }
@@ -235,6 +271,116 @@ class MainActivity : AppCompatActivity() {
                 .withEndAction { fab.visibility = View.GONE }.start()
         }
     }
+
+    // ======================= SIDEBAR (v0.9.18) =======================
+
+    /** Dipanggil tombol ☰ di header tiap halaman utama. */
+    fun openSidebar() {
+        if (!::drawer.isInitialized) return
+        drawer.openDrawer(GravityCompat.START)
+    }
+
+    private fun setupSidebar() {
+        val user = NovelStore.user
+        findViewById<TextView>(R.id.sideName).text = user.name
+        Ext.setAvatar(findViewById(R.id.sideAvatar), user.name, 0)
+        val series = NovelStore.visibleSeries()
+        val words = runCatching { series.sumOf { NovelStore.wordsOf(it.id) } }.getOrDefault(0)
+        findViewById<TextView>(R.id.sideSummary).text =
+            getString(R.string.sidebar_summary, series.size, words)
+
+        val list = findViewById<LinearLayout>(R.id.sideMenuList)
+        list.removeAllViews()
+        SidebarMenu.items().forEach { list.addView(sidebarRow(it)) }
+        // Pengaturan: baris terpisah yang menempel di dasar drawer.
+        findViewById<View>(R.id.rowSideSettings).setOnClickListener {
+            drawer.closeDrawers()
+            openSettingsTab()
+        }
+    }
+
+    /** BukaPengaturan tanpa bottom bar: FAB ikut disembunyikan oleh [syncFab]. */
+    private fun openSettingsTab() {
+        showTab(TAB_SETTINGS) { SettingsFragment() }
+        val nav = findViewById<BottomNavigationView>(R.id.bottomNav)
+        for (i in 0 until nav.menu.size()) nav.menu.getItem(i).isChecked = false
+    }
+
+    /** Satu baris sidebar: ikon gold, label, dan tanda "Segera hadir" bila belum ada layar. */
+    private fun sidebarRow(item: SidebarMenu.Item): View {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dpx(16), dpx(11), dpx(16), dpx(11))
+            isClickable = item.enabled
+            isFocusable = item.enabled
+            alpha = if (item.enabled) 1f else 0.45f
+            if (item.enabled) {
+                val tv = android.util.TypedValue()
+                if (theme.resolveAttribute(android.R.attr.selectableItemBackground, tv, true) &&
+                    tv.resourceId != 0
+                ) {
+                    foreground = ContextCompat.getDrawable(this@MainActivity, tv.resourceId)
+                }
+            }
+        }
+        row.addView(ImageView(this).apply {
+            setImageResource(item.icon)
+            setColorFilter(getColor(if (item.enabled) R.color.gold_text else R.color.text_tertiary))
+            layoutParams = LinearLayout.LayoutParams(dpx(20), dpx(20))
+            contentDescription = null
+        })
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(TextView(this).apply {
+            text = item.label
+            textSize = 14.5f
+            setTextColor(getColor(if (item.enabled) R.color.text_primary else R.color.text_tertiary))
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+        })
+        if (!item.enabled) col.addView(TextView(this).apply {
+            text = getString(R.string.sidebar_soon)
+            textSize = 10.5f
+            setTextColor(getColor(R.color.text_tertiary))
+        })
+        row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+            leftMargin = dpx(14)
+        })
+        if (item.enabled) row.setOnClickListener {
+            drawer.closeDrawers()
+            openTarget(item.target)
+        }
+        return row
+    }
+
+    private fun openTarget(target: SidebarMenu.Target) {
+        when (target) {
+            SidebarMenu.Target.HOME -> selectBottomTab(R.id.nav_home)
+            SidebarMenu.Target.LIBRARY -> selectBottomTab(R.id.nav_library)
+            SidebarMenu.Target.PLANNING -> selectBottomTab(R.id.nav_planning)
+            SidebarMenu.Target.NOTES -> Ext.go(this, NotesActivity::class.java)
+            SidebarMenu.Target.BACKUP -> Ext.go(this, BackupActivity::class.java)
+            SidebarMenu.Target.EXPORT -> Ext.go(this, ImportExportActivity::class.java)
+            SidebarMenu.Target.PRIVACY -> Ext.go(this, PrivacyActivity::class.java)
+            SidebarMenu.Target.ABOUT -> Ext.go(this, AboutActivity::class.java)
+            SidebarMenu.Target.SOON -> Unit
+        }
+    }
+
+    /** Pilih tab bottom bar; bila sudah aktif (mis. sehabis Pengaturan) tampilkan langsung. */
+    private fun selectBottomTab(itemId: Int) {
+        val nav = findViewById<BottomNavigationView>(R.id.bottomNav)
+        if (nav.selectedItemId != itemId) {
+            nav.selectedItemId = itemId
+            return
+        }
+        when (itemId) {
+            R.id.nav_home -> showTab(TAB_HOME) { HomeFragment() }
+            R.id.nav_library -> showTab(TAB_LIBRARY) { LibraryFragment() }
+            R.id.nav_planning -> showTab(TAB_PLANNING) { PlanningFragment() }
+        }
+    }
+
+    private fun dpx(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
     fun switchTab(itemId: Int) {
         findViewById<BottomNavigationView>(R.id.bottomNav).selectedItemId = itemId

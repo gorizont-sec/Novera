@@ -37,6 +37,11 @@
     <string name="cd_search">Cari</string>
     <string name="cd_cover">Cover art</string>
     <string name="cd_avatar">Avatar</string>
+    <string name="cd_open_menu">Buka menu</string>
+    <string name="sidebar_local_status">Lokal · tersimpan di perangkat</string>
+    <string name="sidebar_summary_loading">Menghitung ringkasan proyek…</string>
+    <string name="sidebar_summary">%1$d proyek · %2$d kata tersimpan</string>
+    <string name="sidebar_soon">Segera hadir</string>
 
     <!-- Tab series -->
     <string name="tab_overview">Overview</string>

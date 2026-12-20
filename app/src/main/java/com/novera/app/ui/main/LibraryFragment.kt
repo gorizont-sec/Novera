@@ -67,6 +67,10 @@ class LibraryFragment : Fragment() {
         rv = v.findViewById(R.id.rvLibrary)
         stateBox = v.findViewById(R.id.libStateContainer)
         refresh = v.findViewById(R.id.libRefresh)
+        // v0.9.18: tombol ☰ membuka sidebar.
+        v.findViewById<View>(R.id.btnSidebar).setOnClickListener {
+            (activity as? MainActivity)?.openSidebar()
+        }
         refresh?.onRefresh = {
             // Muat ulang data dari NovelStore TANPA menghapus kartu lama.
             // Indikator ∞ berputar di area header (InfinityRefreshLayout) sampai selesai.
