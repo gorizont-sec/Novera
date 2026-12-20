@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tag idempoten Motion FX (v0.9.12 Material 3 Expressive).
+         Dipakai sebagai kunci View.setTag agar efek jelly/elastic/collapse
+         hanya dipasang SATU kali per view. -->
+    <item name="tag_fx_press" type="id"/>
+    <item name="tag_fx_elastic" type="id"/>
+    <item name="tag_fx_collapse" type="id"/>
+    <item name="tag_fx_anim" type="id"/>
+    <item name="tag_fx_radius" type="id"/>
+    <item name="tag_fx_offset" type="id"/>
+</resources>
