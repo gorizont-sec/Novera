@@ -2,11 +2,18 @@
 
 > *Build worlds. Write stories.* · Android native (Kotlin + XML) · `com.novera.app` · minSdk 24 / targetSdk 34
 
-**Versi saat ini: `0.9.11` (`versionCode 12`)** — nilai ini dibaca dari `versionName` di
+**Versi saat ini: `0.9.13` (`versionCode 14`)** — nilai ini dibaca dari `versionName` di
 [`app/build.gradle.kts`](app/build.gradle.kts). Layar **Tentang Novera** menampilkan
 `"Versi ${BuildConfig.VERSION_NAME}"`, jadi nomor versi tidak pernah di-hardcode lagi.
 
-Angka aktual: **134 berkas Kotlin, 28 berkas tes (179 tes JVM), 102 layout,
+**v0.9.13 = gelombang Material 3 Expressive (lengkap)**: scroll elastis di semua daftar, tombol
+jelly + haptic + morph pil, collapsing header, transisi fade-through antar layar,
+mini player → Now Playing dengan shared element + geser-atas, tarik-ke-bawah untuk
+tutup dengan spring snap, jelly di semua bottom sheet — semuanya GPU-friendly dan
+menghormati reduced motion. (Tag v0.9.12 terbit lebih awal dari commit parsial dan
+digantikan oleh v0.9.13 yang memuat seluruh gelombang — lihat RELEASE_NOTES_v0.9.13.md.)
+
+Angka aktual: **139 berkas Kotlin, 29 berkas tes (185 tes JVM), 102 layout,
 161 drawable, 54 activity (21 layar Music), 1 MediaSessionService, 1 FileProvider.**
 Build, tes JVM, lint, dan 5 audit statis terverifikasi di VM. Uji perangkat belum dijalankan —
 lihat [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
@@ -29,6 +36,7 @@ Dokumentasi: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
 | Music: Now Playing v0.9.11 | Cover BESAR selebar layar, transport pil kapsul, chip kualitas/sumber, bar volume (bisa disembunyikan), menu titik tiga 12 aksi dalam 3 grup kartu — Dynamic Bar tetap ada |
 | Music: Repo Sumber v0.9.11 | Layar katalog 12 ekstensi (chip Semua/Metadata/Unduhan, status Terinstal/Pasang/Segera); sumber dilepas → hilang nyata dari pencarian & sheet unduhan |
 | Music: unduh v0.9.11 | Sheet "Download Dari" beranimasi dari bawah: chip sumber (Audius/Internet Archive) + Pilih Kualitas (MP3 320 / FLAC Hi-Res / FLAC Lossless / MP3 VBR) — masuk Music/Novera otomatis |
+| UI & Animasi M3 Expressive v0.9.13 | Scroll elastis semua daftar (stretch native API 31+ / bounce spring di bawahnya), tombol jelly (scale 0.92 + spring balik + haptic + morph pil), collapsing header, transisi fade-through tema, mini player → Now Playing shared element + geser-atas, tarik-ke-bawah tutup + spring snap, jelly di semua bottom sheet — Dynamic Bar & semua fitur lama utuh; reduced motion dihormati |
 | Perpustakaan perangkat | Pemindaian MediaStore + rekonsiliasi indeks |
 | Ikon resmi & splash | Adaptive icon + animasi splash 4 fase (2.500 ms) + video sinematik `novera_splash.mp4` |
 | Pembaruan otomatis (v0.9.10) | Deteksi versi terbaru dari GitHub Releases saat aplikasi dibuka; dialog "Update Tersedia" (Saat ini → Baru) + ringkasan **APA YANG BARU** dari catatan rilis → tombol **Unduh** → progres MB + persen → langsung pasang APK |
@@ -43,7 +51,7 @@ Dokumentasi: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
 | Resource linking, compile Kotlin, APK debug | Lolos di CI (build asli, bukan hanya heuristik) |
 | Crash awal (`SeriesAdapter`), NPE Library, `ivPin` | Diperbaiki; perlu uji ulang di perangkat |
 | Lint | 0 error, 1144 warning (triase di handoff) |
-| Unit test JVM | 179 tes, 0 gagal (termasuk 17 tes baru v0.9.11) |
+| Unit test JVM | 185 tes, 0 gagal (termasuk 6 tes kurva spring v0.9.13) |
 | Audit statis `tools/` | LULUS (static 0 blocker, member 0, unresolved 0, room 9/9, UI 15/15) |
 | Pembaruan dalam aplikasi | Aktif (v0.9.10): cek otomatis di `MainActivity`; dialog menampilkan catatan rilis dari body GitHub Release; unduhan ke `filesDir/updates` + pasang via FileProvider; rilis otomatis `release.yml` |
 | APK menimpa versi lama | Keystore debug tetap; **uninstall sekali** saat pemasangan pertama |
@@ -97,15 +105,15 @@ Heuristik tanpa compiler; dijalankan otomatis (informatif) di awal CI. **Bukan p
 │   └── src/
 │       ├── main/
 │       │   ├── AndroidManifest.xml    # 54 <activity>, allowBackup=false, cleartext ditolak
-│       │   ├── java/com/novera/app/   # 134 file Kotlin (21.035 baris)
-│       │   │   ├── NoveraApp.kt       # tema DayNight, container DI lazy, MusicOverlay
+│       │   ├── java/com/novera/app/   # 139 file Kotlin
+│       │   │   ├── NoveraApp.kt       # tema DayNight, container DI lazy, MusicOverlay, MotionFx
 │       │   │   ├── data/              # model, mock, db/ (Room v1), prefs/ (DataStore), repository/, di/
 │       │   │   ├── media/             # NoveraMediaService (Media3 MediaSessionService)
-│       │   │   ├── util/              # Ext, States, Music*, QueueDiff, IntentExtras, Dialogs, AppUpdate, NoveraFileProvider
+│       │   │   ├── util/              # Ext, States, Music*, Motion* (MotionCurves/Jelly/ElasticScroll/CollapseHeader/MotionFx), QueueDiff, IntentExtras, Dialogs, AppUpdate, NoveraFileProvider
 │       │   │   └── ui/                # adapters, auth, characters, discover, editor, main, notes,
 │       │   │                          # series, settings, timeline, tools, world, music
-│       │   └── res/                   # 102 layout, 161 drawable, menu, mipmap, color, values, xml
-│       ├── test/                      # 28 berkas tes JVM (179 tes; Room/DataStore via Robolectric)
+│       │   └── res/                   # 102 layout, 161 drawable, anim, menu, mipmap, color, values, xml
+│       ├── test/                      # 29 berkas tes JVM (185 tes; Room/DataStore via Robolectric)
 │       └── androidTest/               # LibraryFlowTest (Espresso, manual)
 ├── docs/                              # handoff PDF, master prompt, SCREEN_MAP, DATA_MODEL, TEST_PLAN
 ├── gradle/wrapper/gradle-wrapper.properties           # Gradle 8.7 (JAR dibuat workflow)
