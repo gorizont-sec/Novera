@@ -1,66 +1,103 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@color/bg" android:scrollbars="none">
+    android:orientation="vertical" android:background="@color/bg">
 
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="vertical" android:paddingLeft="20dp" android:paddingRight="20dp"
-        android:paddingBottom="110dp">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="14dp" android:layout_marginLeft="20dp"
+        android:text="@string/nav_settings"
+        android:textSize="17sp" android:textStyle="bold" android:textColor="@color/text_primary"/>
 
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="14dp" android:text="@string/nav_settings"
-            android:textSize="17sp" android:textStyle="bold" android:textColor="@color/text_primary"/>
+    <!-- v0.9.22: dua tab — Opsi (preferensi) dan FAQs (tanya jawab, bisa dicari). -->
+    <com.google.android.material.tabs.TabLayout
+        android:id="@+id/tabSettings" style="@style/Widget.Novera.TabLayout"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        app:tabMode="fixed" app:tabGravity="fill"/>
 
-        <!-- Profil -->
-        <com.google.android.material.card.MaterialCardView style="@style/Widget.Novera.Card"
-            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp"
-            android:foreground="?selectableItemBackground" android:clickable="true" android:focusable="true"
-            android:id="@+id/rowProfile">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="horizontal" android:gravity="center_vertical">
-                <TextView android:id="@+id/avatar" android:layout_width="46dp" android:layout_height="46dp"
-                    android:gravity="center" android:textSize="17sp" android:textStyle="bold"
-                    android:textColor="#F2E8CF" android:background="@drawable/bg_avatar_0"
-                    android:contentDescription="@string/cd_avatar"/>
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-                    android:layout_marginLeft="12dp" android:orientation="vertical">
-                    <TextView android:id="@+id/tvName" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:textSize="15sp" android:textStyle="bold" android:textColor="@color/text_primary"/>
-                    <TextView android:id="@+id/tvEmail" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp" android:textSize="12sp" android:textColor="@color/text_tertiary"/>
-                </LinearLayout>
-                <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/ic_chevron_right"
-                    app:tint="@color/text_tertiary" android:contentDescription="@null"/>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <androidx.core.widget.NestedScrollView android:id="@+id/scrollOpsi"
+            android:layout_width="match_parent" android:layout_height="match_parent"
+            android:scrollbars="none">
+
+            <LinearLayout android:id="@+id/settingsContent" android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" android:paddingLeft="20dp" android:paddingRight="20dp"
+                android:paddingBottom="110dp">
+
+                <!-- Profil -->
+                <com.google.android.material.card.MaterialCardView style="@style/Widget.Novera.Card"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp"
+                    android:foreground="?selectableItemBackground" android:clickable="true" android:focusable="true"
+                    android:id="@+id/rowProfile">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:gravity="center_vertical">
+                        <TextView android:id="@+id/avatar" android:layout_width="46dp" android:layout_height="46dp"
+                            android:gravity="center" android:textSize="17sp" android:textStyle="bold"
+                            android:textColor="#F2E8CF" android:background="@drawable/bg_avatar_0"
+                            android:contentDescription="@string/cd_avatar"/>
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                            android:layout_marginLeft="12dp" android:orientation="vertical">
+                            <TextView android:id="@+id/tvName" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                                android:textSize="15sp" android:textStyle="bold" android:textColor="@color/text_primary"/>
+                            <TextView android:id="@+id/tvEmail" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp" android:textSize="12sp" android:textColor="@color/text_tertiary"/>
+                        </LinearLayout>
+                        <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/ic_chevron_right"
+                            app:tint="@color/text_tertiary" android:contentDescription="@null"/>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <TextView style="@style/TextAppearance.Novera.Label" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp" android:layout_marginBottom="4dp" android:text="@string/settings_group_prefs"/>
+
+                <LinearLayout android:id="@+id/rowAppearance" style="@style/Widget.Novera.Row" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+                <LinearLayout android:id="@+id/rowEditorSet" style="@style/Widget.Novera.Row" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+                <LinearLayout android:id="@+id/rowStorage" style="@style/Widget.Novera.Row" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+
+                <TextView style="@style/TextAppearance.Novera.Label" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp" android:layout_marginBottom="4dp" android:text="@string/settings_group_data"/>
+
+                <LinearLayout android:id="@+id/rowFiles" style="@style/Widget.Novera.Row" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+                <LinearLayout android:id="@+id/rowBackup" style="@style/Widget.Novera.Row" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+                <LinearLayout android:id="@+id/rowIO" style="@style/Widget.Novera.Row" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+                <LinearLayout android:id="@+id/rowNotif" style="@style/Widget.Novera.Row" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+                <LinearLayout android:id="@+id/rowDemo" style="@style/Widget.Novera.Row" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+
+                <TextView style="@style/TextAppearance.Novera.Label" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp" android:layout_marginBottom="4dp" android:text="@string/settings_group_other"/>
+
+                <LinearLayout android:id="@+id/rowPrivacy" style="@style/Widget.Novera.Row" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+                <LinearLayout android:id="@+id/rowAbout" style="@style/Widget.Novera.Row" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+
+                <TextView android:id="@+id/rowLogout" android:layout_width="match_parent" android:layout_height="52dp"
+                    android:layout_marginTop="12dp" android:gravity="center_vertical" android:paddingLeft="16dp"
+                    android:text="@string/settings_logout" android:textSize="14.5sp" android:textStyle="bold"
+                    android:textColor="@color/error" android:background="@drawable/bg_card" android:paddingRight="16dp"
+                    android:drawableEnd="@drawable/ic_logout" android:drawableTint="@color/error"
+                    android:foreground="?selectableItemBackground"/>
             </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+        </androidx.core.widget.NestedScrollView>
 
-        <TextView style="@style/TextAppearance.Novera.Label" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="20dp" android:layout_marginBottom="4dp" android:text="Preferensi"/>
+        <ScrollView android:id="@+id/scrollFaq" android:layout_width="match_parent"
+            android:layout_height="match_parent" android:scrollbars="none"
+            android:visibility="gone">
 
-        <LinearLayout android:id="@+id/rowAppearance" style="@style/Widget.Novera.Row" android:layout_width="match_parent" android:layout_height="wrap_content"/>
-        <LinearLayout android:id="@+id/rowEditorSet" style="@style/Widget.Novera.Row" android:layout_width="match_parent" android:layout_height="wrap_content"/>
-        <LinearLayout android:id="@+id/rowStorage" style="@style/Widget.Novera.Row" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:paddingLeft="20dp" android:paddingRight="20dp"
+                android:paddingBottom="110dp">
 
-        <TextView style="@style/TextAppearance.Novera.Label" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="16dp" android:layout_marginBottom="4dp" android:text="Data &amp; Layanan"/>
+                <EditText android:id="@+id/etFaqSearch" style="@style/Widget.Novera.Field"
+                    android:layout_width="match_parent" android:layout_height="44dp"
+                    android:layout_marginTop="14dp" android:hint="@string/settings_faq_search_hint"
+                    android:inputType="text" android:maxLines="1" android:imeOptions="actionSearch"/>
 
-        <LinearLayout android:id="@+id/rowBackup" style="@style/Widget.Novera.Row" android:layout_width="match_parent" android:layout_height="wrap_content"/>
-        <LinearLayout android:id="@+id/rowIO" style="@style/Widget.Novera.Row" android:layout_width="match_parent" android:layout_height="wrap_content"/>
-        <LinearLayout android:id="@+id/rowNotif" style="@style/Widget.Novera.Row" android:layout_width="match_parent" android:layout_height="wrap_content"/>
-        <LinearLayout android:id="@+id/rowDemo" style="@style/Widget.Novera.Row" android:layout_width="match_parent" android:layout_height="wrap_content"/>
-
-        <TextView style="@style/TextAppearance.Novera.Label" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="16dp" android:layout_marginBottom="4dp" android:text="Lainnya"/>
-
-        <LinearLayout android:id="@+id/rowPrivacy" style="@style/Widget.Novera.Row" android:layout_width="match_parent" android:layout_height="wrap_content"/>
-        <LinearLayout android:id="@+id/rowAbout" style="@style/Widget.Novera.Row" android:layout_width="match_parent" android:layout_height="wrap_content"/>
-
-        <TextView android:id="@+id/rowLogout" android:layout_width="match_parent" android:layout_height="52dp"
-            android:layout_marginTop="12dp" android:gravity="center_vertical" android:paddingLeft="16dp"
-            android:text="Keluar akun" android:textSize="14.5sp" android:textStyle="bold"
-            android:textColor="@color/error" android:background="@drawable/bg_card" android:paddingRight="16dp"
-            android:drawableEnd="@drawable/ic_logout" android:drawableTint="@color/error"
-            android:foreground="?selectableItemBackground"/>
-    </LinearLayout>
-</androidx.core.widget.NestedScrollView>
+                <LinearLayout android:id="@+id/faqContent" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:orientation="vertical"/>
+            </LinearLayout>
+        </ScrollView>
+    </FrameLayout>
+</LinearLayout>

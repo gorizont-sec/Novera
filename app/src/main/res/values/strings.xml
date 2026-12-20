@@ -255,4 +255,20 @@
     <string name="setup_folder_desc">Novera menyimpan naskah di dalam aplikasi. Untuk cadangan dan impor, pilih satu folder di HP-mu. Cadangan berisi satu berkas ZIP berisi file .txt sesuai hierarki Series, Volume, Season, Arc, dan Bab.</string>
     <string name="setup_folder_note">Folder bisa diganti kapan saja di Manajemen Berkas. Kamu boleh melewati langkah ini dulu.</string>
     <string name="setup_folder_skip">Lewati untuk sekarang</string>
+
+    <!-- Pengaturan: tab Opsi & FAQs (v0.9.22) -->
+    <string name="settings_tab_options">Opsi</string>
+    <string name="settings_tab_faqs">FAQs</string>
+    <string name="settings_group_prefs">Preferensi</string>
+    <string name="settings_group_data">Data &amp; Layanan</string>
+    <string name="settings_group_other">Lainnya</string>
+    <string name="settings_logout">Keluar akun</string>
+    <string name="settings_mode_title">Mode hitung kata awal</string>
+    <string name="settings_mode_sub">Mode yang langsung terpilih saat Statistik &amp; Kata dibuka.</string>
+    <string name="settings_motion_title">Kurangi gerakan</string>
+    <string name="settings_motion_sub">Matikan efek tekan kenyal dan overscroll.</string>
+    <string name="settings_files_title">Manajemen Berkas</string>
+    <string name="settings_files_sub">Folder penyimpanan, cadangan ZIP, impor ZIP</string>
+    <string name="settings_faq_search_hint">Cari pertanyaan…</string>
+    <string name="settings_faq_empty">Tidak ada pertanyaan yang cocok. Coba kata lain.</string>
 </resources>

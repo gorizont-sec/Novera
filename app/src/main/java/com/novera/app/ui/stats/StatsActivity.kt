@@ -16,6 +16,7 @@ import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.tabs.TabLayout
 import com.novera.app.R
 import com.novera.app.data.NovelStore
+import com.novera.app.util.AppOptions
 import com.novera.app.util.Ext
 import com.novera.app.util.LanguageEngine
 import com.novera.app.util.StatsReport
@@ -79,7 +80,9 @@ class StatsActivity : AppCompatActivity() {
             if (!isChecked) return@addOnButtonCheckedListener
             ids[checkedId]?.let { mode = it; renderTotal() }
         }
-        modeGroup.check(R.id.btnModeWords)
+        // v0.9.22: mode awal mengikuti pilihan Pengaturan → Opsi.
+        mode = AppOptions.defaultMode(this)
+        modeGroup.check(ids.entries.firstOrNull { it.value == mode }?.key ?: R.id.btnModeWords)
 
         renderTotal()
         renderTab()

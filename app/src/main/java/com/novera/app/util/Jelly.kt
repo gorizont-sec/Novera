@@ -34,12 +34,18 @@ import com.novera.app.R
  */
 object Jelly {
 
-    /** true bila pengguna mematikan animasi sistem (a11y "kurangi gerakan"). */
-    fun reducedMotion(ctx: Context): Boolean = try {
-        Settings.Global.getFloat(
-            ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
-    } catch (e: Exception) {
-        false
+    /**
+     * true bila pengguna mematikan animasi sistem (a11y "kurangi gerakan") ATAU
+     * mengaktifkan "Kurangi gerakan" di Pengaturan → Opsi (v0.9.22).
+     */
+    fun reducedMotion(ctx: Context): Boolean {
+        if (AppOptions.reduceMotion(ctx)) return true
+        return try {
+            Settings.Global.getFloat(
+                ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+        } catch (e: Exception) {
+            false
+        }
     }
 
     // ================= pemasangan otomatis (dipanggil MotionFx) =================
