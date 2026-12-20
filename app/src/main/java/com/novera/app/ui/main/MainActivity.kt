@@ -28,6 +28,7 @@ import com.novera.app.data.MusicMockData
 import com.novera.app.data.NovelStore
 import com.novera.app.data.Series
 import com.novera.app.ui.music.MusicNowPlayingActivity
+import com.novera.app.ui.files.FileManagerActivity
 import com.novera.app.ui.notes.NoteEditActivity
 import com.novera.app.ui.notes.NotesActivity
 import com.novera.app.ui.settings.AboutActivity
@@ -358,6 +359,7 @@ class MainActivity : AppCompatActivity() {
             SidebarMenu.Target.HOME -> selectBottomTab(R.id.nav_home)
             SidebarMenu.Target.LIBRARY -> selectBottomTab(R.id.nav_library)
             SidebarMenu.Target.PLANNING -> selectBottomTab(R.id.nav_planning)
+            SidebarMenu.Target.FILES -> Ext.go(this, FileManagerActivity::class.java)
             SidebarMenu.Target.STATS -> Ext.go(this, StatsActivity::class.java)
             SidebarMenu.Target.NOTES -> Ext.go(this, NotesActivity::class.java)
             SidebarMenu.Target.BACKUP -> Ext.go(this, BackupActivity::class.java)

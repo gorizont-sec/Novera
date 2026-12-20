@@ -9,7 +9,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.novera.app.R
 import com.novera.app.data.Flags
+import com.novera.app.ui.files.FolderSetupActivity
 import com.novera.app.ui.main.MainActivity
+import com.novera.app.util.LibraryFolder
 
 /** ONBOARDING — 3 slide singkat ( nilai utama ), tombol Mulai / Lewati. */
 class OnboardingActivity : AppCompatActivity() {
@@ -52,7 +54,9 @@ class OnboardingActivity : AppCompatActivity() {
 
     private fun finishFlow() {
         Flags.loggedIn = true
-        startActivity(Intent(this, MainActivity::class.java))
+        // v0.9.21: undangan pertama memilih folder penyimpanan (cadangan/impor ZIP).
+        val next = if (LibraryFolder.isSet) MainActivity::class.java else FolderSetupActivity::class.java
+        startActivity(Intent(this, next))
         finish()
     }
 }

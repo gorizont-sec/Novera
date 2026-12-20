@@ -354,6 +354,70 @@ object NovelStore {
         persist { repo.deleteChapter(id) }
     }
 
+    /**
+     * v0.9.21: pindahkan Bab ke Volume/Season/Arc lain.
+     * Season dan Arc wajib milik Volume tujuan, jadi pemanggil mengirim null bila pindah Volume.
+     */
+    fun moveChapter(chapterId: String, volumeId: String, seasonId: String?, arcId: String?) {
+        val cached = chapters.find { it.id == chapterId } ?: return
+        chapters.removeAll { it.id == chapterId }
+        cached.let {
+            chapters += Chapter(
+                id = it.id, volId = volumeId, seasonId = seasonId, arcId = arcId, kind = it.kind,
+                no = it.no, title = it.title, synopsis = it.synopsis, status = it.status,
+                words = it.words, created = it.created, updated = it.updated, notes = it.notes,
+                content = it.content
+            )
+        }
+        persist { repo.moveChapter(chapterId, volumeId, seasonId, arcId) }
+    }
+
+    /**
+     * v0.9.21: impor arsip ZIP (satu bab = satu berkas .txt).
+     * Ditulis berurutan langsung ke repository supaya ForeignKey Series/Volume terpenuhi;
+     * cache layar dimuat ulang setelah selesai. Mengembalikan jumlah bab yang dibuat.
+     */
+    suspend fun importRows(rows: List<com.novera.app.util.NovelArchive.ImportRow>): Int {
+        if (!::repo.isInitialized || rows.isEmpty()) return 0
+        var count = 0
+        val seriesIds = HashMap<String, String>()
+        val volumeIds = HashMap<String, String>()
+        val seasonIds = HashMap<String, String>()
+        val arcIds = HashMap<String, String>()
+        runCatching {
+            for (row in rows) {
+                val seriesId = seriesIds.getOrPut(row.series) {
+                    repo.createSeries(row.series).id
+                }
+                val volumeKey = "$seriesId|${row.volumeNo}|${row.volume}"
+                val volumeId = volumeIds.getOrPut(volumeKey) {
+                    repo.createVolume(seriesId, row.volume, row.volumeNo, row.season != null, row.volumeNo - 1).id
+                }
+                var seasonId: String? = null
+                val seasonTitle = row.season
+                if (seasonTitle != null) {
+                    val no = row.seasonNo ?: 1
+                    seasonId = seasonIds.getOrPut("$volumeId|$no|$seasonTitle") {
+                        repo.createSeason(volumeId, seasonTitle, no, no - 1).id
+                    }
+                }
+                var arcId: String? = null
+                val arcTitle = row.arc
+                if (arcTitle != null) {
+                    val no = row.arcNo ?: 1
+                    val owner = seasonId ?: volumeId
+                    arcId = arcIds.getOrPut("$owner|$no|$arcTitle") {
+                        repo.createArc(volumeId, seasonId, arcTitle, no, no - 1).id
+                    }
+                }
+                repo.createChapter(volumeId, seasonId, arcId, row.kind, row.number, row.title, row.text)
+                count++
+            }
+            load()
+        }
+        return count
+    }
+
     /** Simpan naskah (dipakai autosave editor). Cache langsung diperbarui. */
     fun saveContent(chapterId: String, content: String, formatVersion: Int) {
         val cached = chapters.find { it.id == chapterId } ?: return

@@ -2,21 +2,19 @@
 
 > *Build worlds. Write stories.* · Android native (Kotlin + XML) · `com.novera.app` · minSdk 24 / targetSdk 34
 
-**Versi saat ini: `0.9.20` (`versionCode 21`)** — nilai ini dibaca dari `versionName` di
+**Versi saat ini: `0.9.21` (`versionCode 22`)** — nilai ini dibaca dari `versionName` di
 [`app/build.gradle.kts`](app/build.gradle.kts). Layar **Tentang Novera** menampilkan
 `"Versi ${BuildConfig.VERSION_NAME}"`, jadi nomor versi tidak pernah di-hardcode lagi.
 
-**v0.9.20 = layar Statistik & Kata (tahap 3 perombakan)**: menu sidebar
-**Statistik & Kata** kini membuka layar nyata dengan tiga sub-tab — **Tren** (kata
-per bab terbaru), **Distribusi** (porsi per Series/Volume), dan **Bahasa**
-(`LanguageEngine` offline: bahasa utama, persentase, rincian konteks). Kartu atas
-punya pemilih 4 mode hitung yang langsung mengubah angka: Literal / CJK /
-Kata-kata / Semua. Semua hitungan berjalan di `Dispatchers.Default`. Mesin v0.9.19
-(`WordCountEngine`, `LanguageEngine`) tetap dipakai editor. Tema navy + emas dan
-Dynamic Bar tidak berubah. Lihat RELEASE_NOTES_v0.9.20.md.
+**v0.9.21 = Manajemen Berkas (tahap 4 perombakan)**: menu sidebar
+**Manajemen Berkas** membuka pohon nyata Series → Volume → Season → Arc → Bab,
+dengan pencarian, ubah nama, dan pindah bab antar-Volume. Rilis ini juga menambah
+**folder penyimpanan** (SAF) yang diminta sekali setelah onboarding, lalu dipakai
+untuk **cadangan ZIP** dan **impor ZIP** berisi berkas `.txt` sesuai hierarki.
+Tema navy + emas dan Dynamic Bar tidak berubah. Lihat RELEASE_NOTES_v0.9.21.md.
 
-Angka aktual: **149 berkas Kotlin, 34 berkas tes (232 tes JVM), 103 layout,
-161 drawable, 55 activity (21 layar Music), 1 MediaSessionService, 1 FileProvider.**
+Angka aktual: **154 berkas Kotlin, 35 berkas tes (238 tes JVM), 105 layout,
+161 drawable, 57 activity (21 layar Music), 1 MediaSessionService, 1 FileProvider.**
 Build, tes JVM, lint, dan 5 audit statis terverifikasi di VM. Uji perangkat belum dijalankan —
 lihat [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
 
@@ -30,6 +28,7 @@ Dokumentasi: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
 |---|---|
 | Novel: Volume / Season / Arc / Bab | Tersimpan di **Room** (`NovelStore`); editor autosave dengan 4 status simpan jujur |
 | Statistik & Kata v0.9.20 | 3 sub-tab (Tren / Distribusi / Bahasa) + pemilih 4 mode hitung; `WordCountEngine` & `LanguageEngine` offline berjalan di `Dispatchers.Default` |
+| Manajemen Berkas v0.9.21 | Pohon Series → Volume → Season → Arc → Bab; pencarian, ubah nama, pindah bab; folder penyimpanan SAF untuk cadangan ZIP dan impor ZIP `.txt` |
 | Catatan (Notes) | Tersimpan di Room, pencarian, pin, editor dengan simpan otomatis |
 | Music: pemutaran | **AndroidX Media3** `NoveraMediaService` + ExoPlayer; kontrol dari notifikasi, lock screen, dan headset |
 | Music: antrean | Tambah, putar berikutnya, hapus, kosongkan, pindah; playlist sesi ikut berubah **tanpa memutus lagu yang berjalan** |
@@ -53,8 +52,8 @@ Dokumentasi: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
 |---|---|
 | Resource linking, compile Kotlin, APK debug | Lolos di CI (build asli, bukan hanya heuristik) |
 | Crash awal (`SeriesAdapter`), NPE Library, `ivPin` | Diperbaiki; perlu uji ulang di perangkat |
-| Lint | 0 error, 1169 warning (triase di handoff) |
-| Unit test JVM | 232 tes, 0 gagal (termasuk 9 tes spring v0.9.14, 6 tes gelombang v0.9.15, 5 tes sleep timer v0.9.17, 24 tes hitung kata & bahasa v0.9.19, 9 tes laporan statistik v0.9.20) |
+| Lint | 0 error, 1196 warning (triase di handoff) |
+| Unit test JVM | 238 tes, 0 gagal (termasuk 9 tes spring v0.9.14, 6 tes gelombang v0.9.15, 5 tes sleep timer v0.9.17, 24 tes hitung kata & bahasa v0.9.19, 9 tes laporan statistik v0.9.20, 6 tes format ZIP v0.9.21) |
 | Audit statis `tools/` | LULUS (static 0 blocker, member 0, unresolved 0, room 9/9, UI 15/15) |
 | Pembaruan dalam aplikasi | Aktif (v0.9.10): cek otomatis di `MainActivity`; dialog menampilkan catatan rilis dari body GitHub Release; unduhan ke `filesDir/updates` + pasang via FileProvider; rilis otomatis `release.yml` |
 | APK menimpa versi lama | Keystore debug tetap; **uninstall sekali** saat pemasangan pertama |
@@ -115,8 +114,8 @@ Heuristik tanpa compiler; dijalankan otomatis (informatif) di awal CI. **Bukan p
 │       │   │   ├── util/              # Ext, States, WordCountEngine, LanguageEngine, StatsReport, Music*, Motion* (MotionCurves/Jelly/ElasticScroll/CollapseHeader/MotionFx), QueueDiff, IntentExtras, Dialogs, AppUpdate, NoveraFileProvider
 │       │   │   └── ui/                # adapters, auth, characters, discover, editor, main, notes,
 │       │   │                          # series, settings, stats, timeline, tools, world, music
-│       │   └── res/                   # 103 layout, 161 drawable, anim, menu, mipmap, color, values, xml
-│       ├── test/                      # 34 berkas tes JVM (232 tes; Room/DataStore via Robolectric)
+│       │   └── res/                   # 105 layout, 161 drawable, anim, menu, mipmap, color, values, xml
+│       ├── test/                      # 35 berkas tes JVM (238 tes; Room/DataStore via Robolectric)
 │       └── androidTest/               # LibraryFlowTest (Espresso, manual)
 ├── docs/                              # handoff PDF, master prompt, SCREEN_MAP, DATA_MODEL, TEST_PLAN
 ├── gradle/wrapper/gradle-wrapper.properties           # Gradle 8.7 (JAR dibuat workflow)
