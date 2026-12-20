@@ -59,6 +59,45 @@ class MotionCurvesTest {
     }
 
     @Test
+    fun `regangan tarik monoton dan tidak pernah melewati batas`() {
+        val d = 2f
+        assertEquals(0f, MotionCurves.stretchScale(0f, d), 0f)
+        var prevScale = 0f
+        var prevShift = 0f
+        for (px in 0..4000 step 10) {
+            val s = MotionCurves.stretchScale(px.toFloat(), d)
+            assertTrue("turun di px=$px", s >= prevScale - 1e-6f)
+            assertTrue("terlalu melar di px=$px: $s", s in 0f..MotionCurves.STRETCH_MAX)
+            val sh = MotionCurves.stretchShift(px.toFloat(), d)
+            assertTrue("geser turun di px=$px", sh >= prevShift - 1e-6f)
+            assertTrue("geser terlalu jauh di px=$px: $sh",
+                sh <= MotionCurves.STRETCH_SHIFT_DP * d + 1e-3f)
+            prevScale = s
+            prevShift = sh
+        }
+    }
+
+    @Test
+    fun `tarik pendek sudah memanjang dan tarik panjang jenuh`() {
+        val d = 3f
+        val small = MotionCurves.stretchScale(30f, d)
+        val big = MotionCurves.stretchScale(900f, d)
+        assertTrue("tarik pendek tidak terasa: $small", small > 0.005f)
+        assertTrue(big > small)
+        assertTrue(big < MotionCurves.STRETCH_MAX)
+    }
+
+    @Test
+    fun `pelepasan jelly melewati target lalu mengendap`() {
+        val max = (0..1000).maxOf { MotionCurves.spring(it / 1000f, MotionCurves.DAMPING_JELLY) }
+        assertTrue("pantulan terlalu kecil: $max", max > 1.10f)
+        assertTrue("pantulan berlebihan: $max", max < 1.2f)
+        assertEquals(1f, MotionCurves.spring(1f, MotionCurves.DAMPING_JELLY), 1e-6f)
+        assertTrue(MotionCurves.DAMPING_JELLY < MotionCurves.DAMPING_PRESS)
+        assertTrue(MotionCurves.PRESS_SQUASH in 0.97f..0.999f)
+    }
+
+    @Test
     fun `konstanta motion berada dalam rentang Material 3 Expressive`() {
         // Skala tekan M3 ~0.92-0.96; damping jelly tidak lebih kaku dari 0.8.
         assertTrue(MotionCurves.PRESS_SCALE in 0.90f..0.97f)

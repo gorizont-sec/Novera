@@ -93,7 +93,9 @@ object Jelly {
         val a = ValueAnimator.ofFloat(1f, scale).setDuration(MotionCurves.DUR_PRESS_IN)
         a.addUpdateListener { an ->
             val s = an.animatedValue as Float
-            view.scaleX = s; view.scaleY = s
+            // Squash ringan: sumbu Y sedikit lebih pendek -> terasa seperti jelly.
+            view.scaleX = s
+            view.scaleY = s * MotionCurves.PRESS_SQUASH
         }
         a.start()
         store(view, a)
@@ -105,13 +107,14 @@ object Jelly {
         if (reducedMotion(view.context)) return
         oldAnim(view)?.cancel()
         view.animate().cancel()
-        val from = view.scaleX
+        val fromX = view.scaleX
+        val fromY = view.scaleY
         val a = ValueAnimator.ofFloat(0f, 1f).setDuration(MotionCurves.DUR_PRESS_OUT)
         a.addUpdateListener { an ->
             val t = an.animatedValue as Float
             val p = MotionCurves.spring(t, MotionCurves.DAMPING_PRESS)
-            val s = from + (1f - from) * p
-            view.scaleX = s; view.scaleY = s
+            view.scaleX = fromX + (1f - fromX) * p
+            view.scaleY = fromY + (1f - fromY) * p
         }
         a.addListener(object : android.animation.AnimatorListenerAdapter() {
             override fun onAnimationEnd(animation: Animator) {

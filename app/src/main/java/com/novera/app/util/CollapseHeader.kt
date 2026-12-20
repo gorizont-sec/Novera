@@ -43,13 +43,15 @@ object CollapseHeader {
         }
 
         fun apply(offset: Int) {
-            val k = MotionCurves.fraction(offset.toFloat(), range)
+            // v0.9.14: easing smoothstep supaya penyusutan mulai & berhenti tanpa hentakan.
+            val k = MotionCurves.smooth(MotionCurves.fraction(offset.toFloat(), range))
             title.scaleX = 1f - 0.14f * k
             title.scaleY = 1f - 0.14f * k
             title.alpha = 1f - 0.45f * k
             title.pivotX = 0f
+            title.translationX = -2f * d * k
             count?.alpha = 1f - k
-            bar.elevation = if (k > 0.02f) 8f * d else 0f
+            bar.elevation = if (k > 0.02f) 8f * d * k else 0f
         }
 
         var attached = false

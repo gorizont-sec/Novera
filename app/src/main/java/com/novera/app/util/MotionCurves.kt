@@ -35,18 +35,31 @@ object MotionCurves {
     const val PRESS_SCALE_SOFT = 0.96f     // baris daftar / pil lirik: lebih halus
 
     // ===== rasio redaman (makin kecil makin kenyal) =====
-    const val DAMPING_PRESS = 0.60f        // lepas tombol: jelly jelas (~9.5% overshoot)
+    const val DAMPING_PRESS = 0.55f        // lepas tombol: jelly jelas (~12.6% overshoot)
     const val DAMPING_SOFT = 0.72f         // bounce daftar di tepi: tenang (~3.8%)
     const val DAMPING_SLIDE = 0.65f        // pill nav / snap header: di antaranya
+    const val DAMPING_JELLY = 0.52f        // lepas tarik-overscroll: pantulan paling kenyal (~14.8%)
+
+    /** Squash ringan saat ditekan: sumbu Y sedikit lebih pendek dari X (terasa kenyal). */
+    const val PRESS_SQUASH = 0.985f
 
     // ===== durasi (ms) =====
     const val DUR_PRESS_IN = 110L          // jari menahan: cepat
     const val DUR_PRESS_OUT = 380L         // lepas: spring mengendap
     const val DUR_ELASTIC = 430L           // bounce tepi daftar
     const val DUR_ELASTIC_IN = 90L         // masuk rubber-band sebelum spring balik
+    const val DUR_STRETCH_OUT = 520L       // lepas tarik: waktu pantulan jelly mengendap
 
     /** Amplitude bounce tepi daftar (faktor dp; dikali density di pemanggil). */
     const val ELASTIC_BOUNCE_DP = 10f
+
+    // ===== tarik-overscroll ELASTIS (v0.9.14) =====
+    /** Regangan maksimum konten saat ditarik di tepi (10% = "sedikit memanjang"). */
+    const val STRETCH_MAX = 0.10f
+    /** Jarak tarik (dp) untuk mencapai SEPARUH regangan maksimum (kurva jenuh). */
+    const val STRETCH_DAMP_DP = 110f
+    /** Ikut-geser konten (dp) maksimum mengikuti jari saat ditarik. */
+    const val STRETCH_SHIFT_DP = 16f
 
     // frekuensi sudut natural (rad per satuan t ternormalisasi 0..1):
     // 2.5*PI -> satu puncak overshoot di sekitar t=0.5 lalu mengendap sebelum t=1.
@@ -80,4 +93,35 @@ object MotionCurves {
     /** Interpolasi linear untuk memetakan offset scroll ke fraksi 0..1. */
     fun fraction(offset: Float, range: Float): Float =
         if (range <= 0f) 0f else (offset / range).coerceIn(0f, 1f)
+
+    /**
+     * Redaman tarik (rubber-band) 0..1: naik cepat di awal, lalu JENUH mendekati 1.
+     * Hasil = 1 - k/(k+pull) sehingga tarikan sepanjang apa pun tidak pernah
+     * melampaui batas — konten tidak bisa "ditarik lepas" dari layar.
+     */
+    fun rubber(pullPx: Float, kPx: Float): Float {
+        if (pullPx <= 0f || kPx <= 0f) return 0f
+        return 1f - kPx / (kPx + pullPx)
+    }
+
+    /**
+     * Regangan (fraksi tinggi) untuk tarikan sejauh [pullPx] piksel.
+     * 0 di awal, monoton naik, selalu di bawah [STRETCH_MAX].
+     */
+    fun stretchScale(pullPx: Float, density: Float): Float {
+        if (density <= 0f) return 0f
+        return STRETCH_MAX * rubber(pullPx, STRETCH_DAMP_DP * density)
+    }
+
+    /** Geser konten (piksel) mengikuti jari; juga jenuh di [STRETCH_SHIFT_DP]. */
+    fun stretchShift(pullPx: Float, density: Float): Float {
+        if (density <= 0f) return 0f
+        return STRETCH_SHIFT_DP * density * rubber(pullPx, STRETCH_DAMP_DP * density)
+    }
+
+    /** Kurva smoothstep 0..1 (turunan halus di kedua ujung) untuk penyusutan header. */
+    fun smooth(t: Float): Float {
+        val x = t.coerceIn(0f, 1f)
+        return x * x * (3f - 2f * x)
+    }
 }

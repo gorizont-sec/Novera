@@ -9,4 +9,5 @@
     <item name="tag_fx_anim" type="id"/>
     <item name="tag_fx_radius" type="id"/>
     <item name="tag_fx_offset" type="id"/>
+    <item name="tag_fx_stretch" type="id"/>
 </resources>

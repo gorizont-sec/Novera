@@ -1,32 +1,38 @@
 package com.novera.app.util
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.os.Build
+import android.view.MotionEvent
 import android.view.View
 import android.widget.HorizontalScrollView
 import android.widget.ScrollView
 import androidx.core.widget.NestedScrollView
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import androidx.recyclerview.widget.RecyclerView.OnScrollListener
+import androidx.recyclerview.widget.StaggeredGridLayoutManager
 import com.novera.app.R
+import kotlin.math.abs
 
 /**
- * ElasticScroll (v0.9.12) — overscroll ELASTIS "jelly" Material 3 Expressive untuk
+ * ElasticScroll (v0.9.14) — overscroll ELASTIS "jelly" Material 3 Expressive untuk
  * semua daftar/scroll Novera (lagu, album, artis, playlist, antrean, folder, cari,
  * Repo Sumber, Hub, layar novel).
  *
- * Strategi per API:
- * - API 31+  : overscroll STRETCH native Android 12 (tepat seperti spesifikasi M3)
- *              — cukup dipastikan OVER_SCROLL_ALWAYS. Tidak ada efek buatan tambahan.
- * - API 24-30: glow overscroll lama dimatikan (OVER_SCROLL_NEVER) dan diganti
- *              bounce rubber-band sendiri: saat fling menghentam tepi daftar,
- *              konten tergelincir sedikit (translationY) lalu spring balik
- *              (DAMPING_SOFT, tenang "low-bouncy", tidak lebay).
+ * Dua lapis efek:
+ * 1. TARIK (drag) — selama jari menarik di tepi daftar, konten benar-benar MEMANJANG
+ *    mengikuti jarak tarik (scaleY/scaleX maks 10%, redaman rubber-band) plus geser
+ *    kecil mengikuti jari. Hanya pipeline transformasi GPU: tanpa layout/measure.
+ *    Di Android 12+ (API 31+) efek ini TIDAK dipasang karena Android sudah punya
+ *    stretch overscroll native — memasang keduanya akan menggandakan regangan.
+ * 2. LEPAS — saat jari diangkat, regangan kembali ke nol memakai spring
+ *    [MotionCurves.DAMPING_JELLY] sehingga konten sedikit melewati posisi diam
+ *    (menyusut sesaat) lalu memantul tenang: itulah rasa "jelly".
+ * 3. FLING ke tepi (tanpa tarik) tetap mendapat bounce kecil [MotionCurves.ELASTIC_BOUNCE_DP]
+ *    seperti v0.9.12; tidak dipicu bila tarik-lepas baru saja berjalan.
  *
- * Kenapa translation saja? GPU-friendly (pipeline transformasi, tanpa
- * layout/measure) sehingga daftar tetap 60fps+; RecyclerView memang sudah
- * virtualisasi (hanya item terlihat yang di-bind) dan cover memakai cache
- * ByteLruCache — dua pilar performa yang sudah ada tidak disentuh.
- *
+ * Reduced motion (skala durasi animasi sistem = 0) -> tidak ada efek sama sekali.
  * Idempoten via tag tag_fx_elastic — dipasang MotionFx di semua layar sekali jalan.
  */
 object ElasticScroll {
@@ -44,15 +50,19 @@ object ElasticScroll {
             return
         }
         rv.overScrollMode = View.OVER_SCROLL_NEVER
+        val horizontal = isHorizontal(rv.layoutManager)
+        val stretch = PullStretch(rv, horizontal).also { it.attach() }
         var lastDx = 0
         var lastDy = 0
-        rv.addOnScrollListener(object : OnScrollListener() {
+        rv.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                 lastDx = dx; lastDy = dy
             }
 
             override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
                 if (newState != RecyclerView.SCROLL_STATE_IDLE) return
+                // Tarik-lepas baru saja berjalan -> jangan tambah bounce kedua.
+                if (stretch.isBusy()) { lastDx = 0; lastDy = 0; return }
                 val lm = recyclerView.layoutManager
                 val vertical = lm?.canScrollVertically() ?: true
                 if (vertical) {
@@ -83,7 +93,10 @@ object ElasticScroll {
 
     fun horizontal(hsv: HorizontalScrollView) = scrollViewLike(hsv, axisX = true) { hsv.scrollX }
 
-    /** Bounce tepi untuk ScrollView keluarga (dipanggil saat scroll mengendap di tepi). */
+    /**
+     * Pasang tarik-elastis + bounce fling untuk keluarga ScrollView.
+     * Bounce fling tetap memakai scroll-change karena scrollY hanya berubah saat fling.
+     */
     private inline fun scrollViewLike(
         v: View, axisX: Boolean = false, crossinline offset: () -> Int
     ) {
@@ -95,6 +108,7 @@ object ElasticScroll {
             return
         }
         v.overScrollMode = View.OVER_SCROLL_NEVER
+        PullStretch(v, axisX).attach()
         v.viewTreeObserver.addOnScrollChangedListener {
             // Dipanggil tiap frame scroll; cukup bandingkan posisi via tag.
             val prev = (v.getTag(R.id.tag_fx_offset) as? Int) ?: offset()
@@ -127,17 +141,155 @@ object ElasticScroll {
         if (cur != 0f) return // bounce masih berjalan
         val d = v.resources.displayMetrics.density
         val amp = ampDp * d
-        val enter = android.animation.ValueAnimator.ofFloat(0f, amp)
+        val enter = ValueAnimator.ofFloat(0f, amp)
             .setDuration(MotionCurves.DUR_ELASTIC_IN)
         enter.addUpdateListener { an ->
             if (horizontal) v.translationX = an.animatedValue as Float
             else v.translationY = an.animatedValue as Float
         }
-        enter.addListener(object : android.animation.AnimatorListenerAdapter() {
-            override fun onAnimationEnd(animation: android.animation.Animator) {
+        enter.addListener(object : AnimatorListenerAdapter() {
+            override fun onAnimationEnd(animation: Animator) {
                 Jelly.springBack(v)
             }
         })
         enter.start()
+    }
+
+    private fun isHorizontal(lm: RecyclerView.LayoutManager?): Boolean =
+        (lm is LinearLayoutManager && lm.orientation == LinearLayoutManager.HORIZONTAL) ||
+            (lm is StaggeredGridLayoutManager && lm.orientation == StaggeredGridLayoutManager.HORIZONTAL)
+
+    /**
+     * Pelacak tarik-jari di tepi daftar. TIDAK mengonsumsi sentuhan (listener selalu
+     * `return false`) sehingga scroll, fling, klik, dan long-press tetap normal.
+     *
+     * `pull > 0` = menarik ke AWAL (atas/kiri); `pull < 0` = ke AKHIR (bawah/kanan).
+     * Pivot regangan diletakkan di tepi yang ditarik supaya tepi itu diam dan konten
+     * memanjang ke dalam layar — persis rasa stretch overscroll M3.
+     */
+    private class PullStretch(
+        private val v: View,
+        private val horizontal: Boolean
+    ) {
+        private val density = v.resources.displayMetrics.density
+        private var last = 0f
+        private var pull = 0f
+        private var anim: ValueAnimator? = null
+
+        fun attach() {
+            if (v.getTag(R.id.tag_fx_stretch) == true) return
+            v.setTag(R.id.tag_fx_stretch, true)
+            v.setOnTouchListener { _, ev ->
+                handle(ev)
+                false // TIDAK dikonsumsi
+            }
+            v.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(view: View) {}
+                override fun onViewDetachedFromWindow(view: View) {
+                    anim?.cancel(); anim = null
+                    pull = 0f
+                    rest()
+                }
+            })
+        }
+
+        /** true bila tarik sedang berjalan atau pantulan lepas belum selesai. */
+        fun isBusy(): Boolean = anim?.isRunning == true || abs(pull) > 1f
+
+        private fun handle(ev: MotionEvent) {
+            val pos = if (horizontal) ev.rawX else ev.rawY
+            when (ev.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    last = pos
+                    anim?.cancel(); anim = null
+                    // Sentuhan baru saat pantulan belum selesai: kembali ke posisi diam.
+                    if (pull != 0f) { pull = 0f; rest() }
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val delta = pos - last
+                    last = pos
+                    if (delta == 0f) return
+                    val canStart = if (horizontal) v.canScrollHorizontally(-1) else v.canScrollVertically(-1)
+                    val canEnd = if (horizontal) v.canScrollHorizontally(1) else v.canScrollVertically(1)
+                    if (delta > 0f) {
+                        // Tarik ke awal: hanya bisa menegang bila daftar sudah di awal.
+                        pull = if (canStart) 0f else (pull + delta).coerceAtLeast(0f)
+                    } else {
+                        pull = if (canEnd) 0f else (pull + delta).coerceAtMost(0f)
+                    }
+                    transform(pull)
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> springBack()
+            }
+        }
+
+        private fun transform(pullPx: Float) {
+            val mag = abs(pullPx)
+            val grow = MotionCurves.stretchScale(mag, density)
+            val shift = MotionCurves.stretchShift(mag, density)
+            val sign = if (pullPx >= 0f) 1f else -1f
+            if (horizontal) {
+                v.pivotX = if (sign > 0f) 0f else v.width.toFloat()
+                v.pivotY = v.height / 2f
+                v.scaleX = 1f + grow
+                v.translationX = shift * sign
+            } else {
+                v.pivotY = if (sign > 0f) 0f else v.height.toFloat()
+                v.pivotX = v.width / 2f
+                v.scaleY = 1f + grow
+                v.translationY = shift * sign
+            }
+        }
+
+        /**
+         * Lepas jari: regangan + geser kembali ke nol dengan spring jelly.
+         * Kurva spring melewati 1 (overshoot), jadi sesaat konten MENYUSUT di bawah
+         * ukuran aslinya lalu memantul tenang — rasa "pantulan" yang diminta.
+         */
+        private fun springBack() {
+            val p0 = pull
+            pull = 0f
+            val mag = abs(p0)
+            val grow0 = MotionCurves.stretchScale(mag, density)
+            val shift0 = MotionCurves.stretchShift(mag, density)
+            if (grow0 <= 0f && shift0 <= 0f) {
+                rest()
+                return
+            }
+            val sign = if (p0 >= 0f) 1f else -1f
+            val a = ValueAnimator.ofFloat(0f, 1f)
+                .setDuration(MotionCurves.DUR_STRETCH_OUT)
+            a.addUpdateListener { an ->
+                val remain = 1f - MotionCurves.spring(
+                    an.animatedValue as Float, MotionCurves.DAMPING_JELLY)
+                val grow = grow0 * remain
+                val shift = shift0 * remain
+                if (horizontal) {
+                    v.scaleX = 1f + grow
+                    v.translationX = shift * sign
+                } else {
+                    v.scaleY = 1f + grow
+                    v.translationY = shift * sign
+                }
+            }
+            a.addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    if (anim === animation) anim = null
+                    rest()
+                }
+            })
+            anim = a
+            a.start()
+        }
+
+        private fun rest() {
+            if (horizontal) {
+                v.scaleX = 1f
+                v.translationX = 0f
+            } else {
+                v.scaleY = 1f
+                v.translationY = 0f
+            }
+        }
     }
 }
