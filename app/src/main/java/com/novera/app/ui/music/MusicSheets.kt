@@ -38,6 +38,7 @@ object MusicSheets {
         val sheet = BottomSheetDialog(activity)
         val v = LayoutInflater.from(activity).inflate(layout, null)
         sheet.setContentView(v)
+        com.novera.app.util.MotionFx.install(v) // v0.9.12: jelly pada isi sheet
         v.findViewById<ImageButton?>(R.id.sheetClose)?.setOnClickListener { sheet.dismiss() }
         bind(v, sheet)
         sheet.show()
@@ -93,6 +94,7 @@ object MusicSheets {
             box.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         sheet.setContentView(box)
+        com.novera.app.util.MotionFx.install(box) // v0.9.12: jelly pada isi sheet
         sheet.show()
     }
 
@@ -702,6 +704,7 @@ object MusicSheets {
         ))
 
         sheet.setContentView(box)
+        com.novera.app.util.MotionFx.install(box) // v0.9.12: jelly pada isi sheet
         sheet.show()
     }
 
@@ -962,6 +965,7 @@ object MusicSheets {
         paintSources()
         paintQualities()
         sheet.setContentView(box)
+        com.novera.app.util.MotionFx.install(box) // v0.9.12: jelly pada isi sheet
         sheet.show()
     }
 
