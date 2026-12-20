@@ -1,7 +1,10 @@
 package com.novera.app.ui.music
 
 import android.os.Bundle
+import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.widget.ImageButton
 import android.widget.SeekBar
 import android.widget.TextView
@@ -9,11 +12,12 @@ import androidx.appcompat.app.AppCompatActivity
 import com.novera.app.R
 import com.novera.app.data.MusicMockData
 import com.novera.app.util.Ext
+import com.novera.app.util.Jelly
 import com.novera.app.util.MusicLogic
 import com.novera.app.util.MusicPlayer
 
 /**
- * L. NOW PLAYING — layar inti Music (REDESIGN v0.9.11):
+ * L. NOW PLAYING — layar inti Music (REDESIGN v0.9.11 + Motion FX v0.9.12):
  * - Cover BESAR selebar layar (dijaga persegi lewat layout listener) — referensi Proposal 1.
  * - Transport pil kapsul (prev / PLAY lebar / next) + bar volume (bisa disembunyikan).
  * - Chip kualitas/sumber di bar waktu: "Audius · penuh" / "Apple · preview 30 dtk" /
@@ -22,6 +26,9 @@ import com.novera.app.util.MusicPlayer
  *   bagikan lagu/lirik, timer, equalizer, kecepatan, bar dinamis, volume, pemutar
  *   eksternal, lirik, antrean, pengaturan — SEMUA fitur lama tetap ada.
  * - Dynamic Bar: saklar pindah ke menu; overlay global (MusicOverlay) tidak berubah.
+ * - v0.9.12: cover jadi shared element ("np_cover") dari mini player + TARIK KE BAWAH
+ *   untuk menutup (rubber band, lepas di bawah ambang = spring snap; di atas = tutup
+ *   dengan transisi balik yang membawa sampul pulang). Transport ikut jelly via MotionFx.
  * Keadaan jujur: tanpa lagu = kontrol disabled; error demo = panel error + retry.
  */
 class MusicNowPlayingActivity : AppCompatActivity() {
@@ -89,6 +96,49 @@ class MusicNowPlayingActivity : AppCompatActivity() {
             if (w > 0 && (b - t) != w) {
                 v.layoutParams.height = w
                 v.requestLayout()
+            }
+        }
+        // v0.9.12 M3 Expressive: TARIK KE BAWAH untuk menutup Now Playing —
+        // rubber band halus (translasi + scale), lepas di atas ambang 150dp = tutup
+        // (transisi balik shared element membawa sampul ke mini player), di bawah
+        // ambang = spring snap kembali ke tempat (DAMPING_SLIDE). Tarik ke atas
+        // dibatasi resisten 1/3 supaya tidak "terbang".
+        run {
+            var downY = 0f
+            var dragging = false
+            val slop = ViewConfiguration.get(this).scaledTouchSlop
+            val d = resources.displayMetrics.density
+            val closeDist = 150f * d
+            art.setOnTouchListener { v, ev ->
+                when (ev.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        downY = ev.y; dragging = false
+                        true
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        val dy = ev.y - downY
+                        if (!dragging && kotlin.math.abs(dy) > slop) dragging = true
+                        if (dragging) {
+                            val over = if (dy > 0) dy else dy / 3f
+                            v.translationY = over.coerceAtMost(400f * d)
+                            val s = 1f - 0.06f * (over / (300f * d)).coerceIn(0f, 1f)
+                            v.scaleX = s; v.scaleY = s
+                            if (dy > closeDist) {
+                                v.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                            }
+                        }
+                        true
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        if (dragging) {
+                            if (v.translationY > closeDist) finish()
+                            else Jelly.springBack(v)
+                        }
+                        dragging = false
+                        true
+                    }
+                    else -> false
+                }
             }
         }
         // v0.9.11: bar volume nyata (STREAM_MUSIC) + status tampil dari prefs UI.

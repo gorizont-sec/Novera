@@ -1,12 +1,15 @@
 package com.novera.app.ui.main
 
 import android.os.Bundle
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityOptionsCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
@@ -23,6 +26,9 @@ import com.novera.app.ui.notes.NoteEditActivity
 import com.novera.app.ui.series.CreateSeriesActivity
 import com.novera.app.ui.series.CreateVolumeActivity
 import com.novera.app.util.Ext
+import com.novera.app.util.Jelly
+import com.novera.app.util.MotionCurves
+import com.novera.app.util.MotionFx
 import com.novera.app.util.MusicPlayer
 
 /**
@@ -70,12 +76,76 @@ class MainActivity : AppCompatActivity() {
         toggle.contentDescription = getString(if (MusicPlayer.playing) com.novera.app.R.string.music_cd_pause else com.novera.app.R.string.music_cd_play)
         toggle.setOnClickListener { MusicPlayer.toggle() }
         mini.findViewById<android.widget.ImageButton>(R.id.musicMiniClose).setOnClickListener { MusicPlayer.clearSession() }
-        mini.setOnClickListener { com.novera.app.util.Ext.go(this, MusicNowPlayingActivity::class.java) }
+        mini.setOnClickListener { openNowPlaying() }
+    }
+
+    /**
+     * v0.9.12 M3 Expressive: mini player -> Now Playing.
+     * - Ketuk  : buka dengan SHARED ELEMENT — sampul mini "terbang" membesar ke
+     *            sampul besar Now Playing (transitionName "np_cover" di kedua layout).
+     * - Geser atas: buka juga (jelly swipe-up, jarak >= 60dp, haptic saat lewat ambang).
+     * Listener sentuh ini milik sendiri; MotionFx tidak menimpanya karena tag
+     * tag_fx_press dipasang di setupMusicMini (dipanggil sebelum resume).
+     */
+    private fun setupMusicMini() {
+        val mini = findViewById<LinearLayout>(R.id.musicMini) ?: return
+        mini.setTag(R.id.tag_fx_press, true)
+        var downY = 0f
+        var swiping = false
+        val slop = ViewConfiguration.get(this).scaledTouchSlop
+        val openDist = 60 * resources.displayMetrics.density
+        mini.setOnTouchListener { v, ev ->
+            when (ev.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downY = ev.y; swiping = false
+                    Jelly.pressDown(v, MotionCurves.PRESS_SCALE_SOFT, true)
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dy = ev.y - downY
+                    if (!swiping && dy < -slop) swiping = true
+                    if (swiping && dy < -openDist) {
+                        v.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+                        swiping = false   // hanya sekali per gestur
+                        Jelly.pressUp(v)
+                        openNowPlaying()
+                        return@setOnTouchListener true
+                    }
+                    false
+                }
+                MotionEvent.ACTION_UP -> {
+                    Jelly.pressUp(v)
+                    if (!swiping) v.performClick()   // ketuk = klik normal (buka Now Playing)
+                    swiping = false
+                    true
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    Jelly.pressUp(v)
+                    swiping = false
+                    true
+                }
+                else -> false
+            }
+        }
+    }
+
+    /** Buka Now Playing dengan transisi shared element sampul (aman di semua API). */
+    private fun openNowPlaying() {
+        val intent = android.content.Intent(this, MusicNowPlayingActivity::class.java)
+        val art = findViewById<com.novera.app.util.MusicArt>(R.id.musicMiniArt)
+        try {
+            val opts = ActivityOptionsCompat
+                .makeSceneTransitionAnimation(this, art, "np_cover").toBundle()
+            startActivity(intent, opts)
+        } catch (e: Exception) {
+            startActivity(intent)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        setupMusicMini()
         val nav = findViewById<BottomNavigationView>(R.id.bottomNav)
         nav.setOnItemSelectedListener { item ->
             when (item.itemId) {
@@ -84,6 +154,9 @@ class MainActivity : AppCompatActivity() {
                 R.id.nav_planning -> show(PlanningFragment())
                 R.id.nav_settings -> show(SettingsFragment())
             }
+            // v0.9.12: pop kenyal pada item yang baru aktif (indikator pil M3 sudah
+            // meluncur sendiri antar tab; ini menambah rasa jelly saat berpindah).
+            nav.findViewById<View>(item.itemId)?.let { Jelly.bounce(it) }
             true
         }
         show(HomeFragment())
@@ -161,6 +234,7 @@ class MainActivity : AppCompatActivity() {
         sheet.setContentView(v)
         sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
         sheet.behavior.skipCollapsed = true
+        MotionFx.install(v)          // v0.9.12: isi sheet ikut jelly (baris FAB, tombol)
         keepClearOfSystemBars(v)
         fabSheet = sheet
         sheet.setOnDismissListener { if (fabSheet === sheet) fabSheet = null }

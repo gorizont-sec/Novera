@@ -8,11 +8,12 @@ import com.novera.app.data.Flags
 import com.novera.app.data.NovelStore
 import com.novera.app.data.di.AppContainer
 import com.novera.app.util.CrashReporter
-import com.novera.app.util.MusicPrefs
+import com.novera.app.util.MotionFx
 import com.novera.app.util.MusicCover
 import com.novera.app.util.MusicNet
 import com.novera.app.util.MusicOverlay
 import com.novera.app.util.MusicPlayer
+import com.novera.app.util.MusicPrefs
 import com.novera.app.util.MusicUserStore
 
 /**
@@ -51,6 +52,9 @@ class NoveraApp : Application() {
         })
         // Bar dinamis global (r1.7): pil lirik kecil otomatis terpasang di semua layar
         registerActivityLifecycleCallbacks(MusicOverlay)
+        // v0.9.12 M3 Expressive: jelly press + overscroll elastis + collapsing header
+        // global (tidak menyentuh Dynamic Bar; reduced motion dihormati).
+        registerActivityLifecycleCallbacks(MotionFx)
         val prefs = getSharedPreferences("novera", MODE_PRIVATE)
         Flags.theme = prefs.getString("theme", "dark") ?: "dark"
         applyTheme()
