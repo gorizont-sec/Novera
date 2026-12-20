@@ -120,6 +120,12 @@ for p in xml_files:
     txt = open(p, encoding="utf-8").read()
     for m in re.finditer(r"@\+id/([\w]+)", txt):
         id_decl.add(m.group(1))
+    # values/*.xml: deklarasi id ala <item name="x" type="id"/> (kedua urutan atribut),
+    # standar AAPT2 untuk id tanpa view (dipakai tag efek Motion FX v0.9.12).
+    for m in re.finditer(r'<item\s+name="(\w+)"\s+type="id"\s*/?>', txt):
+        id_decl.add(m.group(1))
+    for m in re.finditer(r'<item\s+type="id"\s+name="(\w+)"\s*/?>', txt):
+        id_decl.add(m.group(1))
     parts = rel(p).split(os.sep)
     if "layout" in parts[-2] and parts[-2].startswith("layout"):
         name = os.path.splitext(parts[-1])[0]
@@ -485,7 +491,7 @@ for name, p in layout_files.items():
         if v.startswith("com.novera.") and v not in class_decl_fq:
             blk(f"Class fragment tidak ditemukan: {v} di {rel(p)}")
 mtxt = open(MANIFEST, encoding="utf-8").read()
-for m in re.finditer(r'<(activity|application|service|receiver|provider)[^>]*android:name="(\.?[\w.]+)"', mtxt):
+for m in re.finditer(r"<(activity|application|service|receiver|provider)[^>]*android:name="(\.[\w.]+)"", mtxt):
     n = m.group(2)
     fq = "com.novera.app" + n if n.startswith(".") else n
     if fq not in class_decl_fq:
@@ -572,7 +578,7 @@ getLayoutInflater getWindow getSupportFragmentManager getOnBackPressedDispatcher
 """.split())
 declared_funs = set()
 for p in kt_files:
-    declared_funs |= set(re.findall(r"\bfun\s+(?:<[^>]+>\s*)?(?:[\w.<>?]+\.)?(\w+)\s*\(", code_of[p]))
+    declared_funs |= set(re.findall(r"\bfun\s+(?:<[^>]+>\s*)?([\w.<>?]+\.)?(\w+)\s*\(", code_of[p]))
 call_re = re.compile(r"(?<![\w.@])([a-z]\w*)\s*(?:\(|\s*\{)")
 unknown_calls = defaultdict(list)
 for p in kt_files:
@@ -673,10 +679,8 @@ def split_args(sx, generics):
     parts, depth, cur, i = [], 0, [], 0
     while i < len(sx):
         ch = sx[i]
-        if ch in "([{":
-            depth += 1
-        elif ch in ")]}":
-            depth -= 1
+        if ch in "([{".replace("", "") + ")]}":
+            depth += 1 if ch in "([{".replace("", "") else -1
         elif generics and ch == "<":
             depth += 1
         elif generics and ch == ">" and (i == 0 or sx[i - 1] != "-"):
@@ -800,6 +804,16 @@ statusBarColor strokeColor strokeLineCap strokeLineJoin strokeWidth supportsRtl 
 textColorHint textColorPrimary textColorSecondary textSize textStyle theme tint title topLeftRadius topRightRadius
 translateX translateY viewportHeight viewportWidth visibility width windowBackground windowLightStatusBar
 windowSoftInputMode alpha importantForAccessibility
+// v0.9.12 M3 Expressive: transisi antar Activity + shared element (dokumentasi resmi
+// developer.android.com/reference/android/R.attr — windowAnimationStyle & turunannya)
+windowAnimationStyle windowActivityTransitions
+activityOpenEnterAnimation activityOpenExitAnimation activityCloseEnterAnimation activityCloseExitAnimation
+taskOpenEnterAnimation taskOpenExitAnimation taskCloseEnterAnimation taskCloseExitAnimation
+// v0.9.12: shared element transisi sampul mini player -> Now Playing (API 21+)
+transitionName
+// anim XML tween standar (dokumentasi resmi resources/animation)
+duration interpolator fromAlpha toAlpha fromXScale toXScale fromYScale toYScale pivotX pivotY shareInterpolator
+repeatCount repeatMode zAdjustment detachWallpaper startOffset
 // gradien & tipografi splash (API 1+, terdokumentasi resmi)
 type centerX centerY gradientRadius scaleType includeFontPadding shadowColor shadowDx shadowDy shadowRadius rotation angle
 # provider pembaruan otomatis (v0.9.9, API resmi: <provider> & <meta-data>)
@@ -1109,7 +1123,15 @@ for _p in kt_files:
     # (18) id harus ada pada layout yang di-inflate OLEH KELAS YANG SAMA (bukan sekadar layout mana pun di file itu)
     for _name, _body in _class_bodies(_c):
         _layouts = set(re.findall(r"R\.layout\.(\w+)", _body))
+        # Hanya id yang benar-benar DILIHUP (findViewById / requireViewById) yang wajib
+        # ada di layout ter-inflate. R.id di setTag/getTag adalah KUNCI TAG sembarangan
+        # (wajib resource id, bukan referensi view) — v0.9.12 Motion FX memakainya.
+        _lookup = re.findall(
+            r"(?:(?:findViewById|requireViewById)<[\w.?<>\s]+>|findViewById)\s*\(\s*R\.id\.(\w+)", _body)
         _ids = set(re.findall(r"(?<![\w.])R\.id\.(\w+)", _body))
+        _tag_keys = set(re.findall(r"(?:setTag|getTag)\s*\(\s*R\.id\.(\w+)", _body))
+        _ids -= _tag_keys
+        _ids |= set(_lookup)
         if not _layouts or not _ids:
             continue
         _avail = set()
