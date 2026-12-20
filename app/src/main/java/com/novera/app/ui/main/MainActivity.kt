@@ -32,6 +32,7 @@ import com.novera.app.ui.notes.NoteEditActivity
 import com.novera.app.ui.notes.NotesActivity
 import com.novera.app.ui.settings.AboutActivity
 import com.novera.app.ui.settings.PrivacyActivity
+import com.novera.app.ui.stats.StatsActivity
 import com.novera.app.ui.tools.BackupActivity
 import com.novera.app.ui.tools.ImportExportActivity
 import com.novera.app.ui.series.CreateSeriesActivity
@@ -357,6 +358,7 @@ class MainActivity : AppCompatActivity() {
             SidebarMenu.Target.HOME -> selectBottomTab(R.id.nav_home)
             SidebarMenu.Target.LIBRARY -> selectBottomTab(R.id.nav_library)
             SidebarMenu.Target.PLANNING -> selectBottomTab(R.id.nav_planning)
+            SidebarMenu.Target.STATS -> Ext.go(this, StatsActivity::class.java)
             SidebarMenu.Target.NOTES -> Ext.go(this, NotesActivity::class.java)
             SidebarMenu.Target.BACKUP -> Ext.go(this, BackupActivity::class.java)
             SidebarMenu.Target.EXPORT -> Ext.go(this, ImportExportActivity::class.java)

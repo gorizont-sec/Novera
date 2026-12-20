@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/bg">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="56dp"
+        android:orientation="horizontal" android:gravity="center_vertical" android:paddingLeft="8dp">
+        <ImageButton android:id="@+id/btnBack" android:layout_width="44dp" android:layout_height="44dp"
+            android:src="@drawable/ic_arrow_back" app:tint="@color/text_secondary"
+            android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/cd_back"/>
+        <TextView android:id="@+id/tvTitle" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textSize="17sp" android:textStyle="bold" android:textColor="@color/text_primary"/>
+    </LinearLayout>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:background="@drawable/bg_card"
+        android:layout_marginLeft="20dp" android:layout_marginRight="20dp" android:layout_marginTop="4dp"
+        android:padding="16dp">
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/stats_total_label" android:textSize="11sp" android:textStyle="bold"
+            android:letterSpacing="0.08" android:textAllCaps="true" android:textColor="@color/text_tertiary"/>
+
+        <TextView android:id="@+id/tvTotal" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="2dp" android:textSize="32sp" android:textStyle="bold"
+            android:fontFamily="serif" android:textColor="@color/gold_text" android:includeFontPadding="false"/>
+
+        <TextView android:id="@+id/tvTotalSub" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:textSize="12.5sp" android:textColor="@color/text_secondary"/>
+
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/modeGroup"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnModeLiteral" style="@style/Widget.Novera.Segment"
+                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:text="@string/stats_mode_literal"/>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnModeCjk" style="@style/Widget.Novera.Segment"
+                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:text="@string/stats_mode_cjk"/>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnModeWords" style="@style/Widget.Novera.Segment"
+                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:text="@string/stats_mode_words"/>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnModeAll" style="@style/Widget.Novera.Segment"
+                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:text="@string/stats_mode_all"/>
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+
+        <TextView android:id="@+id/tvSummary" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="10dp" android:textSize="11.5sp" android:textColor="@color/text_tertiary"/>
+    </LinearLayout>
+
+    <com.google.android.material.tabs.TabLayout
+        android:id="@+id/tabStats" style="@style/Widget.Novera.TabLayout"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        app:tabMode="fixed" app:tabGravity="fill"/>
+
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:scrollbars="none" android:fillViewport="true">
+        <LinearLayout android:id="@+id/statsContent" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="vertical"
+            android:paddingLeft="20dp" android:paddingRight="20dp" android:paddingTop="8dp"
+            android:paddingBottom="40dp"/>
+    </ScrollView>
+</LinearLayout>

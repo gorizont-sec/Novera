@@ -48,6 +48,7 @@
         <activity android:name=".ui.auth.ConsentActivity" android:exported="false" />
 
         <activity android:name=".ui.main.MainActivity" android:exported="false" />
+        <activity android:name=".ui.stats.StatsActivity" android:exported="false" />
         <activity android:name=".ui.series.CreateSeriesActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.series.SeriesActivity" android:exported="false" />
         <activity android:name=".ui.series.VolumeActivity" android:exported="false" />

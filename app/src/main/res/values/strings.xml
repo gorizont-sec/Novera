@@ -180,4 +180,34 @@
     <!-- Catatan rilis di dialog update (v0.9.10) -->
     <string name="update_notes_title">APA YANG BARU</string>
     <string name="cd_update_icon">Ikon pembaruan</string>
+
+    <!-- Statistik & Kata (v0.9.20) -->
+    <string name="title_stats">Statistik &amp; Kata</string>
+    <string name="stats_sub_trend">Tren</string>
+    <string name="stats_sub_dist">Distribusi</string>
+    <string name="stats_sub_lang">Bahasa</string>
+    <string name="stats_total_label">Total teks</string>
+    <string name="stats_total_fmt">%1$s · %2$s</string>
+    <string name="stats_summary_fmt">%1$d bab dihitung · %2$d series · rata-rata %3$d kata per bab</string>
+    <string name="stats_mode_literal">Literal</string>
+    <string name="stats_mode_cjk">CJK</string>
+    <string name="stats_mode_words">Kata-kata</string>
+    <string name="stats_mode_all">Semua</string>
+    <string name="stats_unit_chars">karakter</string>
+    <string name="stats_unit_cjk">karakter CJK</string>
+    <string name="stats_unit_words">kata</string>
+    <string name="stats_unit_all">unit</string>
+    <string name="stats_trend_title">Kata per bab terbaru</string>
+    <string name="stats_trend_empty">Belum ada bab berisi naskah. Tulis dulu satu bab, lalu kembali ke sini.</string>
+    <string name="stats_dist_title">Distribusi kata</string>
+    <string name="stats_dist_series">Series</string>
+    <string name="stats_dist_volume">Volume</string>
+    <string name="stats_dist_empty">Belum ada kata untuk dibagi.</string>
+    <string name="stats_loading">Menghitung…</string>
+    <string name="stats_lang_title">Deteksi bahasa offline</string>
+    <string name="stats_lang_empty">Belum ada teks yang bisa dianalisis.</string>
+    <string name="stats_lang_analyzing">Menganalisis naskah di latar belakang…</string>
+    <string name="stats_lang_dominant">Bahasa utama</string>
+    <string name="stats_lang_summary">%1$s unit · %2$s karakter huruf · %3$s karakter netral</string>
+    <string name="stats_unknown">Tanpa judul</string>
 </resources>

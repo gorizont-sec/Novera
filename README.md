@@ -2,22 +2,21 @@
 
 > *Build worlds. Write stories.* · Android native (Kotlin + XML) · `com.novera.app` · minSdk 24 / targetSdk 34
 
-**Versi saat ini: `0.9.19` (`versionCode 20`)** — nilai ini dibaca dari `versionName` di
+**Versi saat ini: `0.9.20` (`versionCode 21`)** — nilai ini dibaca dari `versionName` di
 [`app/build.gradle.kts`](app/build.gradle.kts). Layar **Tentang Novera** menampilkan
 `"Versi ${BuildConfig.VERSION_NAME}"`, jadi nomor versi tidak pernah di-hardcode lagi.
 
-**v0.9.19 = mesin hitung kata + deteksi bahasa (tahap 2 perombakan)**:
-`WordCountEngine` menghitung 4 mode (Literal / CJK / Kata-kata / Semua) dan
-`LanguageEngine` mendeteksi bahasa sepenuhnya offline — per aksara (Jepang,
-Mandarin, Korea, Sirilik, Arab, Thai, Devanagari, dll.), per stopword/diakritik
-untuk aksara Latin (Indonesia vs Melayu), dan proporsional per potongan aksara
-untuk teks campuran. Keduanya murni Kotlin, berjalan di `Dispatchers.Default`.
-Editor sudah memakai mesin ini untuk hitungan kata. Tahap 1 (sidebar ☰, Pengaturan
-di dasar drawer, bottom bar 3 tab) tetap seperti v0.9.18. Tema navy + emas dan
-Dynamic Bar tidak berubah. Lihat RELEASE_NOTES_v0.9.19.md.
+**v0.9.20 = layar Statistik & Kata (tahap 3 perombakan)**: menu sidebar
+**Statistik & Kata** kini membuka layar nyata dengan tiga sub-tab — **Tren** (kata
+per bab terbaru), **Distribusi** (porsi per Series/Volume), dan **Bahasa**
+(`LanguageEngine` offline: bahasa utama, persentase, rincian konteks). Kartu atas
+punya pemilih 4 mode hitung yang langsung mengubah angka: Literal / CJK /
+Kata-kata / Semua. Semua hitungan berjalan di `Dispatchers.Default`. Mesin v0.9.19
+(`WordCountEngine`, `LanguageEngine`) tetap dipakai editor. Tema navy + emas dan
+Dynamic Bar tidak berubah. Lihat RELEASE_NOTES_v0.9.20.md.
 
-Angka aktual: **148 berkas Kotlin, 33 berkas tes (223 tes JVM), 102 layout,
-162 drawable, 54 activity (21 layar Music), 1 MediaSessionService, 1 FileProvider.**
+Angka aktual: **149 berkas Kotlin, 34 berkas tes (232 tes JVM), 103 layout,
+161 drawable, 55 activity (21 layar Music), 1 MediaSessionService, 1 FileProvider.**
 Build, tes JVM, lint, dan 5 audit statis terverifikasi di VM. Uji perangkat belum dijalankan —
 lihat [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
 
@@ -30,6 +29,7 @@ Dokumentasi: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
 | Area | Keadaan nyata |
 |---|---|
 | Novel: Volume / Season / Arc / Bab | Tersimpan di **Room** (`NovelStore`); editor autosave dengan 4 status simpan jujur |
+| Statistik & Kata v0.9.20 | 3 sub-tab (Tren / Distribusi / Bahasa) + pemilih 4 mode hitung; `WordCountEngine` & `LanguageEngine` offline berjalan di `Dispatchers.Default` |
 | Catatan (Notes) | Tersimpan di Room, pencarian, pin, editor dengan simpan otomatis |
 | Music: pemutaran | **AndroidX Media3** `NoveraMediaService` + ExoPlayer; kontrol dari notifikasi, lock screen, dan headset |
 | Music: antrean | Tambah, putar berikutnya, hapus, kosongkan, pindah; playlist sesi ikut berubah **tanpa memutus lagu yang berjalan** |
@@ -54,7 +54,7 @@ Dokumentasi: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
 | Resource linking, compile Kotlin, APK debug | Lolos di CI (build asli, bukan hanya heuristik) |
 | Crash awal (`SeriesAdapter`), NPE Library, `ivPin` | Diperbaiki; perlu uji ulang di perangkat |
 | Lint | 0 error, 1169 warning (triase di handoff) |
-| Unit test JVM | 223 tes, 0 gagal (termasuk 9 tes spring v0.9.14, 6 tes gelombang v0.9.15, 5 tes sleep timer v0.9.17, 24 tes hitung kata & bahasa v0.9.19) |
+| Unit test JVM | 232 tes, 0 gagal (termasuk 9 tes spring v0.9.14, 6 tes gelombang v0.9.15, 5 tes sleep timer v0.9.17, 24 tes hitung kata & bahasa v0.9.19, 9 tes laporan statistik v0.9.20) |
 | Audit statis `tools/` | LULUS (static 0 blocker, member 0, unresolved 0, room 9/9, UI 15/15) |
 | Pembaruan dalam aplikasi | Aktif (v0.9.10): cek otomatis di `MainActivity`; dialog menampilkan catatan rilis dari body GitHub Release; unduhan ke `filesDir/updates` + pasang via FileProvider; rilis otomatis `release.yml` |
 | APK menimpa versi lama | Keystore debug tetap; **uninstall sekali** saat pemasangan pertama |
@@ -107,16 +107,16 @@ Heuristik tanpa compiler; dijalankan otomatis (informatif) di awal CI. **Bukan p
 │   ├── build.gradle.kts  proguard-rules.pro
 │   └── src/
 │       ├── main/
-│       │   ├── AndroidManifest.xml    # 54 <activity>, allowBackup=false, cleartext ditolak
-│       │   ├── java/com/novera/app/   # 148 file Kotlin
+│       │   ├── AndroidManifest.xml    # 55 <activity>, allowBackup=false, cleartext ditolak
+│       │   ├── java/com/novera/app/   # 149 file Kotlin
 │       │   │   ├── NoveraApp.kt       # tema DayNight, container DI lazy, MusicOverlay, MotionFx
 │       │   │   ├── data/              # model, mock, db/ (Room v1), prefs/ (DataStore), repository/, di/
 │       │   │   ├── media/             # NoveraMediaService (Media3 MediaSessionService)
-│       │   │   ├── util/              # Ext, States, WordCountEngine, LanguageEngine, Music*, Motion* (MotionCurves/Jelly/ElasticScroll/CollapseHeader/MotionFx), QueueDiff, IntentExtras, Dialogs, AppUpdate, NoveraFileProvider
+│       │   │   ├── util/              # Ext, States, WordCountEngine, LanguageEngine, StatsReport, Music*, Motion* (MotionCurves/Jelly/ElasticScroll/CollapseHeader/MotionFx), QueueDiff, IntentExtras, Dialogs, AppUpdate, NoveraFileProvider
 │       │   │   └── ui/                # adapters, auth, characters, discover, editor, main, notes,
-│       │   │                          # series, settings, timeline, tools, world, music
-│       │   └── res/                   # 102 layout, 161 drawable, anim, menu, mipmap, color, values, xml
-│       ├── test/                      # 33 berkas tes JVM (223 tes; Room/DataStore via Robolectric)
+│       │   │                          # series, settings, stats, timeline, tools, world, music
+│       │   └── res/                   # 103 layout, 161 drawable, anim, menu, mipmap, color, values, xml
+│       ├── test/                      # 34 berkas tes JVM (232 tes; Room/DataStore via Robolectric)
 │       └── androidTest/               # LibraryFlowTest (Espresso, manual)
 ├── docs/                              # handoff PDF, master prompt, SCREEN_MAP, DATA_MODEL, TEST_PLAN
 ├── gradle/wrapper/gradle-wrapper.properties           # Gradle 8.7 (JAR dibuat workflow)
@@ -125,7 +125,7 @@ Heuristik tanpa compiler; dijalankan otomatis (informatif) di awal CI. **Bukan p
 └── ENGINEERING_HANDOFF.md  README.md  .gitignore
 ```
 
-Komponen: **54 Activity** terdaftar di Manifest + **4 Fragment** (Home, Library, Planning, Settings)
+Komponen: **55 Activity** terdaftar di Manifest + **4 Fragment** (Home, Library, Planning, Settings)
 + 1 base class abstrak (`SimpleSettingsActivity`, induk 6 layar pengaturan).
 
 ## Dokumen acuan
