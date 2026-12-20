@@ -2,19 +2,19 @@
 
 > *Build worlds. Write stories.* · Android native (Kotlin + XML) · `com.novera.app` · minSdk 24 / targetSdk 34
 
-**Versi saat ini: `0.9.15` (`versionCode 16`)** — nilai ini dibaca dari `versionName` di
+**Versi saat ini: `0.9.16` (`versionCode 17`)** — nilai ini dibaca dari `versionName` di
 [`app/build.gradle.kts`](app/build.gradle.kts). Layar **Tentang Novera** menampilkan
 `"Versi ${BuildConfig.VERSION_NAME}"`, jadi nomor versi tidak pernah di-hardcode lagi.
 
-**v0.9.15 = seekbar bergelombang + perbaikan flicker/layout**: Now Playing & bar
-volume memakai indikator progres bergelombang (bergerak hanya saat lagu diputar,
-menghormati reduced motion); tab utama kini keep-alive tanpa flash "Memuat data…";
-pull-to-refresh memakai indikator di area header dan tidak menghapus kartu; FAB "+"
-disembunyikan halus di Pengaturan; tab dan label Detail Series pindah dengan animasi
-halus. Tema navy + emas dan Dynamic Bar tidak berubah. Lihat
-RELEASE_NOTES_v0.9.15.md.
+**v0.9.16 = gelombang di mana-mana + sleep timer terhubung**: slider Pengaturan
+Editor (ukuran font & line spacing) memakai gelombang yang sama dengan Now Playing;
+unduhan (dialog pembaruan APK dan Unduh Album) memakai progres bergelombang dengan
+loader ∞ di kiri teks "Mendownload…"; sleep timer sekarang benar-benar menjeda
+notifikasi juga; catatan rilis di dialog pembaruan bisa digulir (tidak lagi
+terpotong). Tema navy + emas dan Dynamic Bar tidak berubah. Lihat
+RELEASE_NOTES_v0.9.16.md.
 
-Angka aktual: **141 berkas Kotlin, 30 berkas tes (194 tes JVM), 102 layout,
+Angka aktual: **143 berkas Kotlin, 30 berkas tes (194 tes JVM), 102 layout,
 161 drawable, 54 activity (21 layar Music), 1 MediaSessionService, 1 FileProvider.**
 Build, tes JVM, lint, dan 5 audit statis terverifikasi di VM. Uji perangkat belum dijalankan —
 lihat [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
@@ -40,7 +40,7 @@ Dokumentasi: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
 | UI & Animasi M3 Expressive v0.9.14 | Scroll elastis semua daftar (stretch native API 31+ / bounce spring di bawahnya), tombol jelly (scale 0.92 + spring balik + haptic + morph pil), collapsing header, transisi fade-through tema, mini player → Now Playing shared element + geser-atas, tarik-ke-bawah tutup + spring snap, jelly di semua bottom sheet, tarik-tepi memanjang + pantulan jelly v0.9.14 — Dynamic Bar & semua fitur lama utuh; reduced motion dihormati |
 | Perpustakaan perangkat | Pemindaian MediaStore + rekonsiliasi indeks |
 | Ikon resmi & splash | Adaptive icon + animasi splash 4 fase (2.500 ms) + video sinematik `novera_splash.mp4` |
-| Pembaruan otomatis (v0.9.10) | Deteksi versi terbaru dari GitHub Releases saat aplikasi dibuka; dialog "Update Tersedia" (Saat ini → Baru) + ringkasan **APA YANG BARU** dari catatan rilis → tombol **Unduh** → progres MB + persen → langsung pasang APK |
+| Pembaruan otomatis (v0.9.10) | Deteksi versi terbaru dari GitHub Releases saat aplikasi dibuka; dialog "Update Tersedia" (Saat ini → Baru) + ringkasan **APA YANG BARU** dari catatan rilis (bisa digulir, v0.9.16) → tombol **Unduh** → progres bergelombang + loader ∞ + MB/persen → langsung pasang APK |
 | Infinity Loader | Lemniskat Gerono global + pull-to-refresh `InfinityRefreshLayout` yang sadar nested scroll |
 | Keamanan | `allowBackup=false`, aturan ekstraksi data, HTTPS saja, validasi extras Intent, batas ukuran respons |
 | Login, Google Drive, import/export berkas | **Simulasi** (tombol menampilkan dialog) — belum tersambung ke layanan nyata |
@@ -51,7 +51,7 @@ Dokumentasi: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
 |---|---|
 | Resource linking, compile Kotlin, APK debug | Lolos di CI (build asli, bukan hanya heuristik) |
 | Crash awal (`SeriesAdapter`), NPE Library, `ivPin` | Diperbaiki; perlu uji ulang di perangkat |
-| Lint | 0 error, 1144 warning (triase di handoff) |
+| Lint | 0 error, 1169 warning (triase di handoff) |
 | Unit test JVM | 194 tes, 0 gagal (termasuk 9 tes spring v0.9.14 + 6 tes gelombang v0.9.15) |
 | Audit statis `tools/` | LULUS (static 0 blocker, member 0, unresolved 0, room 9/9, UI 15/15) |
 | Pembaruan dalam aplikasi | Aktif (v0.9.10): cek otomatis di `MainActivity`; dialog menampilkan catatan rilis dari body GitHub Release; unduhan ke `filesDir/updates` + pasang via FileProvider; rilis otomatis `release.yml` |

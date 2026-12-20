@@ -376,6 +376,10 @@ object MusicPlayer {
     fun stop() {
         if (current != null) resetAnchor(positionMs())
         playing = false
+        // v0.9.16: hentikan SEMUA engine. Dulu hanya MediaPlayer cadangan yang dijeda,
+        // sehingga notifikasi (MediaSession/ExoPlayer) tetap berbunyi — mis. saat
+        // sleep timer selesai: mini player berhenti, notifikasi masih jalan.
+        if (MusicSession.connected) MusicSession.pause()
         engine?.let { p -> try { if (p.isPlaying) p.pause() } catch (t: Exception) {} }
         stopTicker()
         broadcast()

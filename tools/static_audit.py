@@ -806,6 +806,9 @@ statusBarColor strokeColor strokeLineCap strokeLineJoin strokeWidth supportsRtl 
 textColorHint textColorPrimary textColorSecondary textSize textStyle theme tint title topLeftRadius topRightRadius
 translateX translateY viewportHeight viewportWidth visibility width windowBackground windowLightStatusBar
 windowSoftInputMode alpha importantForAccessibility
+// v0.9.16: atribut transisi fragment (android:fromYDelta/toYDelta) + scroll (android:overScrollMode)
+// — dokumentasi resmi developer.android.com/reference/android/R.attr
+fromYDelta toYDelta overScrollMode
 // v0.9.12 M3 Expressive: transisi antar Activity + shared element (dokumentasi resmi
 // developer.android.com/reference/android/R.attr — windowAnimationStyle & turunannya)
 windowAnimationStyle windowActivityTransitions

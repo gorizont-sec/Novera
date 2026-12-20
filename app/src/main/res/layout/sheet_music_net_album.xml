@@ -20,8 +20,20 @@
         </LinearLayout>
     </LinearLayout>
 
-    <TextView android:id="@+id/sheetAlbProgress" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="10dp" android:textSize="11sp" android:textColor="@color/text_tertiary"/>
+    <!-- v0.9.16: loader ∞ di kiri teks progres + progres bergelombang saat mengunduh. -->
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="10dp" android:orientation="horizontal" android:gravity="center_vertical">
+        <com.novera.app.ui.widget.NoveraInfinityLoaderView android:id="@+id/sheetAlbLoader"
+            android:layout_width="22dp" android:layout_height="22dp" android:layout_marginRight="8dp"
+            android:visibility="gone" android:importantForAccessibility="no"/>
+        <TextView android:id="@+id/sheetAlbProgress" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:textSize="11sp"
+            android:textColor="@color/text_tertiary"/>
+    </LinearLayout>
+
+    <com.novera.app.util.WavyProgressBar android:id="@+id/sheetAlbWave"
+        android:layout_width="match_parent" android:layout_height="24dp" android:layout_marginTop="4dp"
+        android:visibility="gone"/>
 
     <LinearLayout android:id="@+id/sheetAlbDownloadAll" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical"

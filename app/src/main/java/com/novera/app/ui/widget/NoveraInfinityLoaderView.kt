@@ -13,6 +13,7 @@ import android.view.View
 import android.view.animation.LinearInterpolator
 import androidx.core.content.ContextCompat
 import com.novera.app.R
+import com.novera.app.util.Jelly
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.min
@@ -76,6 +77,12 @@ class NoveraInfinityLoaderView @JvmOverloads constructor(
 
     fun start() {
         if (running) return
+        // v0.9.16: hormati "kurangi gerakan" — ∞ tetap tampil, tetapi tidak berputar.
+        if (Jelly.reducedMotion(context)) {
+            pullMode = false
+            invalidate()
+            return
+        }
         running = true
         pullMode = false
         animator?.cancel()

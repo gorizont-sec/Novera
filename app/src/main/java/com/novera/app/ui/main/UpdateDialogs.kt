@@ -1,9 +1,8 @@
 package com.novera.app.ui.main
 
-import android.content.res.ColorStateList
 import android.view.View
 import android.widget.LinearLayout
-import android.widget.ProgressBar
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -15,6 +14,8 @@ import com.novera.app.util.AppUpdate
 import com.novera.app.util.DownloadCancelledException
 import com.novera.app.util.UpdateInfo
 import com.novera.app.util.UpdateVersions
+import com.novera.app.util.WavyProgressBar
+import com.novera.app.ui.widget.NoveraInfinityLoaderView
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -56,9 +57,11 @@ object UpdateDialogs {
         val tvNew = view.findViewById<TextView>(R.id.tvUpdateNew)
         val boxNotes = view.findViewById<LinearLayout>(R.id.boxUpdateNotes)
         val tvNotes = view.findViewById<TextView>(R.id.tvUpdateNotes)
+        val scrollNotes = view.findViewById<ScrollView>(R.id.scrollUpdateNotes)
         val boxProgress = view.findViewById<LinearLayout>(R.id.boxUpdateProgress)
         val tvStatus = view.findViewById<TextView>(R.id.tvUpdateStatus)
-        val pb = view.findViewById<ProgressBar>(R.id.pbUpdate)
+        val loader = view.findViewById<NoveraInfinityLoaderView>(R.id.ldrUpdate)
+        val pb = view.findViewById<WavyProgressBar>(R.id.pbUpdate)
         val tvSize = view.findViewById<TextView>(R.id.tvUpdateSize)
         val tvPercent = view.findViewById<TextView>(R.id.tvUpdatePercent)
         val btnCancel = view.findViewById<TextView>(R.id.btnUpdateCancel)
@@ -74,12 +77,15 @@ object UpdateDialogs {
         } else {
             boxNotes.visibility = View.VISIBLE
             tvNotes.text = notes
+            // v0.9.16: catatan panjang bisa digulir; tinggi dibatasi ±190dp supaya
+            // tombol aksi tetap terlihat di layar kecil.
+            scrollNotes.post {
+                val maxPx = (190 * activity.resources.displayMetrics.density).toInt()
+                if (tvNotes.height > maxPx) {
+                    scrollNotes.layoutParams = scrollNotes.layoutParams.apply { height = maxPx }
+                }
+            }
         }
-
-        // Warna progres dari tokens (set di kode: progressTint tidak ada di whitelist XML audit)
-        pb.progressTintList = ColorStateList.valueOf(activity.getColor(R.color.success))
-        pb.progressBackgroundTintList =
-            ColorStateList.valueOf(activity.getColor(R.color.surface_3))
 
         val dialog = MaterialAlertDialogBuilder(activity)
             .setView(view)
@@ -94,6 +100,8 @@ object UpdateDialogs {
             boxProgress.visibility = View.VISIBLE
             pb.max = 100
             pb.progress = 0
+            pb.setWaveRunning(true)
+            loader.start()
             tvStatus.text = activity.getString(R.string.update_downloading)
             tvSize.text = activity.getString(R.string.update_size_initial)
             tvPercent.text = activity.getString(R.string.update_percent_initial)
@@ -134,6 +142,8 @@ object UpdateDialogs {
                     }
                     activity.runOnUiThread {
                         if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
+                        pb.setWaveRunning(false)
+                        loader.stop()
                         tvStatus.text = activity.getString(R.string.update_downloaded)
                         if (ApkInstaller.install(activity, file)) {
                             dialog.dismiss()
@@ -159,6 +169,8 @@ object UpdateDialogs {
                     activity.runOnUiThread {
                         if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
                         downloading = false
+                        pb.setWaveRunning(false)
+                        loader.stop()
                         tvStatus.text = activity.getString(R.string.update_failed)
                         btnAction.text = activity.getString(R.string.update_btn_coba_lagi)
                         btnAction.visibility = View.VISIBLE
@@ -170,7 +182,14 @@ object UpdateDialogs {
 
         btnAction.setOnClickListener { startDownload() }
         btnCancel.setOnClickListener { dialog.dismiss() }
+        // Gelombang + ∞ berhenti saat dialog ditutup (tidak ada animator yang tertinggal).
+        dialog.setOnDismissListener {
+            pb.setWaveRunning(false)
+            loader.stop()
+        }
         dialog.show()
+        // v0.9.16: jelly pada tombol dialog pembaruan.
+        com.novera.app.util.MotionFx.install(view)
         return dialog
     }
 }

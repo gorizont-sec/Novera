@@ -29,15 +29,16 @@
 
             <TextView style="@style/TextAppearance.Novera.Label" android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_marginTop="18dp" android:text="UKURAN FONT"/>
-            <SeekBar android:id="@+id/sbSize" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:max="8" android:progress="3"/>
+            <!-- v0.9.16: indikator progres bergelombang (sama dengan Now Playing) -->
+            <com.novera.app.util.WavySeekBar android:id="@+id/sbSize" android:layout_width="match_parent"
+                android:layout_height="30dp" android:max="8" android:progress="3"/>
             <TextView android:id="@+id/tvSizeVal" style="@style/TextAppearance.Novera.Meta"
                 android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="17sp"/>
 
             <TextView style="@style/TextAppearance.Novera.Label" android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_marginTop="12dp" android:text="LINE SPACING"/>
-            <SeekBar android:id="@+id/sbLine" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:max="10" android:progress="5"/>
+            <com.novera.app.util.WavySeekBar android:id="@+id/sbLine" android:layout_width="match_parent"
+                android:layout_height="30dp" android:max="10" android:progress="5"/>
             <TextView android:id="@+id/tvLineVal" style="@style/TextAppearance.Novera.Meta"
                 android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="1.75x"/>
 

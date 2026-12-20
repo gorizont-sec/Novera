@@ -150,17 +150,24 @@
             android:textSize="11.5sp"
             android:textStyle="bold" />
 
-        <TextView
-            android:id="@+id/tvUpdateNotes"
+        <!-- v0.9.16: teks catatan rilis panjang tidak lagi terpotong — bisa digulir.
+             Tinggi dibatasi paling banyak 190dp di UpdateDialogs (clamp saat runtime). -->
+        <ScrollView
+            android:id="@+id/scrollUpdateNotes"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:ellipsize="end"
-            android:lineSpacingExtra="3dp"
-            android:maxLines="7"
             android:scrollbars="vertical"
-            android:textColor="@color/text_secondary"
-            android:textSize="13sp" />
+            android:overScrollMode="never">
+
+            <TextView
+                android:id="@+id/tvUpdateNotes"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:lineSpacingExtra="3dp"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+        </ScrollView>
     </LinearLayout>
 
     <!-- Progres unduhan (tampil setelah Unduh ditekan) -->
@@ -172,22 +179,36 @@
         android:orientation="vertical"
         android:visibility="gone">
 
-        <TextView
-            android:id="@+id/tvUpdateStatus"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/update_downloading"
-            android:textColor="@color/text_primary"
-            android:textSize="14sp"
-            android:textStyle="bold" />
-
-        <ProgressBar
-            android:id="@+id/pbUpdate"
-            style="?android:attr/progressBarStyleHorizontal"
+        <!-- v0.9.16: loader ∞ di kiri teks "Mendownload…" + progres bergelombang. -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:max="100" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.novera.app.ui.widget.NoveraInfinityLoaderView
+                android:id="@+id/ldrUpdate"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:importantForAccessibility="no" />
+
+            <TextView
+                android:id="@+id/tvUpdateStatus"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="8dp"
+                android:layout_weight="1"
+                android:text="@string/update_downloading"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <com.novera.app.util.WavyProgressBar
+            android:id="@+id/pbUpdate"
+            android:layout_width="match_parent"
+            android:layout_height="26dp"
+            android:layout_marginTop="8dp" />
 
         <LinearLayout
             android:layout_width="match_parent"

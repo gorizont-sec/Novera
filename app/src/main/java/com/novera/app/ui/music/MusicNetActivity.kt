@@ -321,6 +321,8 @@ class MusicNetActivity : AppCompatActivity() {
             if (a.year.isBlank()) getString(R.string.music_net_album_sub_noyear, a.artist, a.trackCount)
             else getString(R.string.music_net_album_sub, a.artist, a.trackCount, a.year)
         val tvProgress = v.findViewById<TextView>(R.id.sheetAlbProgress)
+        val loader = v.findViewById<com.novera.app.ui.widget.NoveraInfinityLoaderView>(R.id.sheetAlbLoader)
+        val wave = v.findViewById<com.novera.app.util.WavyProgressBar>(R.id.sheetAlbWave)
         val dlAll = v.findViewById<LinearLayout>(R.id.sheetAlbDownloadAll)
         tvProgress.text = getString(R.string.music_net_album_loading)
         val listRv = v.findViewById<RecyclerView>(R.id.sheetAlbRv)
@@ -337,19 +339,40 @@ class MusicNetActivity : AppCompatActivity() {
             tvProgress.text = ""
             dlAll.visibility = View.VISIBLE
             dlAll.setOnClickListener {
-                startAlbumDownload(a, list, tvProgress)
+                startAlbumDownload(a, list, tvProgress, loader, wave)
             }
         }
         d.setContentView(v)
         d.show()
     }
 
-    private fun startAlbumDownload(a: MusicNet.NetAlbum, tracks: List<MusicTrack>, tvProgress: TextView?) {
+    private fun startAlbumDownload(
+        a: MusicNet.NetAlbum, tracks: List<MusicTrack>, tvProgress: TextView?,
+        loader: com.novera.app.ui.widget.NoveraInfinityLoaderView?,
+        wave: com.novera.app.util.WavyProgressBar?
+    ) {
         if (tracks.isEmpty()) return
         Toast.makeText(this, getString(R.string.music_net_album_dl_progress, 0, tracks.size), Toast.LENGTH_SHORT).show()
+        // v0.9.16: progres bergelombang + ∞ di kiri teks selama album diunduh.
+        loader?.visibility = View.VISIBLE
+        loader?.start()
+        wave?.visibility = View.VISIBLE
+        wave?.max = tracks.size.coerceAtLeast(1)
+        wave?.progress = 0
+        wave?.setWaveRunning(true)
         MusicNet.downloadAlbum(this, tracks, a,
-            { done, total -> tvProgress?.text = getString(R.string.music_net_album_dl_progress, done, total) },
-            { _, msg -> Toast.makeText(this, msg, Toast.LENGTH_LONG).show() })
+            { done, total ->
+                tvProgress?.text = getString(R.string.music_net_album_dl_progress, done, total)
+                wave?.max = total.coerceAtLeast(1)
+                wave?.progress = done
+            },
+            { _, msg ->
+                wave?.setWaveRunning(false)
+                loader?.stop()
+                loader?.visibility = View.GONE
+                wave?.visibility = View.GONE
+                Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+            })
     }
 
     private fun fmtDur(sec: Int): String =
