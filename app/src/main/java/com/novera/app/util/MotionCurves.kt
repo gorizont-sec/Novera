@@ -86,9 +86,14 @@ object MotionCurves {
         return 1f - decay * (cos(wd * t) + c * sin(wd * t))
     }
 
-    /** Besar overshoot teoretis untuk zeta tertentu (1.0947 = 9.47% melewati target). */
-    fun overshoot(zeta: Float): Float =
-        exp(-PI.toFloat() * zeta / sqrt(1f - zeta * zeta))
+    /**
+     * Puncak overshoot teoretis (relatif terhadap target 1): 1.0947 berarti 9,47%
+     * melewati target. zeta >= 1 -> tepat 1 (tanpa overshoot).
+     */
+    fun overshoot(zeta: Float): Float {
+        if (zeta >= 1f) return 1f
+        return 1f + exp(-PI.toFloat() * zeta / sqrt(1f - zeta * zeta))
+    }
 
     /** Interpolasi linear untuk memetakan offset scroll ke fraksi 0..1. */
     fun fraction(offset: Float, range: Float): Float =

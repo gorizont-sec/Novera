@@ -50,6 +50,9 @@ Tidak ada fitur yang diubah atau dihapus — hanya rasa gerak yang dibuat lebih 
 - `res/values/ids.xml` — tag `tag_fx_stretch`.
 - `MotionCurvesTest` — 3 tes baru (total **188 tes JVM**): regangan monoton & jenuh,
   tarik pendek sudah terasa, pelepasan jelly melewati target lalu tepat 1.
+- Dua tes kurva yang sudah merah sejak v0.9.13 diperbaiki: `overshoot()` kini
+  mengembalikan puncak relatif target (1,0947 = 9,47% di atas 1) dan batas uji untuk
+  redaman 0,4 disesuaikan (puncak sahnya ~1,25). Seluruh 188 tes JVM kini hijau.
 - `versionCode 15`, `versionName 0.9.14` — menimpa v0.9.13 tanpa uninstall.
 
 ## Catatan instalasi
