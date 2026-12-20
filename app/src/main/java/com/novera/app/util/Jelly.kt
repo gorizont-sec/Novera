@@ -53,9 +53,7 @@ object Jelly {
         if (view.getTag(R.id.tag_fx_press) == true) return
         if (skipComplex(view)) return
         view.setTag(R.id.tag_fx_press, true)
-        val soft = view.parent is com.google.android.material.bottomnavigation.BottomNavigationItemView ||
-            view.parent?.parent is com.google.android.material.bottomnavigation.BottomNavigationItemView
-        val sc = if (soft) MotionCurves.PRESS_SCALE_SOFT else scale
+        val sc = if (insideBottomNav(view)) MotionCurves.PRESS_SCALE_SOFT else scale
         view.setOnTouchListener { v, ev ->
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> pressDown(v, sc, haptic)
@@ -70,6 +68,22 @@ object Jelly {
                 v.scaleX = 1f; v.scaleY = 1f
             }
         })
+    }
+
+    /**
+     * true bila view berada di dalam item BottomNavigationView.
+     * Memakai penelusuran parent (bukan kelas internal Material) supaya bebas
+     * lint RestrictedApi; kedalaman dibatasi agar murah dipanggil sekali per view.
+     */
+    private fun insideBottomNav(v: View): Boolean {
+        var p: android.view.ViewParent? = v.parent
+        var depth = 0
+        while (p != null && depth < 4) {
+            if (p is BottomNavigationView) return true
+            p = p.parent
+            depth++
+        }
+        return false
     }
 
     /** Widget yang TIDAK boleh diberi efek tekan (interaksi kompleks / internal). */
