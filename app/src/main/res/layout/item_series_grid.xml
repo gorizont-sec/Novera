@@ -12,15 +12,21 @@
         <TextView android:id="@+id/badge" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_gravity="top|end" android:layout_margin="8dp" android:textSize="11sp"
             android:textStyle="bold" android:background="@drawable/bg_badge_demo"/>
-        <ImageButton android:id="@+id/btnMore" android:layout_width="36dp" android:layout_height="36dp"
-            android:layout_gravity="bottom|end" android:layout_margin="8dp"
-            android:src="@drawable/ic_more" app:tint="@color/text_secondary"
-            android:background="@drawable/bg_btn_soft" android:contentDescription="@string/cd_more"/>
     </FrameLayout>
 
-    <TextView android:id="@+id/tvTitle" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="9dp" android:fontFamily="serif" android:textSize="15sp" android:textStyle="bold"
-        android:textColor="@color/text_primary" android:maxLines="1" android:ellipsize="end"/>
+    <!-- v0.9.15: tombol ⋮ pindah ke baris judul (bukan menimpa cover), dan judul
+         dibatasi 2 baris dengan jarak kanan agar tidak bertabrakan dengan tombol. -->
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="9dp">
+        <TextView android:id="@+id/tvTitle" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:paddingRight="6dp"
+            android:fontFamily="serif" android:textSize="15sp" android:textStyle="bold"
+            android:textColor="@color/text_primary" android:maxLines="2" android:ellipsize="end"/>
+        <ImageButton android:id="@+id/btnMore" android:layout_width="32dp" android:layout_height="32dp"
+            android:layout_marginLeft="4dp"
+            android:src="@drawable/ic_more" app:tint="@color/text_secondary"
+            android:background="@drawable/bg_btn_soft" android:contentDescription="@string/cd_more"/>
+    </LinearLayout>
     <TextView android:id="@+id/tvGenre" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="2dp" android:textSize="11.5sp" android:textColor="@color/text_tertiary"
         android:maxLines="1" android:ellipsize="end"/>

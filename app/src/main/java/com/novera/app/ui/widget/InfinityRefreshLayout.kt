@@ -1,5 +1,8 @@
 package com.novera.app.ui.widget
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.content.Context
 import android.util.AttributeSet
 import android.view.Gravity
@@ -10,28 +13,33 @@ import android.widget.FrameLayout
 import androidx.core.view.NestedScrollingParent3
 import androidx.core.view.NestedScrollingParentHelper
 import androidx.core.view.ViewCompat
+import com.novera.app.util.Jelly
+import com.novera.app.util.MotionCurves
 import com.novera.app.util.PullRefreshState
 
 /**
- * Pull-to-refresh khas Novera.
+ * Pull-to-refresh khas Novera (v0.9.15 — indikator KHUSUS DI AREA HEADER).
  *
- * - Saat ditarik: indikator di atas berupa garis Infinity (∞) yang tergambar
- *   progresif mengikuti jarak tarikan jari.
- * - Saat dilepas: indikator tarik menghilang dan muncul overlay loading di
- *   TENGAH layar ([InfinityLoadingOverlay]) sampai [stopRefreshing] dipanggil.
+ * Perilaku:
+ * 1. Saat ditarik: garis ∞ tergambar progresif di atas konten; konten bergeser
+ *    mengikuti jari.
+ * 2. Saat dilepas melewati ambang: indikator ∞ berputar DI TEMPAT (area header),
+ *    konten bergeser ke bawah sejauh tinggi indikator sehingga indikator punya
+ *    ruang sendiri dan tidak menimpa border kartu. TIDAK ada overlay tengah layar,
+ *    jadi kartu yang sudah ada tetap terlihat.
+ * 3. [stopRefreshing]: konten kembali ke tempatnya dengan SPRING halus
+ *    (MotionCurves.DAMPING_JELLY) dan indikator memudar. Tidak ada layout shift.
  *
  * Gestur aman terhadap konten yang bisa digulir:
- * 1. Tarikan hanya dimulai bila konten TIDAK bisa digulir ke atas.
- * 2. Bila konten adalah nested-scrolling child (RecyclerView), tarikan dibaca dari
- *    `onNestedScroll` — jarak yang tidak terpakai anak — bukan dari sentuhan mentah.
- *    Jadi gulir normal RecyclerView tidak pernah "dicuri".
- * 3. Hanya sentuhan (TYPE_TOUCH) yang boleh menarik; fling tidak memicu tarikan.
- * 4. Ambang & reset dihitung [PullRefreshState] (diuji unit di JVM).
+ * - Tarikan hanya dimulai bila konten TIDAK bisa digulir ke atas.
+ * - Nested scroll: jarak tak terpakai anak (dyUnconsumed) dibaca, bukan sentuhan mentah.
+ * - Hanya sentuhan (TYPE_TOUCH); fling tidak memicu tarikan.
+ * - Ambang & reset dihitung [PullRefreshState] (diuji unit di JVM).
  *
  * Pemakaian:
  * ```
- * refresh.onRefresh = { muatUlang() }
- * refresh.stopRefreshing()        // setelah data dari NovelStore siap
+ * refresh.onRefresh = { muatUlang() }   // jangan sembunyikan konten lama
+ * refresh.stopRefreshing()              // setelah data siap
  * ```
  */
 class InfinityRefreshLayout @JvmOverloads constructor(
@@ -43,40 +51,52 @@ class InfinityRefreshLayout @JvmOverloads constructor(
     var onRefresh: (() -> Unit)? = null
 
     private val indicator = NoveraInfinityLoaderView(context).apply { autoStart = false }
-    private val overlay = InfinityLoadingOverlay(context)
 
     private val density = resources.displayMetrics.density
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private val threshold = 110f * density
+
+    /** Ruang khusus indikator di atas konten (tinggi ∞ + jarak). */
+    private val reservePx = (48f + 20f) * density
+
     private val state = PullRefreshState(threshold)
     private val parentHelper = NestedScrollingParentHelper(this)
 
     private var downY = 0f
+
     /** Benar bila gerakan ini BOLEH menjadi tarikan (dimulai saat konten di puncak). */
     private var mayPull = false
+
     /** Benar bila parent sudah mengambil alih sentuhan sebagai tarikan. */
     private var dragActive = false
 
+    private var settleAnimator: ValueAnimator? = null
+
     init {
         indicator.visibility = INVISIBLE
+        indicator.alpha = 0f
         val size = (48 * density).toInt()
         val lp = LayoutParams(size, size, Gravity.TOP or Gravity.CENTER_HORIZONTAL)
-        lp.topMargin = (16 * density).toInt()
+        lp.topMargin = (10 * density).toInt()
         addView(indicator, lp)
-    }
-
-    override fun onFinishInflate() {
-        super.onFinishInflate()
-        // overlay paling atas: selalu anak terakhir
-        addView(overlay, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
 
     // ------------------------------------------------------------- publik
 
     fun stopRefreshing() {
-        if (!state.refreshing && !overlay.isShowing) return
+        if (!state.refreshing) {
+            settleContent()
+            return
+        }
         state.finish()
-        overlay.hide()
+        settleContent()
+        indicator.animate().cancel()
+        indicator.animate().alpha(0f).setDuration(180L).setListener(object : AnimatorListenerAdapter() {
+            override fun onAnimationEnd(animation: Animator) {
+                if (!state.refreshing) indicator.visibility = INVISIBLE
+                indicator.stop()
+            }
+        }).start()
     }
 
     fun setRefreshing(value: Boolean) {
@@ -249,8 +269,9 @@ class InfinityRefreshLayout @JvmOverloads constructor(
         dragActive = false
         mayPull = false
         indicator.visibility = INVISIBLE
+        indicator.alpha = 0f
         contentView()?.animate()?.translationY(0f)?.setDuration(150L)?.start()
-        if (state.release()) beginLoading()
+        if (state.release()) beginLoading() else indicator.stop()
     }
 
     private fun cancelDrag() {
@@ -258,26 +279,66 @@ class InfinityRefreshLayout @JvmOverloads constructor(
         mayPull = false
         state.reset()
         indicator.visibility = INVISIBLE
+        indicator.alpha = 0f
+        indicator.stop()
         contentView()?.animate()?.translationY(0f)?.setDuration(150L)?.start()
     }
 
+    /**
+     * Mulai muat ulang: indikator ∞ berputar di area header, konten turun sejauh
+     * [reservePx] supaya indikator punya ruang sendiri (tidak menimpa kartu).
+     */
     private fun beginLoading() {
-        if (overlay.isShowing) return
-        overlay.show()
+        indicator.visibility = VISIBLE
+        indicator.alpha = 1f
+        indicator.start()
+        contentView()?.animate()?.translationY(reservePx)?.setDuration(220L)?.start()
         onRefresh?.invoke()
     }
 
+    /** Konten kembali dengan spring jelly (bukan potong mendadak). */
+    private fun settleContent() {
+        val content = contentView() ?: return
+        settleAnimator?.cancel()
+        if (Jelly.reducedMotion(context)) {
+            content.translationY = 0f
+            return
+        }
+        val from = content.translationY
+        if (from == 0f) return
+        val a = ValueAnimator.ofFloat(0f, 1f).setDuration(MotionCurves.DUR_ELASTIC)
+        a.addUpdateListener {
+            val p = MotionCurves.spring(it.animatedValue as Float, MotionCurves.DAMPING_JELLY)
+            content.translationY = from * (1f - p)
+        }
+        a.addListener(object : AnimatorListenerAdapter() {
+            override fun onAnimationEnd(animation: Animator) {
+                content.translationY = 0f
+            }
+        })
+        a.start()
+        settleAnimator = a
+    }
+
     private fun render() {
+        if (state.refreshing) {
+            indicator.visibility = VISIBLE
+            indicator.alpha = 1f
+            contentView()?.translationY = reservePx
+            return
+        }
         indicator.visibility = if (state.indicatorVisible) VISIBLE else INVISIBLE
+        indicator.alpha = if (state.indicatorVisible) 1f else 0f
         indicator.setPullProgress(state.progress)
+        // Tarik hanya menggeser konten sedikit (diredam), bukan sejauh jari.
         contentView()?.translationY = state.contentOffset
     }
 
-    /** Anak pertama (di bawah indikator & overlay) = konten yang digeser. */
+    /** Anak pertama (di bawah indikator) = konten yang digeser. */
     private fun contentView(): View? {
         for (i in 0 until childCount) {
             val child = getChildAt(i)
-            if (child !== indicator && child !== overlay) return child
+            if (child !== indicator) return child
         }
         return null
     }
@@ -288,10 +349,12 @@ class InfinityRefreshLayout @JvmOverloads constructor(
     }
 
     override fun onDetachedFromWindow() {
+        settleAnimator?.cancel()
+        settleAnimator = null
         state.reset()
         dragActive = false
         mayPull = false
-        overlay.hide()
+        indicator.stop()
         super.onDetachedFromWindow()
     }
 }

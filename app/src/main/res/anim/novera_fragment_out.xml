@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v0.9.15: keluar tab utama — fade cepat (hanya alpha). -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@android:interpolator/accelerate_cubic"
+    android:duration="140">
+    <alpha android:fromAlpha="1.0" android:toAlpha="0.0"/>
+</set>

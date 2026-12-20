@@ -13,8 +13,9 @@
     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
         android:layout_marginLeft="12dp" android:orientation="vertical">
         <TextView android:id="@+id/tvTitle" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:paddingRight="4dp"
             android:fontFamily="serif" android:textSize="15sp" android:textStyle="bold"
-            android:textColor="@color/text_primary" android:maxLines="1" android:ellipsize="end"/>
+            android:textColor="@color/text_primary" android:maxLines="2" android:ellipsize="end"/>
         <TextView android:id="@+id/tvMeta" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="2dp" android:textSize="11.5sp" android:textColor="@color/text_tertiary"
             android:maxLines="1" android:ellipsize="end"/>

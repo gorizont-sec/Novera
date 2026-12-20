@@ -47,12 +47,15 @@
     <com.novera.app.ui.widget.InfinityRefreshLayout android:id="@+id/libRefresh"
         android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
 
+        <!-- paddingBottom konsisten: kartu terakhir tidak tertutup mini-player + bottom nav. -->
         <FrameLayout android:id="@+id/libBody" android:layout_width="match_parent" android:layout_height="match_parent"
-            android:paddingTop="10dp" android:paddingLeft="20dp" android:paddingRight="20dp">
+            android:paddingTop="10dp" android:paddingLeft="20dp" android:paddingRight="20dp"
+            android:paddingBottom="88dp">
 
             <!-- rvLibrary = anak PERMANEN selama siklus hidup view; JANGAN dilepas/ditambah ulang dari kode. -->
             <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvLibrary"
-                android:layout_width="match_parent" android:layout_height="match_parent" android:scrollbars="none"/>
+                android:layout_width="match_parent" android:layout_height="match_parent"
+                android:clipToPadding="false" android:scrollbars="none"/>
 
             <!-- Wadah KHUSUS keadaan loading / error / kosong. States.show() hanya boleh dipanggil pada wadah ini,
                  tidak pernah pada libBody (yang memuat rvLibrary). -->

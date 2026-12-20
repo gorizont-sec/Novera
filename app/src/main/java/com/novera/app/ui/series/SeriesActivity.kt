@@ -64,7 +64,13 @@ class SeriesActivity : AppCompatActivity() {
             tabsBar.addTab(tabsBar.newTab().setText(it))
         }
         tabsBar.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
-            override fun onTabSelected(t: TabLayout.Tab) { flipper.displayedChild = t.position }
+            override fun onTabSelected(t: TabLayout.Tab) {
+                flipper.displayedChild = t.position
+                // v0.9.15: konten tab masuk dengan fade + geser kecil (GPU).
+                flipper.currentView?.let { animateTabContent(it) }
+                // Label tab di tengah layar: auto-scroll smooth, tidak terpotong kaku.
+                tabsBar.post { centerTab(tabsBar, t.position) }
+            }
             override fun onTabUnselected(t: TabLayout.Tab) {}
             override fun onTabReselected(t: TabLayout.Tab) {}
         })
@@ -166,7 +172,9 @@ class SeriesActivity : AppCompatActivity() {
                     if (q.isEmpty()) "Belum ada karakter" else "Tidak ada hasil",
                     if (q.isEmpty()) "Character Library global di tingkat Series — profil yang sama bisa dipakai di banyak Volume."
                     else "Coba kata kunci lain.",
-                    if (q.isEmpty()) "+ Tambah Karakter" else null) { Ext.go(this, EditCharacterActivity::class.java, "sid" to sid) })
+                    // v0.9.15: tanpa tombol di empty state — tombol aksi utama di bawah
+                    // (btnAddChar) tetap satu-satunya, jadi tidak ada tombol duplikat.
+                    null) { Ext.go(this, EditCharacterActivity::class.java, "sid" to sid) })
             } else {
                 rv.visibility = View.VISIBLE; empty.visibility = View.GONE
                 rv.layoutManager = GridLayoutManager(this, 2)
@@ -238,5 +246,25 @@ class SeriesActivity : AppCompatActivity() {
 
     private fun selectTab(pos: Int) {
         findViewById<TabLayout>(R.id.tabs).selectTab(findViewById<TabLayout>(R.id.tabs).getTabAt(pos))
+    }
+
+    /** Konten tab baru masuk halus: alpha + geser 8dp (tanpa re-layout). */
+    private fun animateTabContent(view: View) {
+        if (com.novera.app.util.Jelly.reducedMotion(this)) {
+            view.alpha = 1f; view.translationY = 0f
+            return
+        }
+        view.animate().cancel()
+        view.alpha = 0.35f
+        view.translationY = 8 * resources.displayMetrics.density
+        view.animate().alpha(1f).translationY(0f).setDuration(200L).start()
+    }
+
+    /** Geser baris tab (scrollable) agar tab terpilih berada di tengah layar. */
+    private fun centerTab(tabsBar: TabLayout, pos: Int) {
+        val scroller = tabsBar.getChildAt(0) as? android.widget.HorizontalScrollView ?: return
+        val tabView = tabsBar.getTabAt(pos)?.view ?: return
+        val target = tabView.left + tabView.width / 2 - scroller.width / 2
+        scroller.smoothScrollTo(target.coerceAtLeast(0), 0)
     }
 }

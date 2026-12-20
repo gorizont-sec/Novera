@@ -4,8 +4,11 @@
     android:orientation="vertical" android:paddingLeft="20dp" android:paddingRight="20dp"
     android:paddingTop="14dp" android:paddingBottom="40dp">
 
+    <!-- v0.9.15: daftar catatan mengisi sisa tinggi & bisa digulir (dulu wrap_content
+         sehingga catatan banyak terpotong). -->
     <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvNotes"
-        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:clipToPadding="false" android:paddingBottom="8dp"
         android:scrollbars="none"/>
     <LinearLayout android:id="@+id/notesEmpty" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="vertical" android:visibility="gone"/>

@@ -142,7 +142,7 @@ class MusicNowPlayingActivity : AppCompatActivity() {
             }
         }
         // v0.9.11: bar volume nyata (STREAM_MUSIC) + status tampil dari prefs UI.
-        val vol = findViewById<SeekBar>(R.id.npVolSeek)
+        val vol = findViewById<com.novera.app.util.WavySeekBar>(R.id.npVolSeek)
         vol.max = audioManager.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)
         vol.progress = audioManager.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
         vol.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -153,7 +153,7 @@ class MusicNowPlayingActivity : AppCompatActivity() {
             override fun onStartTrackingTouch(sb: SeekBar?) {}
             override fun onStopTrackingTouch(sb: SeekBar?) {}
         })
-        val seek = findViewById<SeekBar>(R.id.npSeek)
+        val seek = findViewById<com.novera.app.util.WavySeekBar>(R.id.npSeek)
         seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
                 if (fromUser) {
@@ -174,7 +174,7 @@ class MusicNowPlayingActivity : AppCompatActivity() {
         super.onResume()
         MusicPlayer.addListener(listener)
         // volume bisa berubah dari luar (tombol fisik) — segarkan saat layar balik
-        findViewById<SeekBar>(R.id.npVolSeek).progress =
+        findViewById<com.novera.app.util.WavySeekBar>(R.id.npVolSeek).progress =
             audioManager.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
         render()
     }
@@ -192,7 +192,7 @@ class MusicNowPlayingActivity : AppCompatActivity() {
         val album = findViewById<TextView>(R.id.npAlbum)
         val state = findViewById<TextView>(R.id.tvState)
         val toggle = findViewById<ImageButton>(R.id.npToggle)
-        val seek = findViewById<SeekBar>(R.id.npSeek)
+        val seek = findViewById<com.novera.app.util.WavySeekBar>(R.id.npSeek)
         val cur = findViewById<TextView>(R.id.npCur)
         val dur = findViewById<TextView>(R.id.npDur)
         val fav = findViewById<ImageButton>(R.id.npFav)
@@ -228,6 +228,7 @@ class MusicNowPlayingActivity : AppCompatActivity() {
             findViewById<ImageButton>(R.id.npNext).alpha = 0.4f
             findViewById<ImageButton>(R.id.npPrev).isEnabled = false
             findViewById<ImageButton>(R.id.npPrev).alpha = 0.4f
+            seek.setWaveRunning(false)
             renderModeButtons()
             return
         }
@@ -258,6 +259,9 @@ class MusicNowPlayingActivity : AppCompatActivity() {
         fav.setImageResource(if (c.favorite) R.drawable.music_heart_filled else R.drawable.music_heart)
         fav.setColorFilter(getColor(if (c.favorite) R.color.gold_text else R.color.text_secondary))
         fav.isEnabled = true; fav.alpha = 1f
+        // v0.9.15: gelombang seekbar hanya bergerak saat lagu benar-benar berjalan;
+        // saat jeda gelombang diam di posisi progres terakhir (hemat baterai).
+        seek.setWaveRunning(MusicPlayer.playing)
         renderModeButtons()
     }
 

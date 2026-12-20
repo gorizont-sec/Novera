@@ -301,8 +301,10 @@ class NoteAdapter(private val items: List<Note>, private val onClick: (String) -
     override fun getItemCount() = items.size
     override fun onBindViewHolder(h: VH, pos: Int) {
         val n = items[pos]
-        h.title.text = n.title
-        h.body.text = n.body
+        // v0.9.15: catatan tanpa judul/isi tidak tampil kosong (dulu hanya tanggal).
+        h.title.text = n.title.ifBlank { "Catatan tanpa judul" }
+        h.body.text = n.body.ifBlank { "Belum ada isi. Ketuk untuk mulai menulis." }
+        h.body.visibility = View.VISIBLE
         h.meta.text = (if (n.labels.isNotEmpty()) n.labels.joinToString(", ") + " · " else "") +
             (if (n.rel.isNotEmpty()) "Terkait: ${n.rel.take(2).joinToString(", ")}" else "diperbarui ${n.updated}")
         h.pin.visibility = if (n.pinned) View.VISIBLE else View.GONE

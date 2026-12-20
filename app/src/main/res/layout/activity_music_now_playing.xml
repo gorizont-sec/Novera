@@ -83,8 +83,11 @@
                     android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/music_cd_favorite"/>
             </LinearLayout>
 
-            <SeekBar android:id="@+id/npSeek" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="16dp" android:progressDrawable="@drawable/bg_music_seek"
+            <!-- v0.9.15: seekbar dengan indikator progres BERGELOMBANG (WavySeekBar).
+                 progressDrawable dipasang di kode (gelombang emas), thumb tetap sama. -->
+            <com.novera.app.util.WavySeekBar android:id="@+id/npSeek" android:layout_width="match_parent"
+                android:layout_height="30dp"
+                android:layout_marginTop="16dp"
                 android:thumb="@drawable/bg_dot_gold" android:thumbOffset="1dp"
                 android:contentDescription="@string/music_cd_seek" android:max="100"/>
             <!-- waktu kiri-kanan + chip kualitas di tengah (referensi: FLAC · 16-bit · 44.1 kHz) -->
@@ -124,9 +127,10 @@
                 <ImageView android:id="@+id/npVolLow" android:layout_width="22dp" android:layout_height="22dp"
                     android:src="@drawable/ic_volume_low" app:tint="@color/text_secondary"
                     android:contentDescription="@string/music_np_volume_cd"/>
-                <SeekBar android:id="@+id/npVolSeek" android:layout_width="0dp" android:layout_height="wrap_content"
+                <com.novera.app.util.WavySeekBar android:id="@+id/npVolSeek" android:layout_width="0dp"
+                    android:layout_height="30dp"
                     android:layout_weight="1" android:layout_marginLeft="10dp" android:layout_marginRight="10dp"
-                    android:progressDrawable="@drawable/bg_music_seek" android:thumb="@drawable/bg_dot_gold"
+                    android:thumb="@drawable/bg_dot_gold"
                     android:thumbOffset="1dp" android:contentDescription="@string/music_np_volume_cd"/>
                 <ImageView android:id="@+id/npVolHigh" android:layout_width="22dp" android:layout_height="22dp"
                     android:src="@drawable/ic_volume_high" app:tint="@color/text_secondary"

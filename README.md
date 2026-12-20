@@ -2,20 +2,19 @@
 
 > *Build worlds. Write stories.* · Android native (Kotlin + XML) · `com.novera.app` · minSdk 24 / targetSdk 34
 
-**Versi saat ini: `0.9.14` (`versionCode 15`)** — nilai ini dibaca dari `versionName` di
+**Versi saat ini: `0.9.15` (`versionCode 16`)** — nilai ini dibaca dari `versionName` di
 [`app/build.gradle.kts`](app/build.gradle.kts). Layar **Tentang Novera** menampilkan
 `"Versi ${BuildConfig.VERSION_NAME}"`, jadi nomor versi tidak pernah di-hardcode lagi.
 
-**v0.9.14 = penyempurnaan gelombang Material 3 Expressive**: tarik di tepi daftar kini
-benar-benar memanjang mengikuti jari (maks 10%, redaman rubber-band) lalu memantul
-kembali dengan spring jelly saat dilepas; tombol lebih squashy; collapsing header
-memakai smoothstep. Semua efek tetap GPU-friendly dan menghormati reduced motion.
-Gelombang lengkapnya (scroll elastis, tombol jelly + haptic + morph pil, transisi
-fade-through, mini player → Now Playing shared element, tarik-ke-bawah tutup dengan
-spring snap, jelly di bottom sheet) ada di v0.9.13 — lihat
-RELEASE_NOTES_v0.9.14.md dan RELEASE_NOTES_v0.9.13.md.
+**v0.9.15 = seekbar bergelombang + perbaikan flicker/layout**: Now Playing & bar
+volume memakai indikator progres bergelombang (bergerak hanya saat lagu diputar,
+menghormati reduced motion); tab utama kini keep-alive tanpa flash "Memuat data…";
+pull-to-refresh memakai indikator di area header dan tidak menghapus kartu; FAB "+"
+disembunyikan halus di Pengaturan; tab dan label Detail Series pindah dengan animasi
+halus. Tema navy + emas dan Dynamic Bar tidak berubah. Lihat
+RELEASE_NOTES_v0.9.15.md.
 
-Angka aktual: **139 berkas Kotlin, 29 berkas tes (188 tes JVM), 102 layout,
+Angka aktual: **141 berkas Kotlin, 30 berkas tes (194 tes JVM), 102 layout,
 161 drawable, 54 activity (21 layar Music), 1 MediaSessionService, 1 FileProvider.**
 Build, tes JVM, lint, dan 5 audit statis terverifikasi di VM. Uji perangkat belum dijalankan —
 lihat [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
@@ -53,7 +52,7 @@ Dokumentasi: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
 | Resource linking, compile Kotlin, APK debug | Lolos di CI (build asli, bukan hanya heuristik) |
 | Crash awal (`SeriesAdapter`), NPE Library, `ivPin` | Diperbaiki; perlu uji ulang di perangkat |
 | Lint | 0 error, 1144 warning (triase di handoff) |
-| Unit test JVM | 188 tes, 0 gagal (termasuk 9 tes kurva spring/regangan v0.9.14) |
+| Unit test JVM | 194 tes, 0 gagal (termasuk 9 tes spring v0.9.14 + 6 tes gelombang v0.9.15) |
 | Audit statis `tools/` | LULUS (static 0 blocker, member 0, unresolved 0, room 9/9, UI 15/15) |
 | Pembaruan dalam aplikasi | Aktif (v0.9.10): cek otomatis di `MainActivity`; dialog menampilkan catatan rilis dari body GitHub Release; unduhan ke `filesDir/updates` + pasang via FileProvider; rilis otomatis `release.yml` |
 | APK menimpa versi lama | Keystore debug tetap; **uninstall sekali** saat pemasangan pertama |
@@ -115,7 +114,7 @@ Heuristik tanpa compiler; dijalankan otomatis (informatif) di awal CI. **Bukan p
 │       │   │   └── ui/                # adapters, auth, characters, discover, editor, main, notes,
 │       │   │                          # series, settings, timeline, tools, world, music
 │       │   └── res/                   # 102 layout, 161 drawable, anim, menu, mipmap, color, values, xml
-│       ├── test/                      # 29 berkas tes JVM (188 tes; Room/DataStore via Robolectric)
+│       ├── test/                      # 30 berkas tes JVM (194 tes; Room/DataStore via Robolectric)
 │       └── androidTest/               # LibraryFlowTest (Espresso, manual)
 ├── docs/                              # handoff PDF, master prompt, SCREEN_MAP, DATA_MODEL, TEST_PLAN
 ├── gradle/wrapper/gradle-wrapper.properties           # Gradle 8.7 (JAR dibuat workflow)

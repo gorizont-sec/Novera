@@ -40,6 +40,14 @@ class MainActivity : AppCompatActivity() {
 
     private var fabSheet: BottomSheetDialog? = null
 
+    /**
+     * v0.9.15: tab utama disimpan (keep-alive) — perpindahan tab memakai show/hide,
+     * bukan replace, sehingga state scroll/filter/loading Library tidak di-reset dan
+     * tidak ada flicker "Memuat data…".
+     */
+    private val tabFragments = HashMap<String, Fragment>()
+    private var currentTab: String? = null
+
     // Pembaruan otomatis (v0.9.9): dialog "Update Tersedia" ditutup saat layar dihancurkan
     private var updateDialog: androidx.appcompat.app.AlertDialog? = null
 
@@ -149,17 +157,17 @@ class MainActivity : AppCompatActivity() {
         val nav = findViewById<BottomNavigationView>(R.id.bottomNav)
         nav.setOnItemSelectedListener { item ->
             when (item.itemId) {
-                R.id.nav_home -> show(HomeFragment())
-                R.id.nav_library -> show(LibraryFragment())
-                R.id.nav_planning -> show(PlanningFragment())
-                R.id.nav_settings -> show(SettingsFragment())
+                R.id.nav_home -> showTab(TAB_HOME) { HomeFragment() }
+                R.id.nav_library -> showTab(TAB_LIBRARY) { LibraryFragment() }
+                R.id.nav_planning -> showTab(TAB_PLANNING) { PlanningFragment() }
+                R.id.nav_settings -> showTab(TAB_SETTINGS) { SettingsFragment() }
             }
             // v0.9.12: pop kenyal pada item yang baru aktif (indikator pil M3 sudah
             // meluncur sendiri antar tab; ini menambah rasa jelly saat berpindah).
             nav.findViewById<View>(item.itemId)?.let { Jelly.bounce(it) }
             true
         }
-        show(HomeFragment())
+        showTab(TAB_HOME) { HomeFragment() }
         findViewById<ImageButton>(R.id.fab).setOnClickListener { fabMenu() }
         // Pembaruan otomatis (v0.9.9): cek GitHub Releases di background; bila ada versi
         // lebih baru, tampilkan dialog "Update Tersedia" (versi Saat ini → Baru, Unduh).
@@ -174,12 +182,69 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    private fun show(f: Fragment) {
-        supportFragmentManager.beginTransaction().replace(R.id.container, f).commit()
+    /**
+     * Tampilkan tab dengan keep-alive: fragment lama di-HIDE (view tetap hidup),
+     * fragment baru di-SHOW. Transisi hanya alpha + geser 2% (GPU-friendly).
+     */
+    private fun showTab(tag: String, factory: () -> Fragment) {
+        val fm = supportFragmentManager
+        if (fm.isStateSaved) return
+        if (currentTab == tag) { syncFab(tag); return }
+        var frag = fm.findFragmentByTag(tag) ?: tabFragments[tag]
+        val ft = fm.beginTransaction()
+            .setReorderingAllowed(true)
+            .setCustomAnimations(R.anim.novera_fragment_in, R.anim.novera_fragment_out)
+        if (frag == null) {
+            frag = factory()
+            tabFragments[tag] = frag
+            ft.add(R.id.container, frag, tag)
+        } else {
+            ft.show(frag)
+        }
+        // Sembunyikan semua fragment lain (termasuk yang dipulihkan setelah rotasi).
+        for (f in fm.fragments) if (f !== frag && !f.isHidden) ft.hide(f)
+        currentTab = tag
+        ft.commit()
+        syncFab(tag)
+    }
+
+    /**
+     * FAB "+" disembunyikan di tab Pengaturan dengan scale + fade exit yang halus,
+     * jadi baris Privasi/Tentang/Keluar akun tidak tertimpa. Tab lain memunculkannya
+     * kembali dengan animasi yang sama.
+     */
+    private fun syncFab(tag: String) {
+        val fab = findViewById<View>(R.id.fab) ?: return
+        val show = tag != TAB_SETTINGS
+        val visible = fab.visibility == View.VISIBLE
+        if (show == visible) return
+        fab.animate().cancel()
+        if (Jelly.reducedMotion(this)) {
+            fab.visibility = if (show) View.VISIBLE else View.GONE
+            fab.alpha = 1f; fab.scaleX = 1f; fab.scaleY = 1f
+            return
+        }
+        if (show) {
+            fab.visibility = View.VISIBLE
+            fab.alpha = 0f
+            fab.scaleX = 0.6f
+            fab.scaleY = 0.6f
+            fab.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(220L).start()
+        } else {
+            fab.animate().alpha(0f).scaleX(0.6f).scaleY(0.6f).setDuration(160L)
+                .withEndAction { fab.visibility = View.GONE }.start()
+        }
     }
 
     fun switchTab(itemId: Int) {
         findViewById<BottomNavigationView>(R.id.bottomNav).selectedItemId = itemId
+    }
+
+    private companion object {
+        const val TAB_HOME = "tab_home"
+        const val TAB_LIBRARY = "tab_library"
+        const val TAB_PLANNING = "tab_planning"
+        const val TAB_SETTINGS = "tab_settings"
     }
 
     /**

@@ -24,6 +24,7 @@ import com.novera.app.ui.series.CreateSeriesActivity
 import com.novera.app.ui.series.SeriesActivity
 import com.novera.app.ui.widget.InfinityRefreshLayout
 import com.novera.app.util.Ext
+import com.novera.app.util.Jelly
 import com.novera.app.util.LibraryLogic
 import com.novera.app.util.States
 
@@ -43,6 +44,13 @@ class LibraryFragment : Fragment() {
     private var loaded = false
     private var loadScheduled = false
 
+    /**
+     * v0.9.15: kartu sudah pernah tampil di view ini. Dipakai agar muat ulang
+     * (pull-to-refresh) TIDAK mengosongkan kartu dan TIDAK memunculkan
+     * "Memuat data…" lagi — tidak ada flicker.
+     */
+    private var contentShown = false
+
     private val world get() = NovelStore
     private val handler = Handler(Looper.getMainLooper())
 
@@ -60,10 +68,10 @@ class LibraryFragment : Fragment() {
         stateBox = v.findViewById(R.id.libStateContainer)
         refresh = v.findViewById(R.id.libRefresh)
         refresh?.onRefresh = {
-            // Muat ulang data dari NovelStore; overlay loader ∞ bertahan sampai selesai.
-            loaded = false
+            // Muat ulang data dari NovelStore TANPA menghapus kartu lama.
+            // Indikator ∞ berputar di area header (InfinityRefreshLayout) sampai selesai.
             refreshPending = true
-            render()
+            scheduleLoad(delayMs = 600L)
         }
         v.findViewById<View>(R.id.btnSearch).setOnClickListener { Ext.go(requireContext(), SearchActivity::class.java) }
         v.findViewById<View>(R.id.btnSort).setOnClickListener { showSortSheet() }
@@ -77,6 +85,8 @@ class LibraryFragment : Fragment() {
         handler.removeCallbacksAndMessages(null)   // jangan render() pada view yang sudah hancur
         loadScheduled = false
         refreshPending = false
+        contentShown = false
+        refresh?.stopRefreshing()
         rv = null
         stateBox = null
         refresh = null
@@ -155,7 +165,9 @@ class LibraryFragment : Fragment() {
             // Saat pull-to-refresh: overlay ∞ sudah tampil di tengah layar → jangan
             // menambah loader kedua di dalam wadah keadaan.
             LibraryLogic.UiState.LOADING -> {
-                showState(States.loading(ctx, showLoader = refresh?.isRefreshing != true))
+                // v0.9.15: bila kartu sudah tampil (mis. pull-to-refresh), biarkan
+                // kartu itu di layar. Loader hanya untuk pemuatan PERTAMA.
+                if (!contentShown) showState(States.loading(ctx, showLoader = refresh?.isRefreshing != true))
                 scheduleLoad()
             }
             LibraryLogic.UiState.EMPTY -> showState(States.empty(ctx, R.drawable.ic_book_open, "Belum ada karya",
@@ -180,15 +192,27 @@ class LibraryFragment : Fragment() {
     /** konten: wadah keadaan dikosongkan & GONE, RecyclerView VISIBLE dengan adapter/layout manager. */
     private fun showContent(list: List<Series>) {
         val recycler = rv ?: return
+        val first = !contentShown
         stateBox?.let { it.removeAllViews(); it.visibility = View.GONE }
         recycler.visibility = View.VISIBLE
         recycler.layoutManager = if (viewMode == 0) GridLayoutManager(requireContext(), 2) else LinearLayoutManager(requireContext())
         recycler.adapter = SeriesAdapter(list, if (viewMode == 0) SeriesAdapter.MODE_GRID else SeriesAdapter.MODE_ROW,
             onClick = { sid -> Ext.go(requireContext(), SeriesActivity::class.java, "sid" to sid, "tab" to "overview") })
+        contentShown = true
+        // Muncul halus saat pertama kali (alpha + geser 6dp), hanya sekali.
+        if (first) {
+            if (Jelly.reducedMotion(requireContext())) {
+                recycler.alpha = 1f; recycler.translationY = 0f
+            } else {
+                recycler.alpha = 0f
+                recycler.translationY = 6 * resources.displayMetrics.density
+                recycler.animate().alpha(1f).translationY(0f).setDuration(220L).start()
+            }
+        }
     }
 
     /** Dijadwalkan sekali; dibatalkan di onDestroyView; memeriksa siklus hidup view sebelum render(). */
-    private fun scheduleLoad() {
+    private fun scheduleLoad(delayMs: Long = 700L) {
         if (loadScheduled) return
         loadScheduled = true
         handler.postDelayed({
@@ -201,6 +225,6 @@ class LibraryFragment : Fragment() {
                     refresh?.stopRefreshing()
                 }
             }
-        }, 700)
+        }, delayMs)
     }
 }

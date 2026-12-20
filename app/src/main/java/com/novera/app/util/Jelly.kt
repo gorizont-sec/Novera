@@ -57,7 +57,12 @@ object Jelly {
         view.setOnTouchListener { v, ev ->
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> pressDown(v, sc, haptic)
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> pressUp(v)
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    pressUp(v)
+                    // v0.9.15: bersihkan sisa ripple/highlight setelah jari dilepas
+                    // atau saat navigasi berpindah (ripple tidak tertinggal).
+                    clearTouchState(v)
+                }
             }
             false // TIDAK dikonsumsi — klik/long-click tetap normal
         }
@@ -93,6 +98,16 @@ object Jelly {
         is BottomNavigationView, is com.novera.app.util.MusicDynamicBarView -> true
         is com.google.android.material.navigation.NavigationBarView -> true
         else -> false
+    }
+
+    /**
+     * Lepas state tekan + hentikan ripple yang masih berjalan setelah navigasi.
+     * Dijadwalkan singkat supaya klik tetap punya umpan balik, lalu UI bersih.
+     */
+    fun clearTouchState(view: View) {
+        view.postDelayed({
+            if (!view.isPressed) view.jumpDrawablesToCurrentState()
+        }, 90L)
     }
 
     // ================= API terprogram untuk listener kustom =================
