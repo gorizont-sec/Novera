@@ -24,6 +24,23 @@
         <item name="android:textColorSecondary">@color/text_secondary</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.Novera.Dialog</item>
         <item name="bottomSheetDialogTheme">@style/ThemeOverlay.Novera.BottomSheet</item>
+        <!-- v0.9.12 M3 Expressive: transisi antar layar fade-through + shared element
+             sampul mini player -> Now Playing (windowActivityTransitions). -->
+        <item name="android:windowAnimationStyle">@style/Animation.Novera</item>
+        <item name="android:windowActivityTransitions">true</item>
+    </style>
+
+    <!-- v0.9.12: kurva transisi antar Activity seluruh aplikasi (decelerate masuk,
+         accelerate keluar; scale + alpha saja — 100% GPU-friendly). -->
+    <style name="Animation.Novera" parent="">
+        <item name="android:activityOpenEnterAnimation">@anim/novera_open_enter</item>
+        <item name="android:activityOpenExitAnimation">@anim/novera_open_exit</item>
+        <item name="android:activityCloseEnterAnimation">@anim/novera_close_enter</item>
+        <item name="android:activityCloseExitAnimation">@anim/novera_close_exit</item>
+        <item name="android:taskOpenEnterAnimation">@anim/novera_open_enter</item>
+        <item name="android:taskOpenExitAnimation">@anim/novera_open_exit</item>
+        <item name="android:taskCloseEnterAnimation">@anim/novera_close_enter</item>
+        <item name="android:taskCloseExitAnimation">@anim/novera_close_exit</item>
     </style>
 
     <!-- ============ STYLE DASAR (induk style bertitik Novera.*) ============
