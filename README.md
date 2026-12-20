@@ -2,19 +2,21 @@
 
 > *Build worlds. Write stories.* · Android native (Kotlin + XML) · `com.novera.app` · minSdk 24 / targetSdk 34
 
-**Versi saat ini: `0.9.18` (`versionCode 19`)** — nilai ini dibaca dari `versionName` di
+**Versi saat ini: `0.9.19` (`versionCode 20`)** — nilai ini dibaca dari `versionName` di
 [`app/build.gradle.kts`](app/build.gradle.kts). Layar **Tentang Novera** menampilkan
 `"Versi ${BuildConfig.VERSION_NAME}"`, jadi nomor versi tidak pernah di-hardcode lagi.
 
-**v0.9.18 = sidebar ☰ (tahap 1 perombakan navigasi)**: tombol ☰ di header Beranda,
-Library, dan Planning membuka drawer dari kiri (drag tepi kiri, tutup dengan scrim
-atau tombol kembali). Header drawer memuat profil + status lokal + ringkasan proyek;
-**Pengaturan menempel di dasar drawer** dan sudah keluar dari Bottom Navigation Bar.
-Menu yang layarnya belum dibangun ditandai "Segera hadir" dan tidak bisa diklik. FAB
-disembunyikan di Pengaturan. Tema navy + emas dan Dynamic Bar tidak berubah. Lihat
-RELEASE_NOTES_v0.9.18.md.
+**v0.9.19 = mesin hitung kata + deteksi bahasa (tahap 2 perombakan)**:
+`WordCountEngine` menghitung 4 mode (Literal / CJK / Kata-kata / Semua) dan
+`LanguageEngine` mendeteksi bahasa sepenuhnya offline — per aksara (Jepang,
+Mandarin, Korea, Sirilik, Arab, Thai, Devanagari, dll.), per stopword/diakritik
+untuk aksara Latin (Indonesia vs Melayu), dan proporsional per potongan aksara
+untuk teks campuran. Keduanya murni Kotlin, berjalan di `Dispatchers.Default`.
+Editor sudah memakai mesin ini untuk hitungan kata. Tahap 1 (sidebar ☰, Pengaturan
+di dasar drawer, bottom bar 3 tab) tetap seperti v0.9.18. Tema navy + emas dan
+Dynamic Bar tidak berubah. Lihat RELEASE_NOTES_v0.9.19.md.
 
-Angka aktual: **146 berkas Kotlin, 31 berkas tes (199 tes JVM), 102 layout,
+Angka aktual: **148 berkas Kotlin, 33 berkas tes (223 tes JVM), 102 layout,
 162 drawable, 54 activity (21 layar Music), 1 MediaSessionService, 1 FileProvider.**
 Build, tes JVM, lint, dan 5 audit statis terverifikasi di VM. Uji perangkat belum dijalankan —
 lihat [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
@@ -52,7 +54,7 @@ Dokumentasi: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
 | Resource linking, compile Kotlin, APK debug | Lolos di CI (build asli, bukan hanya heuristik) |
 | Crash awal (`SeriesAdapter`), NPE Library, `ivPin` | Diperbaiki; perlu uji ulang di perangkat |
 | Lint | 0 error, 1169 warning (triase di handoff) |
-| Unit test JVM | 199 tes, 0 gagal (termasuk 9 tes spring v0.9.14, 6 tes gelombang v0.9.15, 5 tes sleep timer v0.9.17) |
+| Unit test JVM | 223 tes, 0 gagal (termasuk 9 tes spring v0.9.14, 6 tes gelombang v0.9.15, 5 tes sleep timer v0.9.17, 24 tes hitung kata & bahasa v0.9.19) |
 | Audit statis `tools/` | LULUS (static 0 blocker, member 0, unresolved 0, room 9/9, UI 15/15) |
 | Pembaruan dalam aplikasi | Aktif (v0.9.10): cek otomatis di `MainActivity`; dialog menampilkan catatan rilis dari body GitHub Release; unduhan ke `filesDir/updates` + pasang via FileProvider; rilis otomatis `release.yml` |
 | APK menimpa versi lama | Keystore debug tetap; **uninstall sekali** saat pemasangan pertama |
@@ -106,15 +108,15 @@ Heuristik tanpa compiler; dijalankan otomatis (informatif) di awal CI. **Bukan p
 │   └── src/
 │       ├── main/
 │       │   ├── AndroidManifest.xml    # 54 <activity>, allowBackup=false, cleartext ditolak
-│       │   ├── java/com/novera/app/   # 146 file Kotlin
+│       │   ├── java/com/novera/app/   # 148 file Kotlin
 │       │   │   ├── NoveraApp.kt       # tema DayNight, container DI lazy, MusicOverlay, MotionFx
 │       │   │   ├── data/              # model, mock, db/ (Room v1), prefs/ (DataStore), repository/, di/
 │       │   │   ├── media/             # NoveraMediaService (Media3 MediaSessionService)
-│       │   │   ├── util/              # Ext, States, Music*, Motion* (MotionCurves/Jelly/ElasticScroll/CollapseHeader/MotionFx), QueueDiff, IntentExtras, Dialogs, AppUpdate, NoveraFileProvider
+│       │   │   ├── util/              # Ext, States, WordCountEngine, LanguageEngine, Music*, Motion* (MotionCurves/Jelly/ElasticScroll/CollapseHeader/MotionFx), QueueDiff, IntentExtras, Dialogs, AppUpdate, NoveraFileProvider
 │       │   │   └── ui/                # adapters, auth, characters, discover, editor, main, notes,
 │       │   │                          # series, settings, timeline, tools, world, music
 │       │   └── res/                   # 102 layout, 161 drawable, anim, menu, mipmap, color, values, xml
-│       ├── test/                      # 31 berkas tes JVM (199 tes; Room/DataStore via Robolectric)
+│       ├── test/                      # 33 berkas tes JVM (223 tes; Room/DataStore via Robolectric)
 │       └── androidTest/               # LibraryFlowTest (Espresso, manual)
 ├── docs/                              # handoff PDF, master prompt, SCREEN_MAP, DATA_MODEL, TEST_PLAN
 ├── gradle/wrapper/gradle-wrapper.properties           # Gradle 8.7 (JAR dibuat workflow)

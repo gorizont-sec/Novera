@@ -72,7 +72,7 @@ class EditorActivity : AppCompatActivity() {
                 val text = s?.toString() ?: ""
                 dirty = true
                 ch.content = text
-                ch.words = NovelStore.countWords(text)
+                ch.words = com.novera.app.util.WordCountEngine.count(text)
                 updateCounts()
                 autosave.schedule(cid, text)
             }
@@ -115,9 +115,11 @@ class EditorActivity : AppCompatActivity() {
 
     private fun updateCounts() {
         val body = findViewById<EditText>(R.id.etBody)
-        val t = body.text.toString().trim()
-        val words = if (t.isEmpty()) 0 else t.split(Regex("\\s+")).size
-        val chars = t.replace("\n", "").length
+        // v0.9.19: hitungan memakai WordCountEngine (4 mode) supaya teks CJK dan
+        // kata berangka dihitung benar, bukan sekadar split spasi.
+        val stats = com.novera.app.util.WordCountEngine.stats(body.text.toString())
+        val words = stats.wordTokens
+        val chars = stats.charsNoSpaces
         findViewById<TextView>(R.id.tvWordCount).text =
             getString(R.string.ed_words_fmt, words, chars)
     }
