@@ -214,7 +214,8 @@
     <string name="music_sleep_paused">Timer dijeda — sisa</string>
     <string name="music_sleep_almost">Hampir selesai</string>
     <string name="music_sleep_done">Timer selesai — pemutaran dihentikan</string>
-    <string name="music_sleep_note">Pada tahap engineering, countdown dipindahkan ke komponen playback (WorkManager/Media3) agar tetap berjalan di latar.</string>
+    <string name="music_sleep_note">Timer dijalankan oleh service pemutaran (Media3), jadi tetap tepat saat layar mati atau aplikasi di latar. Saat waktu habis, musik dan notifikasi ikut berhenti.</string>
+    <string name="music_sleep_started">Sleep timer aktif: %1$d menit</string>
     <string name="music_sleep_custom_hint">menit</string>
 
     <!-- Writing Ambience -->

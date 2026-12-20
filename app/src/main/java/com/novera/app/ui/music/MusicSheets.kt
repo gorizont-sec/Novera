@@ -275,7 +275,7 @@ object MusicSheets {
                     setTextColor(activity.getColor(R.color.text_secondary))
                     setOnClickListener {
                         MusicPlayer.SleepTimer.start(m, false)
-                        com.novera.app.util.Ext.demoToast(activity, "Sleep timer $m menit (demo)")
+                        com.novera.app.util.Ext.demoToast(activity, activity.getString(R.string.music_sleep_started, m))
                         render()
                     }
                 }
@@ -314,7 +314,7 @@ object MusicSheets {
                 val m = et.text.toString().toIntOrNull()
                 if (m != null && m in 1..600) {
                     MusicPlayer.SleepTimer.start(m, stopAndEnd)
-                    com.novera.app.util.Ext.demoToast(activity, "Sleep timer $m menit (demo)")
+                    com.novera.app.util.Ext.demoToast(activity, activity.getString(R.string.music_sleep_started, m))
                     render()
                 } else {
                     com.novera.app.util.Ext.demoToast(activity, "Masukkan menit 1–600")

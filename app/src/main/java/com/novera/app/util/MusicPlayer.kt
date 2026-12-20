@@ -1,6 +1,10 @@
 package com.novera.app.util
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import androidx.core.content.ContextCompat
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
@@ -132,6 +136,18 @@ object MusicPlayer {
         MusicSession.connect(ctx)
         MusicSession.onEnded = { handler.post { onSessionEnded() } }
         MusicSession.onStateChanged = { handler.post { syncFromSession() } }
+        // v0.9.17: sleep timer dijalankan service pemutaran. Aplikasi hanya menerima
+        // kabar "waktu habis" untuk memperbarui UI dan mode tulisan.
+        if (!sleepReceiverRegistered) {
+            ContextCompat.registerReceiver(
+                appContext!!,
+                sleepReceiver,
+                IntentFilter(SleepTimerStore.ACTION_TIMER_ENDED),
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+            sleepReceiverRegistered = true
+        }
+        SleepTimer.restore(appContext!!)
         // M3: preferensi persisten menjadi nilai awal pemutar.
         shuffleOn = MusicPrefs.shuffleDefault
         repeat = when (MusicPrefs.repeatMode) {
@@ -676,51 +692,252 @@ object MusicPlayer {
 
     private fun stopTicker() { ticker?.let { handler.removeCallbacks(it) }; ticker = null }
 
-    // ---------- sleep timer (ticker independen) ----------
+    // ---------- sleep timer (v0.9.17: dijalankan service pemutaran) ----------
+    /**
+     * Batas waktu timer disimpan sebagai waktu dinding dan DIJALANKAN oleh
+     * `NoveraMediaService` lewat custom command Media3. Handler di sini hanya:
+     * - menampilkan sisa detik di UI, dan
+     * - cadangan bila sesi Media3 belum tersambung.
+     * Jadi saat aplikasi ke latar, service tetap menjeda pemutar + notifikasi tepat waktu.
+     */
     object SleepTimer {
         private val h = Handler(Looper.getMainLooper())
-        private var task: Runnable? = null
-        var totalSec: Int = 0; var remainingSec: Int = 0
-        var running: Boolean = false; var paused: Boolean = false
+        private var uiTask: Runnable? = null
+        private var localTask: Runnable? = null
+
+        var totalSec: Int = 0
+            private set
+        var running: Boolean = false
+            private set
+        var paused: Boolean = false
+            private set
         var stopAndEndSession: Boolean = false
+            private set
+
+        private var deadlineWall = 0L
+        private var pausedRemainingSec = 0
+
         val active: Boolean get() = totalSec > 0
 
-        fun start(minutes: Int, stopAndEnd: Boolean) {
-            totalSec = minutes * 60; remainingSec = totalSec
-            stopAndEndSession = stopAndEnd
-            running = true; paused = false
-            tick()
-        }
-        fun pause() { paused = true; broadcast() }
-        fun resume() { paused = false; tick(); broadcast() }
-        fun cancel() { h.removeCallbacksAndMessages(null); task = null
-            totalSec = 0; remainingSec = 0; running = false; paused = false; broadcast() }
-        fun addMinutes(m: Int) { if (active) { totalSec += m * 60; remainingSec += m * 60; broadcast() } }
+        /** Sisa detik dari batas akhir yang sama dengan yang dipegang service. */
+        val remainingSec: Int
+            get() = when {
+                !active -> 0
+                paused -> SleepTimerLogic.clampRemainingSec(pausedRemainingSec, totalSec)
+                else -> SleepTimerLogic.clampRemainingSec(
+                    SleepTimerLogic.remainingSec(System.currentTimeMillis(), deadlineWall),
+                    totalSec
+                )
+            }
 
-        private fun tick() {
-            h.removeCallbacksAndMessages(null)
-            val r = object : Runnable {
-                override fun run() {
-                    if (!running || paused || !active) return
-                    remainingSec -= 1
-                    if (remainingSec <= 0) {
-                        val endSession = stopAndEndSession
-                        cancel()
-                        MusicPlayer.stop()
-                        if (endSession && WritingSession.state == WritingSession.State.RUNNING) {
-                            WritingSession.finish()
-                        }
-                        return
-                    }
-                    broadcast()
-                    h.postDelayed(this, 1000)
+        fun start(minutes: Int, stopAndEnd: Boolean) {
+            totalSec = SleepTimerLogic.totalSec(minutes)
+            stopAndEndSession = stopAndEnd
+            paused = false
+            running = true
+            pausedRemainingSec = 0
+            deadlineWall = SleepTimerLogic.deadlineMs(System.currentTimeMillis(), minutes)
+            persist()
+            reschedule()
+            startUiTicker()
+            broadcast()
+        }
+
+        fun pause() {
+            if (!active || paused) return
+            pausedRemainingSec = remainingSec
+            paused = true
+            running = false
+            deadlineWall = 0L
+            cancelLocal()
+            MusicSession.cancelSleepTimer()
+            persist()
+            stopUiTicker()
+            broadcast()
+        }
+
+        fun resume() {
+            if (!active || !paused) return
+            paused = false
+            running = true
+            deadlineWall = System.currentTimeMillis() + pausedRemainingSec * 1000L
+            pausedRemainingSec = 0
+            persist()
+            reschedule()
+            startUiTicker()
+            broadcast()
+        }
+
+        fun cancel() {
+            cancelInternal(persistToo = true)
+            broadcast()
+        }
+
+        fun addMinutes(m: Int) {
+            if (!active) return
+            val extraSec = m.coerceAtLeast(1) * 60
+            totalSec += extraSec
+            if (paused) {
+                pausedRemainingSec += extraSec
+            } else {
+                deadlineWall = SleepTimerLogic.addMinutesMs(
+                    System.currentTimeMillis(), deadlineWall, m.coerceAtLeast(1)
+                )
+                reschedule()
+            }
+            persist()
+            startUiTicker()
+            broadcast()
+        }
+
+        /** Pulihkan timer setelah aplikasi/proses dibuka lagi. */
+        fun restore(ctx: Context) {
+            val total = SleepTimerStore.totalSec(ctx)
+            if (total <= 0) {
+                SleepTimerStore.clear(ctx)
+                return
+            }
+            totalSec = total
+            stopAndEndSession = SleepTimerStore.stopAndEnd(ctx)
+            val deadline = SleepTimerStore.deadline(ctx)
+            val pausedMs = SleepTimerStore.pausedRemainingMs(ctx)
+            when {
+                deadline > System.currentTimeMillis() -> {
+                    deadlineWall = deadline
+                    paused = false
+                    running = true
+                    startUiTicker()
+                }
+                pausedMs > 0L -> {
+                    paused = true
+                    running = false
+                    deadlineWall = 0L
+                    pausedRemainingSec = ((pausedMs + 999L) / 1000L).toInt()
+                }
+                else -> {
+                    totalSec = 0
+                    running = false
+                    SleepTimerStore.clear(ctx)
                 }
             }
-            task = r
-            h.postDelayed(r, 1000)
         }
+
+        /** Waktu habis (dari service atau cadangan lokal): bersihkan state tanpa dobel. */
+        fun onFired() {
+            cancelInternal(persistToo = true)
+        }
+
+        private fun cancelInternal(persistToo: Boolean) {
+            cancelLocal()
+            MusicSession.cancelSleepTimer()
+            stopUiTicker()
+            totalSec = 0
+            running = false
+            paused = false
+            deadlineWall = 0L
+            pausedRemainingSec = 0
+            if (persistToo) appContext?.let { SleepTimerStore.clear(it) }
+        }
+
+        private fun persist() {
+            val ctx = appContext ?: return
+            when {
+                !active -> SleepTimerStore.clear(ctx)
+                paused -> SleepTimerStore.savePaused(ctx, totalSec, pausedRemainingSec * 1000L, stopAndEndSession)
+                else -> SleepTimerStore.save(ctx, deadlineWall, totalSec, stopAndEndSession)
+            }
+        }
+
+        /** 
+         * Minta service memegang timer. Bila sesi belum siap, pakai cadangan lokal
+         * supaya timer tetap berjalan (mis. sebelum MediaController tersambung).
+         */
+        private fun reschedule() {
+            cancelLocal()
+            if (!active || paused) return
+            if (scheduleOnHost()) return
+            armLocal()
+        }
+
+        private fun scheduleOnHost(): Boolean {
+            if (!MusicSession.connected) return false
+            val f = MusicSession.sendSleepTimer(deadlineWall, stopAndEndSession) ?: return false
+            val ctx = appContext ?: return true
+            f.addListener({
+                val failed = runCatching { f.get() }.isFailure
+                // Penjadwalan dari service yang lebih dulu; cadangan hanya bila gagal.
+                if (failed && active && !paused) armLocal()
+            }, ContextCompat.getMainExecutor(ctx))
+            return true
+        }
+
+        private fun armLocal() {
+            cancelLocal()
+            if (!active || paused) return
+            val delay = SleepTimerLogic.remainingMs(System.currentTimeMillis(), deadlineWall)
+            val r = Runnable {
+                localTask = null
+                if (!active) return@Runnable
+                if (paused) return@Runnable
+                if (SleepTimerLogic.remainingMs(System.currentTimeMillis(), deadlineWall) <= 0L) {
+                    MusicPlayer.onSleepTimerFired(stopAndEndSession)
+                } else {
+                    armLocal()
+                }
+            }
+            localTask = r
+            h.postDelayed(r, delay.coerceAtLeast(1L))
+        }
+
+        private fun cancelLocal() {
+            localTask?.let { h.removeCallbacks(it) }
+            localTask = null
+        }
+
+        private fun startUiTicker() {
+            stopUiTicker()
+            if (!active || paused) return
+            val r = object : Runnable {
+                override fun run() {
+                    uiTask = null
+                    if (!active || paused) return
+                    broadcast()
+                    if (remainingSec <= 0) return
+                    uiTask = this
+                    h.postDelayed(this, 1000L)
+                }
+            }
+            uiTask = r
+            h.postDelayed(r, 1000L)
+        }
+
+        private fun stopUiTicker() {
+            uiTask?.let { h.removeCallbacks(it) }
+            uiTask = null
+        }
+
         private fun broadcast() { MusicPlayer.broadcast() }
     }
+
+    /** Timer habis: service sudah menjeda pemutar; di sini bereskan sesi & mode tulisan. */
+    private fun onSleepTimerFired(stopSession: Boolean) {
+        val endSession = stopSession || SleepTimer.stopAndEndSession
+        SleepTimer.onFired()
+        stop()
+        if (endSession && WritingSession.state == WritingSession.State.RUNNING) {
+            WritingSession.finish()
+        }
+        broadcast()
+    }
+
+    private val sleepReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action != SleepTimerStore.ACTION_TIMER_ENDED) return
+            val stopSession = intent.getBooleanExtra(SleepTimerStore.EXTRA_STOP_SESSION, false)
+            handler.post { onSleepTimerFired(stopSession) }
+        }
+    }
+    private var sleepReceiverRegistered = false
 
     // ---------- writing session (ticker independen) ----------
     object WritingSession {

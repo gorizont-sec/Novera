@@ -2,10 +2,13 @@ package com.novera.app.util
 
 import android.content.ComponentName
 import android.content.Context
+import android.os.Bundle
 import androidx.core.content.ContextCompat
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import com.novera.app.data.MusicTrack
@@ -146,6 +149,34 @@ object MusicSession {
             1 -> Player.REPEAT_MODE_ALL
             2 -> Player.REPEAT_MODE_ONE
             else -> Player.REPEAT_MODE_OFF
+        }
+    }
+
+    /**
+     * v0.9.17: minta service pemutaran memegang sleep timer sampai [deadlineWallMs]
+     * (epoch ms). Timer hidup di `NoveraMediaService`, jadi hitungan tetap jalan saat
+     * aplikasi di latar dan notifikasi ikut berhenti saat waktunya habis.
+     *
+     * @return future hasil command, atau null bila sesi belum tersambung.
+     */
+    fun sendSleepTimer(deadlineWallMs: Long, stopSession: Boolean): ListenableFuture<SessionResult>? {
+        val c = controller ?: return null
+        val args = Bundle().apply {
+            putString(SleepTimerStore.ARG_COMMAND, SleepTimerStore.CMD_SCHEDULE)
+            putLong(SleepTimerStore.ARG_DEADLINE, deadlineWallMs)
+            putBoolean(SleepTimerStore.ARG_STOP_SESSION, stopSession)
+        }
+        return runCatching {
+            c.sendCustomCommand(SessionCommand(SleepTimerStore.CMD_TIMER, Bundle.EMPTY), args)
+        }.getOrNull()
+    }
+
+    /** Batalkan sleep timer di service (session command). */
+    fun cancelSleepTimer() {
+        val c = controller ?: return
+        val args = Bundle().apply { putString(SleepTimerStore.ARG_COMMAND, SleepTimerStore.CMD_CANCEL) }
+        runCatching {
+            c.sendCustomCommand(SessionCommand(SleepTimerStore.CMD_TIMER, Bundle.EMPTY), args)
         }
     }
 
