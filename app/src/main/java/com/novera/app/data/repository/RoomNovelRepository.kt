@@ -13,6 +13,7 @@ import com.novera.app.data.db.entity.NoteEntity
 import com.novera.app.data.db.entity.SeasonEntity
 import com.novera.app.data.db.entity.SeriesEntity
 import com.novera.app.data.db.entity.TimelineEventEntity
+import com.novera.app.data.db.entity.TrashEntryEntity
 import com.novera.app.data.db.entity.VolumeEntity
 import com.novera.app.data.db.entity.VolumeRosterEntity
 import com.novera.app.data.db.entity.WorldEntryEntity
@@ -40,6 +41,7 @@ class RoomNovelRepository(
     private val worldDao = db.worldDao()
     private val noteDao = db.noteDao()
     private val crossRefDao = db.crossRefDao()
+    private val trashDao = db.trashDao()
 
     private fun now(): Long = System.currentTimeMillis()
 
@@ -451,6 +453,37 @@ class RoomNovelRepository(
             noteDao.deleteById(noteId)
         }
     }
+
+    // ------------------------------------------------- Riwayat (v0.9.23)
+    override suspend fun recentSeries(ownerId: String, limit: Int): List<SeriesEntity> =
+        withContext(io) { seriesDao.recentSeries(ownerId, limit) }
+
+    override suspend fun recentChapters(limit: Int): List<ChapterEntity> =
+        withContext(io) { structureDao.recentChapters(limit) }
+
+    override suspend fun recentNotes(ownerId: String, limit: Int): List<NoteEntity> =
+        withContext(io) { noteDao.recentNotes(ownerId, limit) }
+
+    // -------------------------------------------- Tempat Sampah (v0.9.23)
+    override fun observeTrash(): Flow<List<TrashEntryEntity>> = trashDao.observeAll()
+
+    override suspend fun addTrash(entry: TrashEntryEntity) = withContext(io) {
+        trashDao.upsert(entry)
+    }
+
+    override suspend fun trashEntry(entryId: String): TrashEntryEntity? =
+        withContext(io) { trashDao.getById(entryId) }
+
+    override suspend fun deleteTrash(entryId: String) = withContext(io) {
+        trashDao.deleteById(entryId)
+    }
+
+    override suspend fun clearTrash() = withContext(io) {
+        trashDao.clear()
+    }
+
+    override suspend fun volumeExists(volumeId: String): Boolean =
+        withContext(io) { structureDao.getVolume(volumeId) != null }
 
     // ------------------------------------------------------------ Cross refs
     override suspend fun addCrossRef(

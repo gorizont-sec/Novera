@@ -30,6 +30,10 @@ interface SeriesDao {
     @Query("SELECT COUNT(*) FROM series WHERE ownerId = :ownerId")
     suspend fun countByOwner(ownerId: String): Int
 
+    /** Riwayat (v0.9.23): Series yang terakhir diperbarui. */
+    @Query("SELECT * FROM series WHERE ownerId = :ownerId ORDER BY updatedAt DESC LIMIT :limit")
+    suspend fun recentSeries(ownerId: String, limit: Int): List<SeriesEntity>
+
     @Upsert
     suspend fun upsert(series: SeriesEntity)
 

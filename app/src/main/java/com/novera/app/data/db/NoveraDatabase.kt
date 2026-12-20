@@ -10,6 +10,7 @@ import com.novera.app.data.db.dao.MusicDao
 import com.novera.app.data.db.dao.NoteDao
 import com.novera.app.data.db.dao.SeriesDao
 import com.novera.app.data.db.dao.StructureDao
+import com.novera.app.data.db.dao.TrashDao
 import com.novera.app.data.db.dao.WorldDao
 import com.novera.app.data.db.entity.ArcEntity
 import com.novera.app.data.db.entity.ChapterEntity
@@ -26,12 +27,13 @@ import com.novera.app.data.db.entity.NoteEntity
 import com.novera.app.data.db.entity.SeasonEntity
 import com.novera.app.data.db.entity.SeriesEntity
 import com.novera.app.data.db.entity.TimelineEventEntity
+import com.novera.app.data.db.entity.TrashEntryEntity
 import com.novera.app.data.db.entity.VolumeEntity
 import com.novera.app.data.db.entity.VolumeRosterEntity
 import com.novera.app.data.db.entity.WorldEntryEntity
 
 /**
- * Database offline-first Novera — schema v1.
+ * Database offline-first Novera — schema v2 (v0.9.23 menambah tabel `trash_entry`).
  *
  * CATATAN KEAMANAN DATA:
  * - exportSchema = true; schema JSON dihasilkan KSP ke `app/schemas` dan diunggah CI.
@@ -56,9 +58,10 @@ import com.novera.app.data.db.entity.WorldEntryEntity
         MusicFavoriteEntity::class,
         MusicRecentEntity::class,
         MusicQueueStateEntity::class,
-        MusicQueueItemEntity::class
+        MusicQueueItemEntity::class,
+        TrashEntryEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 abstract class NoveraDatabase : RoomDatabase() {
@@ -70,6 +73,7 @@ abstract class NoveraDatabase : RoomDatabase() {
     abstract fun noteDao(): NoteDao
     abstract fun crossRefDao(): CrossRefDao
     abstract fun musicDao(): MusicDao
+    abstract fun trashDao(): TrashDao
 
     companion object {
         const val DB_NAME = "novera.db"

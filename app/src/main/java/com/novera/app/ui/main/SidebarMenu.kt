@@ -11,7 +11,9 @@ import com.novera.app.R
  */
 object SidebarMenu {
 
-    enum class Target { HOME, LIBRARY, PLANNING, FILES, STATS, NOTES, BACKUP, EXPORT, PRIVACY, ABOUT, SOON }
+    enum class Target {
+        HOME, LIBRARY, PLANNING, FILES, STATS, NOTES, BACKUP, HISTORY, EXPORT, TRASH, PRIVACY, ABOUT, SOON
+    }
 
     data class Item(
         val key: String,
@@ -29,9 +31,9 @@ object SidebarMenu {
         Item("stats", R.drawable.ic_database, "Statistik & Kata", Target.STATS),
         Item("notes", R.drawable.ic_note, "Catatan Cepat", Target.NOTES),
         Item("backup", R.drawable.ic_cloud, "Cadangan", Target.BACKUP),
-        Item("history", R.drawable.ic_clock, "Riwayat", Target.SOON, enabled = false),
+        Item("history", R.drawable.ic_clock, "Riwayat", Target.HISTORY),
         Item("export", R.drawable.ic_swap, "Impor / Ekspor", Target.EXPORT),
-        Item("trash", R.drawable.ic_trash, "Tempat Sampah", Target.SOON, enabled = false),
+        Item("trash", R.drawable.ic_trash, "Tempat Sampah", Target.TRASH),
         Item("privacy", R.drawable.ic_shield, "Privasi & Keamanan", Target.PRIVACY),
         Item("about", R.drawable.ic_info, "Tentang Novera", Target.ABOUT)
     )

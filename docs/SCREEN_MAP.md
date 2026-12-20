@@ -18,6 +18,7 @@ Sumber: `AndroidManifest.xml` + pemanggilan `Ext.go(...)`/`Fragment()` di kode. 
 | EditCharacterActivity | activity_edit_character | CharacterProfile, Series |
 | EditorActivity | activity_editor | Arc, CreateChapter, HomeFrag, PlanningFrag, Search, Season, TreeAdapter, Volume |
 | EditorSettingsActivity | activity_editor_settings | SettingsFrag |
+| HistoryActivity | activity_history | Main (sidebar Riwayat) |
 | HomeFragment | fragment_home | Main |
 | ImportExportActivity | activity_import_export | Privacy, SettingsFrag |
 | LibraryFragment | fragment_library | Main |
@@ -37,6 +38,7 @@ Sumber: `AndroidManifest.xml` + pemanggilan `Ext.go(...)`/`Fragment()` di kode. 
 | SplashActivity | activity_splash (splash sinematik video 8 dtk; cadangan native 4 fase, 2500 ms) | (launcher) |
 | StorageActivity | programatik (SimpleSettingsActivity) | SettingsFrag |
 | TimelineActivity | activity_timeline | Series, Volume |
+| TrashActivity | activity_trash | Main (sidebar Tempat Sampah) |
 | VolumeActivity | activity_volume | Series, TreeAdapter |
 | VolumeCharactersActivity | activity_volume_characters | Volume |
 | WorldHubActivity | activity_world_hub | **— tidak ada —** |

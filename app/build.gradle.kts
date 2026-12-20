@@ -12,8 +12,8 @@ android {
         applicationId = "com.novera.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 23
-        versionName = "0.9.22"
+        versionCode = 24
+        versionName = "0.9.23"
         vectorDrawables { useSupportLibrary = true }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -65,7 +65,7 @@ android {
 }
 
 ksp {
-    // Schema Room v1 diekspor dan diunggah CI sebagai artifact. Jangan commit schema palsu.
+    // Schema Room (v2 sejak v0.9.23) diekspor dan diunggah CI sebagai artifact. Jangan commit schema palsu.
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 

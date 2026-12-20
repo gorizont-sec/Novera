@@ -29,6 +29,7 @@ import com.novera.app.data.NovelStore
 import com.novera.app.data.Series
 import com.novera.app.ui.music.MusicNowPlayingActivity
 import com.novera.app.ui.files.FileManagerActivity
+import com.novera.app.ui.history.HistoryActivity
 import com.novera.app.ui.notes.NoteEditActivity
 import com.novera.app.ui.notes.NotesActivity
 import com.novera.app.ui.settings.AboutActivity
@@ -36,6 +37,7 @@ import com.novera.app.ui.settings.PrivacyActivity
 import com.novera.app.ui.stats.StatsActivity
 import com.novera.app.ui.tools.BackupActivity
 import com.novera.app.ui.tools.ImportExportActivity
+import com.novera.app.ui.trash.TrashActivity
 import com.novera.app.ui.series.CreateSeriesActivity
 import com.novera.app.ui.series.CreateVolumeActivity
 import com.novera.app.util.Ext
@@ -363,6 +365,8 @@ class MainActivity : AppCompatActivity() {
             SidebarMenu.Target.STATS -> Ext.go(this, StatsActivity::class.java)
             SidebarMenu.Target.NOTES -> Ext.go(this, NotesActivity::class.java)
             SidebarMenu.Target.BACKUP -> Ext.go(this, BackupActivity::class.java)
+            SidebarMenu.Target.HISTORY -> Ext.go(this, HistoryActivity::class.java)
+            SidebarMenu.Target.TRASH -> Ext.go(this, TrashActivity::class.java)
             SidebarMenu.Target.EXPORT -> Ext.go(this, ImportExportActivity::class.java)
             SidebarMenu.Target.PRIVACY -> Ext.go(this, PrivacyActivity::class.java)
             SidebarMenu.Target.ABOUT -> Ext.go(this, AboutActivity::class.java)

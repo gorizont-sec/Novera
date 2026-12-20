@@ -43,6 +43,28 @@
     <string name="sidebar_summary">%1$d proyek · %2$d kata tersimpan</string>
     <string name="sidebar_soon">Segera hadir</string>
 
+    <!-- Riwayat & Tempat Sampah (v0.9.23) -->
+    <string name="title_history">Riwayat</string>
+    <string name="history_sub">Perubahan tersimpan terakhir dari Room: bab, catatan, dan Series.</string>
+    <string name="history_empty">Belum ada riwayat</string>
+    <string name="history_empty_desc">Riwayat terisi saat kamu membuat atau mengubah bab, catatan, atau Series. Semuanya dibaca dari Room di perangkat ini.</string>
+    <string name="title_trash">Tempat Sampah</string>
+    <string name="trash_sub">Bab yang kamu hapus disimpan di sini. Pulihkan atau hapus permanen.</string>
+    <string name="trash_empty">Tempat Sampah kosong</string>
+    <string name="trash_empty_desc">Bab yang kamu hapus akan muncul di sini dan masih bisa dipulihkan.</string>
+    <string name="trash_empty_all">Kosongkan</string>
+    <string name="trash_restore">Pulihkan</string>
+    <string name="trash_delete">Hapus permanen</string>
+    <string name="trash_deleted_at">Dihapus %1$s</string>
+    <string name="trash_restored">Bab dipulihkan</string>
+    <string name="trash_restore_failed">Bab tidak bisa dipulihkan: Volume asalnya sudah tidak ada</string>
+    <string name="trash_confirm_title">Hapus permanen?</string>
+    <string name="trash_confirm_body">Bab ini akan hilang dari perangkat dan tidak bisa dipulihkan.</string>
+    <string name="trash_confirm_all_title">Kosongkan Tempat Sampah?</string>
+    <string name="trash_confirm_all_body">Semua bab di Tempat Sampah akan dihapus permanen dari perangkat.</string>
+    <string name="trash_chapter_deleted">Bab dipindahkan ke Tempat Sampah</string>
+    <string name="history_missing">Item ini sudah tidak ada</string>
+
     <!-- Tab series -->
     <string name="tab_overview">Overview</string>
     <string name="tab_structure">Structure</string>

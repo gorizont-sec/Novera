@@ -10,6 +10,7 @@ import com.novera.app.data.db.entity.NoteEntity
 import com.novera.app.data.db.entity.SeasonEntity
 import com.novera.app.data.db.entity.SeriesEntity
 import com.novera.app.data.db.entity.TimelineEventEntity
+import com.novera.app.data.db.entity.TrashEntryEntity
 import com.novera.app.data.db.entity.VolumeEntity
 import com.novera.app.data.db.entity.WorldEntryEntity
 import com.novera.app.data.db.relation.CharacterWithAppearances
@@ -168,6 +169,21 @@ interface NovelRepository {
 
     suspend fun updateNote(note: NoteEntity)
     suspend fun deleteNote(noteId: String)
+
+    // ------------------------------------------------- Riwayat (v0.9.23)
+    suspend fun recentSeries(ownerId: String = "local", limit: Int = 20): List<SeriesEntity>
+    suspend fun recentChapters(limit: Int = 40): List<ChapterEntity>
+    suspend fun recentNotes(ownerId: String = "local", limit: Int = 20): List<NoteEntity>
+
+    // -------------------------------------------- Tempat Sampah (v0.9.23)
+    fun observeTrash(): Flow<List<TrashEntryEntity>>
+    suspend fun addTrash(entry: TrashEntryEntity)
+    suspend fun trashEntry(entryId: String): TrashEntryEntity?
+    suspend fun deleteTrash(entryId: String)
+    suspend fun clearTrash()
+
+    /** Pemulihan hanya boleh ke Volume yang masih ada (FK). */
+    suspend fun volumeExists(volumeId: String): Boolean
 
     // ------------------------------------------------------------ Cross refs
     suspend fun addCrossRef(

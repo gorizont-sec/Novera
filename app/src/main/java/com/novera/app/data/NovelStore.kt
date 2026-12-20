@@ -10,6 +10,7 @@ import com.novera.app.data.db.entity.NoteEntity
 import com.novera.app.data.db.entity.SeasonEntity
 import com.novera.app.data.db.entity.SeriesEntity
 import com.novera.app.data.db.entity.TimelineEventEntity
+import com.novera.app.data.db.entity.TrashEntryEntity
 import com.novera.app.data.db.entity.VolumeEntity
 import com.novera.app.data.db.entity.WorldEntryEntity
 import com.novera.app.data.db.relation.RosterRow
@@ -53,14 +54,27 @@ object NovelStore {
     val world = mutableListOf<WorldEntry>()
     val timeline = mutableListOf<TimelineEvent>()
     val notes = mutableListOf<Note>()
-    /** Feed aktivitas belum direkam (dulu data demo). Kosong = jujur. */
+    /**
+     * Riwayat nyata (v0.9.23): dibangun dari `updatedAt` bab, catatan, dan Series di Room.
+     * Bukan feed demo — kosong berarti memang belum ada perubahan tersimpan.
+     */
     val activity = mutableListOf<ActivityItem>()
+    val history = mutableListOf<HistoryItem>()
+    /** Tempat Sampah: bab yang dihapus, salinan lengkapnya ada di tabel `trash_entry`. */
+    val trash = mutableListOf<TrashItem>()
 
     /** Profil ditampilkan masih placeholder sampai autentikasi M8. */
     val user: World.User get() = MockData.world.user
 
     private lateinit var repo: NovelRepository
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    /**
+     * Handler main thread dibuat malas: tes JVM (tanpa Looper) hanya memakai fungsi hitung
+     * kata, jadi objek ini tidak boleh disentuh saat inisialisasi kelas.
+     */
+    private val main: android.os.Handler by lazy {
+        android.os.Handler(android.os.Looper.getMainLooper())
+    }
 
     @Volatile
     var isReady: Boolean = false
@@ -108,6 +122,36 @@ object NovelStore {
         }
         repo.observeNotes(OWNER).first().forEach { n += it.toDomain() }
 
+        // Riwayat: judul Volume dipakai sebagai keterangan baris bab.
+        val volLabel = HashMap<String, String>()
+        for (volume in v) {
+            val seriesTitle = s.find { it.id == volume.seriesId }?.title
+            volLabel[volume.id] = if (seriesTitle.isNullOrBlank()) {
+                "Volume ${volume.no}"
+            } else {
+                "$seriesTitle · Volume ${volume.no}"
+            }
+        }
+        val h = mutableListOf<HistoryItem>()
+        repo.recentSeries(OWNER, 20).forEach { e ->
+            h += HistoryItem(e.id, KIND_SERIES, e.title, "Series", e.updatedAt)
+        }
+        repo.recentChapters(40).forEach { e ->
+            h += HistoryItem(
+                e.id, KIND_CHAPTER, e.title.ifBlank { "Bab tanpa judul" },
+                volLabel[e.volumeId] ?: "Volume", e.updatedAt
+            )
+        }
+        repo.recentNotes(OWNER, 20).forEach { e ->
+            h += HistoryItem(
+                e.id, KIND_NOTE, e.title.ifBlank { "Catatan tanpa judul" },
+                "Catatan", e.updatedAt
+            )
+        }
+        val tr = repo.observeTrash().first().map {
+            TrashItem(it.id, it.title.ifBlank { "Bab tanpa judul" }, it.subtitle, it.deletedAt)
+        }
+
         synchronized(this) {
             series.clear(); series.addAll(s)
             volumes.clear(); volumes.addAll(v)
@@ -119,6 +163,8 @@ object NovelStore {
             world.clear(); world.addAll(w)
             timeline.clear(); timeline.addAll(t)
             notes.clear(); notes.addAll(n)
+            history.clear(); history.addAll(h.sortedByDescending { it.updatedAt }.take(60))
+            trash.clear(); trash.addAll(tr)
         }
     }
 
@@ -349,9 +395,108 @@ object NovelStore {
         }
     }
 
+    /**
+     * v0.9.23: hapus Bab = PINDAH ke Tempat Sampah, bukan hapus permanen.
+     * Salinan lengkap (termasuk naskah) ditulis ke `trash_entry` lebih dulu, baru
+     * baris `chapter` dihapus. Pemulihan ada di [restoreTrash].
+     */
     fun deleteChapter(id: String) {
+        val c = chapters.find { it.id == id } ?: return
+        val label = when (c.kind) {
+            ChKind.PROLOG -> "Prolog"
+            ChKind.EPILOG -> "Epilog"
+            else -> "Bab ${(c.no ?: 0).toString().padStart(2, '0')}"
+        }
+        val volumeTitle = volumes.find { it.id == c.volId }?.title
+        val subtitle = buildString {
+            append(label)
+            if (!volumeTitle.isNullOrBlank()) append(" · ").append(volumeTitle)
+            if (c.words > 0) append(" · ").append(c.words).append(" kata")
+        }
         chapters.removeAll { it.id == id }
-        persist { repo.deleteChapter(id) }
+        persist {
+            repo.addTrash(
+                TrashEntryEntity(
+                    id = newId(),
+                    kind = KIND_CHAPTER,
+                    title = c.title,
+                    subtitle = subtitle,
+                    volumeId = c.volId,
+                    seasonId = c.seasonId,
+                    arcId = c.arcId,
+                    chapterKind = c.kind.name,
+                    chapterNumber = c.no,
+                    content = c.content,
+                    status = c.status,
+                    synopsis = c.synopsis,
+                    wordCount = c.words,
+                    deletedAt = System.currentTimeMillis()
+                )
+            )
+            repo.deleteChapter(id)
+        }
+    }
+
+    /**
+     * Pulihkan Bab dari Tempat Sampah. Memakai ID baru (bukan ID lama) dan
+     * menolak bila Volume asal sudah tidak ada. [onDone] dipanggil di main thread.
+     */
+    fun restoreTrash(entryId: String, onDone: (Boolean) -> Unit = {}) {
+        if (!::repo.isInitialized) {
+            onDone(false)
+            return
+        }
+        scope.launch {
+            val ok = runCatching {
+                val e = repo.trashEntry(entryId) ?: return@runCatching false
+                val volumeId = e.volumeId ?: return@runCatching false
+                if (!repo.volumeExists(volumeId)) return@runCatching false
+                val kind = runCatching { ChKind.valueOf(e.chapterKind ?: ChKind.BAB.name) }
+                    .getOrDefault(ChKind.BAB)
+                // Coba dengan Season/Arc asal; bila keduanya sudah dihapus, buat tanpa keduanya.
+                val restored = runCatching {
+                    repo.createChapter(volumeId, e.seasonId, e.arcId, kind, e.chapterNumber, e.title, e.content)
+                }.getOrNull() ?: runCatching {
+                    repo.createChapter(volumeId, null, null, kind, e.chapterNumber, e.title, e.content)
+                }.getOrNull() ?: return@runCatching false
+                repo.updateChapter(
+                    restored.copy(
+                        status = e.status,
+                        synopsis = e.synopsis,
+                        wordCount = e.wordCount,
+                        updatedAt = System.currentTimeMillis()
+                    )
+                )
+                repo.deleteTrash(entryId)
+                load()
+                true
+            }.getOrDefault(false)
+            main.post { onDone(ok) }
+        }
+    }
+
+    /** Hapus satu isi Tempat Sampah secara permanen. */
+    fun purgeTrash(entryId: String, onDone: () -> Unit = {}) {
+        if (!::repo.isInitialized) return
+        scope.launch {
+            runCatching {
+                repo.deleteTrash(entryId)
+                load()
+            }
+            main.post { onDone() }
+        }
+    }
+
+    /** Kosongkan seluruh Tempat Sampah. */
+    fun emptyTrash(onDone: () -> Unit = {}) {
+        if (!::repo.isInitialized) return
+        scope.launch {
+            runCatching {
+                repo.clearTrash()
+                load()
+            }
+            main.post { onDone() }
+        }
     }
 
     /**
@@ -648,6 +793,10 @@ object NovelStore {
     }
 
     private fun newId(): String = com.novera.app.data.db.Ids.newId()
+
+    const val KIND_CHAPTER = "chapter"
+    const val KIND_NOTE = "note"
+    const val KIND_SERIES = "series"
 
     private fun formatDate(epochMs: Long): String =
         SimpleDateFormat("d MMM yyyy", Locale("in", "ID")).format(Date(epochMs))

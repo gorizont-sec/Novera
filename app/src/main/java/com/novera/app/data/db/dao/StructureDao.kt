@@ -97,6 +97,10 @@ abstract class StructureDao {
     @Query("SELECT * FROM chapter WHERE id = :id")
     abstract suspend fun getChapter(id: String): ChapterEntity?
 
+    /** Riwayat (v0.9.23): bab yang terakhir diperbarui di seluruh proyek. */
+    @Query("SELECT * FROM chapter ORDER BY updatedAt DESC LIMIT :limit")
+    abstract suspend fun recentChapters(limit: Int): List<ChapterEntity>
+
     @Query("SELECT * FROM chapter WHERE arcId = :arcId ORDER BY number ASC")
     abstract suspend fun getChaptersOfArc(arcId: String): List<ChapterEntity>
 

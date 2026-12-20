@@ -67,6 +67,23 @@ data class Note(
 )
 
 data class ActivityItem(val icon: String, val text: String, val time: String, var unread: Boolean)
+
+/** Riwayat (v0.9.23): satu baris perubahan nyata dari Room. */
+data class HistoryItem(
+    val id: String,
+    val kind: String,      // chapter | note | series
+    val title: String,
+    val subtitle: String,
+    val updatedAt: Long
+)
+
+/** Tempat Sampah (v0.9.23): satu bab terhapus yang masih bisa dipulihkan. */
+data class TrashItem(
+    val id: String,
+    val title: String,
+    val subtitle: String,
+    val deletedAt: Long
+)
 data class BackupEntry(val whenStr: String, val size: String, val type: String)
 
 /** Penanda keadaan prototype — semua fitur nyata menunggu tahap engineering. */

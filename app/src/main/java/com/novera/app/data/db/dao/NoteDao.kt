@@ -18,6 +18,10 @@ interface NoteDao {
     @Query("SELECT * FROM note WHERE id = :id")
     suspend fun getById(id: String): NoteEntity?
 
+    /** Riwayat (v0.9.23): catatan yang terakhir diperbarui. */
+    @Query("SELECT * FROM note WHERE ownerId = :ownerId ORDER BY updatedAt DESC LIMIT :limit")
+    suspend fun recentNotes(ownerId: String, limit: Int): List<NoteEntity>
+
     @Upsert
     suspend fun upsert(note: NoteEntity)
 

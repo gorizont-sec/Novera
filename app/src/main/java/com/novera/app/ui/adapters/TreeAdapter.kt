@@ -204,8 +204,12 @@ class TreeAdapter(
                 pm.menu.add("Duplikasi (demo)").setOnMenuItemClickListener { Ext.demoToast(ctx, "Duplikasi Bab"); true }
                 pm.menu.add("Hapus…").setOnMenuItemClickListener {
                     Dialogs.confirm(ctx, "Hapus ${chapterLabel(c.no, c.kind)}?",
-                        "Dokumen \u201c${c.title}\u201d beserta naskahnya akan dihapus dari perangkat. Tindakan ini tidak dapat dibatalkan.") {
-                        Ext.demoToast(ctx, "Hapus — data demo tidak benar-benar dihapus")
+                        "Dokumen \u201c${c.title}\u201d dipindahkan ke Tempat Sampah. Naskahnya tetap tersimpan dan bisa kamu pulihkan dari menu Tempat Sampah.") {
+                        // v0.9.23: hapus = pindah ke Tempat Sampah (bukan demo, bukan permanen).
+                        world.deleteChapter(c.id)
+                        android.widget.Toast.makeText(
+                            ctx, ctx.getString(R.string.trash_chapter_deleted), android.widget.Toast.LENGTH_SHORT
+                        ).show()
                         refresh(); onStructureChanged()
                     }; true
                 }
