@@ -113,6 +113,6 @@ dependencies {
 
     // Tes instrumentasi (UI) — dijalankan di emulator lewat workflow manual 'Android instrumented tests'.
     androidTestImplementation("androidx.test.ext:junit:1.1.5")
-    androidTestImplementation("androidx.test:espresso-core:3.5.1")
+    androidTestImplementation("androidx.test.espresso:espresso-core:3.5.1")
     androidTestImplementation("androidx.room:room-testing:2.6.1")
 }
