@@ -54,6 +54,9 @@ import com.novera.app.R
  *   lagu (kandidat terdekat ≤ 10 dtk) supaya lirik yang tampil PAS dengan lagunya.
  * - Sampul (r1.11) sidecar di Pictures/Novera (Music/Novera ditolak MediaStore.Images
  *   di API 29+ — sebelumnya gagal senyap); unduh album masuk Music/Novera/<Album>.
+ * - v0.9.27: +4 sumber — Wikimedia Commons (lagu penuh legal), MusicBrainz (metadata
+ *   global → dicocokkan ke Audius), Radio Browser (siaran langsung), dan Internet
+ *   Archive kini bisa DICARI langsung (bukan hanya pencocokan saat unduh).
  *
  * Pola teknis (mengikuti MusicLyrics/MusicCover):
  * - Semua jaringan di background thread (executor tunggal + thread daemon untuk artwork);
@@ -88,6 +91,11 @@ object MusicNet {
     const val PROV_APPLE = "Apple"
     const val PROV_DEEZER = "Deezer"
     const val PROV_AUDIUS = "Audius"
+    // v0.9.27: +4 sumber (id kanonik = MusicRepo.SRC_* — satu sumber kebenaran)
+    const val PROV_COM = MusicRepo.SRC_COMMON          // Wikimedia Commons (lagu penuh legal)
+    const val PROV_MB = MusicRepo.SRC_MB               // MusicBrainz (metadata → Audius)
+    const val PROV_RADIO = MusicRepo.SRC_RADIO         // Radio Browser (siaran langsung)
+    const val PROV_IA = MusicRepo.SRC_ARCHIVE          // Internet Archive (kini bisa dicari)
     const val MODE_SONG = 0
     const val MODE_ALBUM = 1
 
@@ -114,8 +122,10 @@ object MusicNet {
 
     // ---------- pencarian & daftar populer ----------
 
-    /** Pencarian multi-provider (r1.9): Apple + Deezer + Audius paralel lalu digabung.
+    /** Pencarian multi-provider (r1.9, v0.9.27): Apple + Deezer + Audius + Commons +
+     *  MusicBrainz + Radio + Internet Archive paralel lalu digabung.
      *  mode: MODE_SONG / MODE_ALBUM; provider: "all" atau salah satu PROV_*.
+     *  Sumber baru hanya di mode LAGU (mereka tidak punya pencarian album).
      *  cb(NetSearch) di thread utama; sumber yang gagal diabaikan (daftar tetap digabung). */
     fun search(q: String, mode: Int, provider: String, cb: (NetSearch) -> Unit) {
         val term = q.trim()
@@ -125,8 +135,13 @@ object MusicNet {
             val albums = Collections.synchronizedList(ArrayList<NetAlbum>())
             val doApple = provider == "all" || provider == PROV_APPLE
             val doDeezer = provider == "all" || provider == PROV_DEEZER
-            val doAudius = provider == "all" && mode == MODE_SONG || provider == PROV_AUDIUS && mode == MODE_SONG
-            val jobs = listOf(doApple, doDeezer, doAudius).count { it }
+            val doAudius = mode == MODE_SONG && (provider == "all" || provider == PROV_AUDIUS)
+            // v0.9.27: sumber baru (semuanya hanya mode LAGU)
+            val doCommon = mode == MODE_SONG && (provider == "all" || provider == PROV_COM)
+            val doMbz = mode == MODE_SONG && (provider == "all" || provider == PROV_MB)
+            val doRadio = mode == MODE_SONG && (provider == "all" || provider == PROV_RADIO)
+            val doIa = mode == MODE_SONG && (provider == "all" || provider == PROV_IA)
+            val jobs = listOf(doApple, doDeezer, doAudius, doCommon, doMbz, doRadio, doIa).count { it }
             val latch = CountDownLatch(if (jobs == 0) 1 else jobs)
             if (doApple) Thread {
                 try { appleSearch(term, mode, tracks, albums) } catch (t: Exception) { } finally { latch.countDown() }
@@ -137,7 +152,19 @@ object MusicNet {
             if (doAudius) Thread {
                 try { tracks.addAll(audiusSearch(term)) } catch (t: Exception) { } finally { latch.countDown() }
             }.start()
-            latch.await(9, TimeUnit.SECONDS)
+            if (doCommon) Thread {
+                try { tracks.addAll(MusicCommons.searchSync(term)) } catch (t: Exception) { } finally { latch.countDown() }
+            }.start()
+            if (doMbz) Thread {
+                try { tracks.addAll(mbzSearch(term)) } catch (t: Exception) { } finally { latch.countDown() }
+            }.start()
+            if (doRadio) Thread {
+                try { tracks.addAll(MusicRadio.searchSync(term)) } catch (t: Exception) { } finally { latch.countDown() }
+            }.start()
+            if (doIa) Thread {
+                try { tracks.addAll(iaSearch(term)) } catch (t: Exception) { } finally { latch.countDown() }
+            }.start()
+            latch.await(12, TimeUnit.SECONDS)
             val tr = tracks.toList().distinctBy { (it.title + "|" + (it.netArtist ?: "")).lowercase() }
             val al = albums.toList().distinctBy { (it.title + "|" + it.artist).lowercase() }
             main.post { cb(NetSearch(tr, al)) }
@@ -402,6 +429,102 @@ object MusicNet {
         .replace(Regex("[^a-z0-9 ]"), " ")
         .replace(Regex("\\s+"), " ")
         .trim()
+
+    // ---------- v0.9.27: MusicBrainz + Internet Archive + Commons/Radio ----------
+
+    private data class AuCand(val id: String, val title: String, val artist: String, val dur: Int)
+
+    /** Kandidat Audius sekali unduh — dipasangkan dengan metadata MusicBrainz. */
+    private fun audiusCandidates(term: String): List<AuCand> {
+        val raw = httpGetFast(AUDIUS_API + "/tracks/search?query=" +
+            URLEncoder.encode(term, "UTF-8") + "&limit=25") ?: return emptyList()
+        val arr = JSONObject(raw).optJSONArray("data") ?: return emptyList()
+        val out = ArrayList<AuCand>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val d = o.optInt("duration", 0)
+            if (d <= 0) continue
+            out.add(AuCand(o.optString("id", ""), o.optString("title", ""),
+                o.optJSONObject("user")?.optString("name", "") ?: "", d))
+        }
+        return out
+    }
+
+    /** MusicBrainz (api tanpa key): metadata rekaman resmi → cocok ke kandidat Audius.
+     *  Yang DIKEMBALIKAN hanya rekaman yang ketemu pasangannya di Audius (ada audio
+     *  penuh yang sah); rekaman tanpa pasangan dilewati — jujur, tanpa baris mati. */
+    private fun mbzSearch(term: String): List<MusicTrack> {
+        val enc = URLEncoder.encode(term, "UTF-8")
+        val raw = httpGet("https://musicbrainz.org/ws/2/recording?query=$enc&fmt=json&limit=15")
+            ?: return emptyList()
+        val arr = JSONObject(raw).optJSONArray("recordings") ?: return emptyList()
+        val candidates = audiusCandidates(term)
+        if (candidates.isEmpty()) return emptyList()
+        val out = ArrayList<MusicTrack>()
+        for (i in 0 until arr.length()) {
+            if (out.size >= 6) break
+            val o = arr.optJSONObject(i) ?: continue
+            val title = o.optString("title", "").trim()
+            if (title.isBlank()) continue
+            val artist = o.optJSONArray("artist-credit")?.optJSONObject(0)
+                ?.optString("name", "") ?: ""
+            val dur = (o.optLong("length", 0) / 1000L).toInt()
+            val hit = candidates.firstOrNull { c -> mbzCandidateMatches(c, title, dur) } ?: continue
+            val stream = resolveStream(AUDIUS_API + "/tracks/" + hit.id + "/stream") ?: continue
+            val release = o.optJSONArray("releases")?.optJSONObject(0)?.optString("title", "") ?: ""
+            out.add(MusicTrack(
+                id = ID_PREFIX + "mb:" + o.optString("id", "x"),
+                title = title,
+                artistId = "na:mb", albumId = null, folderId = FOLDER_NET,
+                durationSec = if (dur > 0) dur else hit.dur.coerceAtLeast(1),
+                tag = "Internet", addedOrder = 0, path = null,
+                streamUrl = stream,
+                netArtUrl = null,
+                netArtist = artist.ifBlank { hit.artist.ifBlank { "MusicBrainz" } },
+                netAlbum = release.ifBlank { null },
+                netProvider = PROV_MB, netFull = true, netOriginId = hit.id
+            ))
+        }
+        return out
+    }
+
+    /** Pasangan kuat: SEMUA kata judul rekaman ada di judul kandidat ATAU sebaliknya,
+     *  dan durasi dekat (lagu ≠ lagu lain meski judul mirip). */
+    private fun mbzCandidateMatches(c: AuCand, recTitle: String, recDur: Int): Boolean {
+        val a = normText(recTitle)
+        val b = normText(c.title)
+        if (a.isBlank() || b.isBlank()) return false
+        val ta = a.split(" ").filter { it.length >= 3 }
+        val tb = b.split(" ").filter { it.length >= 3 }
+        if (ta.isEmpty() || tb.isEmpty()) return false
+        val titleOk = ta.all { b.contains(it) } || tb.all { a.contains(it) }
+        if (!titleOk) return false
+        if (recDur <= 0 || c.dur <= 0) return true  // salah satu tak tahu durasi → judul sudah ketat
+        val tol = Math.max(8, recDur * 12 / 100)
+        return Math.abs(recDur - c.dur) <= tol
+    }
+
+    /** Internet Archive (v0.9.27): pencarian bebas → lagu penuh (berkas terbaik: MP3 dulu). */
+    private fun iaSearch(term: String): List<MusicTrack> {
+        val out = ArrayList<MusicTrack>()
+        for (item in MusicArchive.searchProviderSync(term)) {
+            val f = MusicArchive.pickFile(item.files, "mp3_vbr") ?: continue
+            val sec = (f.lengthSec ?: item.bestDurationSec ?: 0).coerceAtLeast(1)
+            out.add(MusicTrack(
+                id = ID_PREFIX + "ia:" + item.identifier,
+                title = item.title,
+                artistId = "na:ia", albumId = null, folderId = FOLDER_NET,
+                durationSec = sec,
+                tag = "Internet", addedOrder = 0, path = null,
+                streamUrl = MusicArchive.fileUrl(item.identifier, f.name),
+                netArtUrl = item.artUrl,
+                netArtist = item.creator.ifBlank { "Internet Archive" },
+                netAlbum = null,
+                netProvider = PROV_IA, netFull = true
+            ))
+        }
+        return out
+    }
 
     /** Daftar lagu album internet (r1.9, async). cb(List?) di thread utama; null = gagal. */
     fun albumTracks(a: NetAlbum, cb: (List<MusicTrack>?) -> Unit) {
