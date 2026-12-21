@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shell Music M3 Expressive (v0.9.28): kontainer 5 tab (keep-alive), gate izin/pindai,
+     mini-player mengambang, dan Bottom Navigation pil geser gold. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?android:attr/colorBackground"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <FrameLayout
+            android:id="@+id/frameFragments"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"/>
+
+        <!-- Gerbang izin/pindai/perpustakaan kosong — menutupi konten sampai siap. -->
+        <FrameLayout
+            android:id="@+id/gateOverlay"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="?android:attr/colorBackground">
+
+            <FrameLayout
+                android:id="@+id/gateBox"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"/>
+        </FrameLayout>
+    </FrameLayout>
+
+    <com.novera.app.ui.music.M3MiniPlayer
+        android:id="@+id/musicMini"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="6dp"
+        android:layout_marginEnd="12dp"
+        android:visibility="gone"/>
+
+    <!-- Bottom Navigation pil geser: pil di belakang, 5 tab di depan (Beranda, Koleksi,
+         Repo, Telusuri, Setelan) — pengganti grid "Akses Cepat" 7 kotak. -->
+    <FrameLayout
+        android:id="@+id/navWrap"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="12dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="10dp">
+
+        <View
+            android:id="@+id/navPill"
+            android:layout_width="60dp"
+            android:layout_height="56dp"
+            android:background="@drawable/bg_m3_chip_on"/>
+
+        <LinearLayout
+            android:id="@+id/navBar"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/m3_nav_height"
+            android:background="@drawable/bg_m3_nav_bar"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/navTab0"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?android:attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <ImageView
+                    android:id="@+id/navIcon0"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_home"
+                    android:tint="@color/text_secondary"/>
+
+                <TextView
+                    android:id="@+id/navLabel0"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:singleLine="true"
+                    android:text="@string/m3_tab_home"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="10.5sp"/>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/navTab1"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?android:attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <ImageView
+                    android:id="@+id/navIcon1"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/music_library"
+                    android:tint="@color/text_secondary"/>
+
+                <TextView
+                    android:id="@+id/navLabel1"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:singleLine="true"
+                    android:text="@string/m3_tab_collection"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="10.5sp"/>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/navTab2"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?android:attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <ImageView
+                    android:id="@+id/navIcon2"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_layers"
+                    android:tint="@color/text_secondary"/>
+
+                <TextView
+                    android:id="@+id/navLabel2"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:singleLine="true"
+                    android:text="@string/m3_tab_repo"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="10.5sp"/>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/navTab3"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?android:attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <ImageView
+                    android:id="@+id/navIcon3"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_globe"
+                    android:tint="@color/text_secondary"/>
+
+                <TextView
+                    android:id="@+id/navLabel3"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:singleLine="true"
+                    android:text="@string/m3_tab_search"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="10.5sp"/>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/navTab4"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?android:attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <ImageView
+                    android:id="@+id/navIcon4"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_settings"
+                    android:tint="@color/text_secondary"/>
+
+                <TextView
+                    android:id="@+id/navLabel4"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:singleLine="true"
+                    android:text="@string/m3_tab_settings"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="10.5sp"/>
+            </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
+</LinearLayout>
