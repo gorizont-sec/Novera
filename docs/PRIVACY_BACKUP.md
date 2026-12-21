@@ -32,7 +32,9 @@ Tidak ada izin lokasi, kontak, kamera, mikrofon, atau `READ_PHONE_STATE`.
 
 ## Jaringan
 
-- iTunes Search API, Deezer, Audius (pencarian + preview/stream), LRCLIB (lirik).
+- iTunes Search API, Deezer, Audius (pencarian + preview/stream), LRCLIB (lirik),
+  Wikimedia Commons (audio domain publik/CC + unduhan), MusicBrainz (metadata
+  rekaman), radio-browser.info (directory stasiun radio HTTPS).
 - Tidak ada API key privat, token, atau kredensial di kode. Kunci tidak dicatat ke Logcat.
 - Permintaan memakai HTTPS; tidak ada data naskah yang dikirim.
 
