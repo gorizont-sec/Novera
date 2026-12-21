@@ -12,7 +12,10 @@ import com.novera.app.data.MusicTrack
  * - Audius          : jalur lama MusicNet.download (versi penuh resmi, MP3 +
  *                     tag ID3 sampul & lirik).
  * - Internet Archive: MusicArchive.download (FLAC/MP3 lagu penuh, tier dipilih).
- * - Apple/Deezer    : hanya preview resmi 30 dtk — tidak sah diunduh, tolak jujur.
+ * - Wikimedia Commons (v0.9.27): MusicCommons.download (berkas asli OGG/FLAC/WAV/MP3,
+ *                     apa adanya — tidak diubah formatnya).
+ * - Apple/Deezer/MB : hanya preview/metadata resmi — tidak sah diunduh, tolak jujur.
+ * - Radio Browser   : siaran langsung — tidak ada berkas untuk disimpan.
  */
 object MusicNetSources {
 
@@ -23,6 +26,7 @@ object MusicNetSources {
             MusicRepo.SRC_AUDIUS -> MusicNet.download(ctx, t, cb)
             MusicRepo.SRC_ARCHIVE -> MusicArchive.download(
                 ctx, t.title, t.netArtist, t.durationSec, tier, cb)
+            MusicRepo.SRC_COMMON -> MusicCommons.download(ctx, t, tier, cb)
             else -> cb(false, ctx.applicationContext.getString(R.string.music_net_preview_only))
         }
     }

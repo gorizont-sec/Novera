@@ -5,12 +5,15 @@ import android.content.Context
 import com.novera.app.R
 
 /**
- * MusicRepo (v0.9.11) — katalog "Repo Sumber" Music Novera, terinspirasi layar repo
+ * MusicRepo (v0.9.11, v0.9.27) — katalog "Repo Sumber" Music Novera, terinspirasi layar repo
  * ekstensi: daftar provider metadata/unduhan dengan status Terinstal/Pasang/Segera.
  *
- * - Katalog DI-CODE (bukan diunduh): sumber yang benar-benar berfungsi = Apple Music
- *   (metadata + preview), Deezer (metadata + preview), Audius (lagu penuh legal),
- *   Internet Archive (lagu penuh legal, FLAC/MP3 — lihat MusicArchive).
+ * - Katalog DI-CODE (bukan diunduh). Yang benar-benar berfungsi:
+ *   Apple Music (metadata + preview), Deezer (metadata + preview),
+ *   Audius (lagu penuh legal), Internet Archive (lagu penuh legal — lihat MusicArchive),
+ *   Wikimedia Commons (lagu penuh legal — lihat MusicCommons),
+ *   MusicBrainz (metadata global; versi penuh dicocokkan via Audius),
+ *   Radio Browser (siaran langsung stasiun radio — lihat MusicRadio).
  *   Entri lain tampil jujur sebagai "Segera" (belum ada backend-nya).
  * - Status Terinstal tersimpan di SharedPreferences "music_repo" (Set id provider).
  *   Default: semua provider yang punya backend langsung terinstal — perilaku aplikasi
@@ -35,6 +38,10 @@ object MusicRepo {
     const val SRC_DEEZER = "Deezer"
     const val SRC_AUDIUS = "Audius"
     const val SRC_ARCHIVE = "Internet Archive"
+    // v0.9.27: tiga ekstensi baru yang benar-benar berfungsi
+    const val SRC_COMMON = "Wikimedia Commons"
+    const val SRC_MB = "MusicBrainz"
+    const val SRC_RADIO = "Radio Browser"
 
     /** Satu ekstensi di layar Repo. */
     data class Ext(
@@ -62,7 +69,7 @@ object MusicRepo {
         catalog.filter { !it.soon }.map { it.id }.toSet()
 
     /** Kualitas yang ditawarkan sheet unduhan untuk satu sumber.
-     *  Kosong = sumber tidak bisa mengunduh (hanya metadata/preview). */
+     *  Kosong = sumber tidak bisa mengunduh (hanya metadata/preview/stream). */
     fun qualityOptionsFor(sourceId: String): List<Quality> = when (sourceId) {
         SRC_AUDIUS -> listOf(
             Quality("mp3_320", "MP3 320 kbps", "lagu penuh · resmi dari Audius")
@@ -72,10 +79,13 @@ object MusicRepo {
             Quality("flac_lossless", "FLAC Lossless", "16-bit / 44.1kHz · jika tersedia"),
             Quality("mp3_vbr", "MP3 VBR", "selalu tersedia · ukuran kecil")
         )
-        else -> emptyList()  // Apple/Deezer: preview 30 dtk saja — tidak diunduh
+        SRC_COMMON -> listOf(
+            Quality("original", "Berkas asli", "OGG/FLAC/WAV/MP3 · sesuai arsip Commons")
+        )
+        else -> emptyList()  // Apple/Deezer/MB: preview/metadata saja; Radio: langsung, tidak diunduh
     }
 
-    /** Katalog resmi Novera (12 entri — 4 berfungsi penuh, 8 diumumkan jujur). */
+    /** Katalog resmi Novera (15 entri — 7 berfungsi penuh, 8 diumumkan jujur). */
     fun catalog(): List<Ext> = listOf(
         Ext(SRC_AUDIUS, "Audius", "v1.1.0",
             "Streaming & unduhan lagu PENUH gratis/legal dari musisi independen.",
@@ -89,6 +99,16 @@ object MusicRepo {
         Ext(SRC_DEEZER, "Deezer", "v1.3.12",
             "Metadata & artwork dari API publik Deezer (preview 30 detik).",
             KIND_METADATA, soon = false, icon = R.drawable.ic_database),
+        // ---- v0.9.27: tiga ekstensi baru (berfungsi penuh) ----
+        Ext(SRC_COMMON, "Wikimedia Commons", "v1.0.0",
+            "Audio domain publik & Creative Commons — lagu penuh legal (OGG/FLAC/WAV).",
+            KIND_DOWNLOAD, soon = false, icon = R.drawable.ic_book_open),
+        Ext(SRC_MB, "MusicBrainz", "v1.0.0",
+            "Metadata rekaman global (artis, album, tahun); versi penuh via Audius.",
+            KIND_METADATA, soon = false, icon = R.drawable.ic_book),
+        Ext(SRC_RADIO, "Radio Browser", "v1.0.0",
+            "Ribu stasiun radio dunia — putar siaran langsung tanpa unduhan.",
+            KIND_METADATA, soon = false, icon = R.drawable.ic_globe),
         Ext("spotify", "Spotify Web", "v1.10.6",
             "Metadata katalog Spotify — menyusul di rilis berikutnya.",
             KIND_METADATA, soon = true, icon = R.drawable.ic_grid),
@@ -117,12 +137,25 @@ object MusicRepo {
 
     // ---------- status terinstal (SharedPreferences) ----------
 
+    /**
+     * v0.9.27: ekstensi yang mulai berfungsi di rilis ini dianggap TERINSTAL sekali
+     * untuk pengguna lama (prefs mereka sudah menyimpan set lama berisi 4 id) —
+     * setelah tulisan migrasi, pilihan pasang/lepas pengguna dihormati penuh.
+     */
+    private val AUTO_INSTALL_0927 = setOf(SRC_COMMON, SRC_MB, SRC_RADIO)
+    private const val KEY_MIGRATED_0927 = "migrated_0927"
+
     fun installedIds(ctx: Context): Set<String> {
         val p = ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val saved = p.getStringSet(KEY_INSTALLED, null) ?: return defaultInstalled(catalog())
         // ids "soon" tidak pernah sah terinstal (tidak ada backend-nya)
         val valid = catalog().filter { !it.soon }.map { it.id }.toSet()
-        return saved.intersect(valid)
+        var cur = saved.intersect(valid)
+        if (!p.getBoolean(KEY_MIGRATED_0927, false) && !cur.containsAll(AUTO_INSTALL_0927)) {
+            cur = cur + AUTO_INSTALL_0927
+            p.edit().putBoolean(KEY_MIGRATED_0927, true).putStringSet(KEY_INSTALLED, cur).apply()
+        }
+        return cur
     }
 
     fun isInstalled(ctx: Context, id: String): Boolean = installedIds(ctx).contains(id)
@@ -156,9 +189,11 @@ object MusicRepo {
         catalog().filter { !it.soon && it.kind == KIND_METADATA && qualityOptionsFor(it.id).isEmpty() }
             .filter { isInstalled(ctx, it.id) }
 
-    /** Nama provider pencarian yang masih terinstal (dipakai MusicNetActivity). */
+    /** Nama provider pencarian yang masih terinstal (dipakai MusicNetActivity).
+     *  v0.9.27: Internet Archive kini juga bisa dicari; + Commons, MusicBrainz, Radio. */
     fun searchProviders(ctx: Context): List<String> {
         val ok = installedIds(ctx)
-        return listOf(SRC_APPLE, SRC_DEEZER, SRC_AUDIUS).filter { ok.contains(it) }
+        return listOf(SRC_APPLE, SRC_DEEZER, SRC_AUDIUS, SRC_COMMON, SRC_MB,
+            SRC_RADIO, SRC_ARCHIVE).filter { ok.contains(it) }
     }
 }

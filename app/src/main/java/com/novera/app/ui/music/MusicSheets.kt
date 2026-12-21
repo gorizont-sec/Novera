@@ -842,7 +842,10 @@ object MusicSheets {
 
         val sources = MusicRepo.downloadSources(activity)
         val previews = MusicRepo.previewSources(activity)
-        var selected: String? = sources.firstOrNull()?.id
+        // v0.9.27: sumber terpilih awal mengikuti asal lagu (bila lagu itu sendiri
+        // datang dari sumber unduhan) — ketuk unduh di baris Commons → chip Commons.
+        var selected: String? = sources.firstOrNull { it.id == track.netProvider }?.id
+            ?: sources.firstOrNull()?.id
 
         fun paintQualities() {
             qualWrap.removeAllViews()

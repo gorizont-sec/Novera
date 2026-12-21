@@ -27,6 +27,8 @@ import com.novera.app.R
  * - Unduhan memakai jalur yang sama dengan MusicNet (MusicDownloads.saveStream) →
  *   berkas masuk Music/Novera + terdaftar ke perpustakaan lewat MusicLibraryIndex,
  *   ditambah sidecar sampul (thumbnail item) di Pictures/Novera.
+ * - v0.9.27: searchProviderSync() — kini juga bisa DICARI langsung dari Musik Internet
+ *   (MusicNet.search), bukan hanya lewat pencocokan saat unduh.
  *
  * Fungsi murni (buildQuery/parseLength/normalizeFormat/pickFile/encodePathSegment/
  * sanitize) tanpa Android → diuji JVM (MusicArchiveTest).
@@ -326,6 +328,32 @@ object MusicArchive {
             if (item != null && durationClose(expectedSec, item.bestDurationSec)) return item
         }
         return null
+    }
+
+    /**
+     * v0.9.27: pencarian bebas untuk PEMILIH SUMBER (MusicNet.search) — kembalikan
+     * sampai `max` item audio teratas untuk sebuah kata kunci. Sinkron; panggil dari
+     * thread latar (bukan thread utama). Metadata item diambil berurutan (maks 3)
+     * supaya tetap cepat.
+     */
+    fun searchProviderSync(term: String, max: Int = 3): List<IaItem> {
+        val t = term.trim()
+        if (t.isEmpty()) return emptyList()
+        val q = "title:(\"" + t.replace("\"", "") + "\") AND mediatype:audio"
+        val url = SEARCH_URL + "?q=" + encodePathSegment(q) +
+            "&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=creator" +
+            "&sort%5B%5D=downloads+desc&rows=10&page=1&output=json"
+        val res = httpGetJson(url) ?: return emptyList()
+        val docs = res.optJSONObject("response")?.optJSONArray("docs") ?: return emptyList()
+        val out = ArrayList<IaItem>()
+        for (i in 0 until minOf(docs.length(), max)) {
+            val doc = docs.optJSONObject(i) ?: continue
+            val id = doc.optString("identifier", "")
+            if (id.isBlank()) continue
+            val meta = httpGetJson(METADATA_URL + encodePathSegment(id)) ?: continue
+            parseItemFiles(id, meta)?.let { out.add(it) }
+        }
+        return out
     }
 
     /** Sidecar sampul di Pictures/Novera (thumbnail item) — gagal diam saja (best effort). */

@@ -339,7 +339,7 @@
 
     <!-- ===== Musik Internet (r1.8) ===== -->
     <string name="music_net_title">Musik Internet</string>
-    <string name="music_net_sub">Multi-sumber · lagu penuh (Audius) · preview 30 dtk (Apple/Deezer) · lirik sinkron</string>
+    <string name="music_net_sub">Multi-sumber · lagu penuh (Audius, Commons) · radio langsung · metadata MusicBrainz · lirik sinkron</string>
     <string name="music_net_search_hint">Cari judul lagu atau nama artis…</string>
     <string name="music_net_btn_search">Cari</string>
     <string name="music_net_popular">Lagu populer minggu ini</string>
@@ -427,11 +427,17 @@
     <string name="music_repo_toast_on">%1$s terpasang — kembali di pencarian &amp; sheet unduhan.</string>
     <string name="music_repo_toast_off">%1$s dilepas — hilang dari pencarian &amp; sheet unduhan.</string>
     <string name="music_repo_soon_toast">%1$s belum tersedia — masuk di rilis berikutnya.</string>
-    <string name="music_repo_note">Berfungsi penuh: Audius &amp; Internet Archive (unduhan lagu penuh legal), Apple Music &amp; Deezer (metadata + preview 30 dtk). Tanpa API key, HTTPS saja.</string>
+    <string name="music_repo_note">Berfungsi penuh: Audius, Internet Archive &amp; Wikimedia Commons (unduhan lagu penuh legal), MusicBrainz (metadata global), Radio Browser (siaran langsung), Apple Music &amp; Deezer (metadata + preview 30 dtk). Tanpa API key, HTTPS saja.</string>
 
     <!-- ===== v0.9.11: provider Internet Archive ===== -->
     <string name="music_ia_not_found">Tidak menemukan versi lagu ini di Internet Archive.</string>
     <string name="music_ia_failed">Unduhan Internet Archive gagal — cek koneksi/kuota internet.</string>
     <string name="music_ia_done">Tersimpan di Music/Novera: %1$s (%2$s · Internet Archive)</string>
     <string name="music_ia_done_fallback">%1$s tersimpan (%2$s) — %3$s tidak tersedia di item ini.</string>
+
+    <!-- ===== v0.9.27: ekstensi baru (Commons / MusicBrainz / Radio Browser) ===== -->
+    <string name="music_net_live_badge">Live</string>
+    <string name="music_commons_not_found">Tidak menemukan audio yang cocok di Wikimedia Commons.</string>
+    <string name="music_commons_failed">Unduhan Wikimedia Commons gagal — cek koneksi/kuota internet.</string>
+    <string name="music_commons_done">Tersimpan di Music/Novera: %1$s (%2$s · Wikimedia Commons)</string>
 </resources>
