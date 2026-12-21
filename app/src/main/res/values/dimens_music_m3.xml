@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="m3_nav_height">66dp</dimen>
+    <dimen name="m3_mini_height">64dp</dimen>
+    <dimen name="m3_radius_card">24dp</dimen>
+    <dimen name="m3_radius_soft">18dp</dimen>
+    <dimen name="m3_pad_screen">20dp</dimen>
+    <dimen name="m3_art_mini">44dp</dimen>
+    <dimen name="m3_art_cover">112dp</dimen>
+    <dimen name="m3_btn_play">56dp</dimen>
+    <dimen name="m3_chip_h">34dp</dimen>
+    <dimen name="m3_row_min">60dp</dimen>
+</resources>

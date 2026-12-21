@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Skeleton shimmer: gradasi lembut yang dianimasikan lewat alpha (GPU-friendly,
+     bentuk mengikuti kartu asli sehingga tidak ada layout shift). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="0"
+        android:startColor="@color/surface_2"
+        android:centerColor="@color/border_strong"
+        android:endColor="@color/surface_2"/>
+    <corners android:radius="18dp"/>
+</shape>

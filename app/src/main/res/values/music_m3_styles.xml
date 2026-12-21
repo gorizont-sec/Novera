@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tema layar Music (v0.9.28). MusicBase mengaktifkan transisi window agar
+     shared-element mini-player -> Now Playing jalan mulus; MusicAmoled = latar
+     hitam pekat (kartu tetap navy lembut agar hierarki tetap terbaca). -->
+<resources>
+    <style name="Theme.Novera.MusicBase" parent="Theme.Novera">
+        <item name="android:windowContentTransitions">true</item>
+        <item name="android:windowAllowEnterTransitionOverlap">true</item>
+        <item name="android:windowAllowReturnTransitionOverlap">true</item>
+    </style>
+
+    <style name="Theme.Novera.MusicAmoled" parent="Theme.Novera.MusicBase">
+        <item name="android:colorBackground">#000000</item>
+        <item name="android:windowBackground">#000000</item>
+        <item name="android:statusBarColor">#000000</item>
+        <item name="android:navigationBarColor">#000000</item>
+    </style>
+</resources>
