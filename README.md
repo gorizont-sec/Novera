@@ -2,19 +2,23 @@
 
 > *Build worlds. Write stories.* · Android native (Kotlin + XML) · `com.novera.app` · minSdk 24 / targetSdk 34
 
-**Versi saat ini: `0.9.25` (`versionCode 26`)** — nilai ini dibaca dari `versionName` di
+**Versi saat ini: `0.9.26` (`versionCode 27`)** — nilai ini dibaca dari `versionName` di
 [`app/build.gradle.kts`](app/build.gradle.kts). Layar **Tentang Novera** menampilkan
 `"Versi ${BuildConfig.VERSION_NAME}"`, jadi nomor versi tidak pernah di-hardcode lagi.
 
-**v0.9.25 = Hapus catatan langsung dari daftar Catatan**: setiap kartu catatan punya
-tombol hapus (dengan konfirmasi), jadi catatan bisa dipindahkan ke Tempat Sampah tanpa
-membuka editornya. Tombol hapus di editor tetap ada. Catatan yang dihapus disalin
-lengkap ke tabel Room `trash_entry` (schema v3) dan bisa dipulihkan dari Tempat Sampah
-seperti bab. Tema navy + emas dan Dynamic Bar tidak berubah. Lihat
-RELEASE_NOTES_v0.9.25.md. (Fitur v0.9.24: `RELEASE_NOTES_v0.9.24.md`.)
+**v0.9.26 = Hapus catatan di tab Notes (Series) + update yang tahan keluar aplikasi**:
+tab **Notes** di layar Series kini punya tombol hapus yang sama dengan layar Catatan
+(konfirmasi dulu, lalu catatan pindah ke Tempat Sampah). Proses update berubah:
+notifikasi "Update tersedia", unduhan berjalan di layanan latar depan dengan notifikasi
+progres sehingga tidak batal saat aplikasi ditutup, dialog tidak tertutup saat area di
+luar menu ditekan, dan menu "Update belum terpasang" (Pasang / Unduh ulang) muncul
+sekali bila pemasangan dibatalkan. APK tersimpan dihapus setelah update terpasang.
+Tema navy + emas dan Dynamic Bar tidak berubah. Lihat RELEASE_NOTES_v0.9.26.md.
+(Fitur v0.9.25: `RELEASE_NOTES_v0.9.25.md`.)
 
-Angka aktual: **161 berkas Kotlin, 38 berkas tes (254 tes JVM), 107 layout,
-162 drawable, 59 activity (21 layar Music), 1 MediaSessionService, 1 FileProvider.**
+Angka aktual: **166 berkas Kotlin, 39 berkas tes (257 tes JVM), 107 layout,
+162 drawable, 60 activity (21 layar Music), 1 MediaSessionService, 1 update download
+service, 1 FileProvider.**
 Build, tes JVM, lint, dan 5 audit statis terverifikasi di VM. Uji perangkat belum dijalankan —
 lihat [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
 

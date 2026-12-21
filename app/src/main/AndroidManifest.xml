@@ -17,6 +17,11 @@
     <!-- Pembaruan otomatis (v0.9.9): memasang APK hasil unduhan dari GitHub Releases.
          Android 8+ meminta izin "Izinkan dari sumber ini" saat runtime (ApkInstaller). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- v0.9.26: unduhan update berjalan di layanan latar depan (dataSync) dan
+         progresnya tampil di notifikasi. POST_NOTIFICATIONS diminta saat runtime
+         di Android 13+ (bila ditolak, unduhan tetap jalan tanpa notifikasi). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
     <!-- M1/C: Auto Backup OS DIMATIKAN secara sadar. Naskah adalah data privat;
          backup/restore akan dibangun eksplisit dan terverifikasi di milestone Backup.
@@ -85,6 +90,19 @@
         <activity android:name=".ui.settings.AboutActivity" android:exported="false" />
         <activity android:name=".ui.settings.ProfileActivity" android:exported="false" />
         <activity android:name=".ui.settings.NotificationsActivity" android:exported="false" />
+
+        <!-- v0.9.26: unduhan APK pembaruan di layanan latar depan. exported=false —
+             hanya aplikasi ini yang bisa memulai/membatalkan unduhan. -->
+        <service
+            android:name=".service.UpdateDownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <!-- v0.9.26: layar tak terlihat dari notifikasi "Update selesai diunduh". -->
+        <activity
+            android:name=".ui.main.UpdateInstallActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <!-- M6: satu engine pemutaran. exported=false — hanya aplikasi ini yang mengontrol. -->
         <service

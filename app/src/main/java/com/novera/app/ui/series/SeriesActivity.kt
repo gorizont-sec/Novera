@@ -239,9 +239,28 @@ class SeriesActivity : AppCompatActivity() {
         } else {
             rv.visibility = View.VISIBLE; empty.visibility = View.GONE
             rv.layoutManager = LinearLayoutManager(this)
-            rv.adapter = NoteAdapter(world.notes) { nid -> Ext.go(this, NoteEditActivity::class.java, "nid" to nid) }
+            rv.adapter = NoteAdapter(world.notes, onDelete = { n -> confirmDeleteNote(n) }) { nid ->
+                Ext.go(this, NoteEditActivity::class.java, "nid" to nid)
+            }
         }
         view.findViewById<View>(R.id.btnAddNote).setOnClickListener { Ext.go(this, NoteEditActivity::class.java) }
+    }
+
+    /** v0.9.26: tombol hapus sama seperti layar Catatan — konfirmasi dulu, lalu ke Tempat Sampah. */
+    private fun confirmDeleteNote(note: com.novera.app.data.Note) {
+        Dialogs.confirm(
+            this,
+            getString(R.string.note_delete_title),
+            getString(R.string.note_delete_body)
+        ) {
+            world.deleteNote(note.id)
+            android.widget.Toast.makeText(
+                this,
+                getString(R.string.note_deleted_to_trash),
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
+            bindNotes()
+        }
     }
 
     private fun selectTab(pos: Int) {

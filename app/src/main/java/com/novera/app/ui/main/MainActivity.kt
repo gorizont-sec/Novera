@@ -45,6 +45,8 @@ import com.novera.app.util.Jelly
 import com.novera.app.util.MotionCurves
 import com.novera.app.util.MotionFx
 import com.novera.app.util.MusicPlayer
+import com.novera.app.util.UpdateDownloads
+import com.novera.app.util.UpdateNotifications
 
 /**
  * MAIN — bottom navigation: Beranda, Library, Planning, Pengaturan + FAB "+".
@@ -209,9 +211,24 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         })
-        // Pembaruan otomatis (v0.9.9): cek GitHub Releases di background; bila ada versi
-        // lebih baru, tampilkan dialog "Update Tersedia" (versi Saat ini → Baru, Unduh).
-        UpdateDialogs.checkAndOffer(this) { dlg -> updateDialog = dlg }
+        // v0.9.26: APK unduhan lama dihapus setelah update benar-benar terpasang,
+        // agar tidak memenuhi memori. Notifikasi "Update tersedia" yang lama dibersihkan.
+        UpdateDownloads.cleanupInstalled(this)
+        UpdateNotifications.clearAvailable(this)
+        requestNotificationPermission()
+        // Menu "sudah diunduh, belum terpasang" tampil SEKALI; kalau tidak ada,
+        // cek GitHub Releases seperti biasa (v0.9.9).
+        val pendingShown = UpdateDialogs.promptPending(this) { dlg -> updateDialog = dlg }
+        if (!pendingShown) UpdateDialogs.checkAndOffer(this) { dlg -> updateDialog = dlg }
+    }
+
+    /** Android 13+ butuh izin notifikasi untuk progres unduhan dan "Update tersedia". */
+    private fun requestNotificationPermission() {
+        if (android.os.Build.VERSION.SDK_INT < 33) return
+        if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) return
+        requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 4100)
     }
 
     override fun onDestroy() {

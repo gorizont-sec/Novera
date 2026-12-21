@@ -11,28 +11,36 @@ import com.novera.app.BuildConfig
 import com.novera.app.R
 import com.novera.app.util.ApkInstaller
 import com.novera.app.util.AppUpdate
-import com.novera.app.util.DownloadCancelledException
+import com.novera.app.util.UpdateDownloads
 import com.novera.app.util.UpdateInfo
+import com.novera.app.util.UpdateNotifications
+import com.novera.app.util.UpdatePendingLogic
+import com.novera.app.util.UpdatePrefs
+import com.novera.app.util.UpdateProgress
 import com.novera.app.util.UpdateVersions
 import com.novera.app.util.WavyProgressBar
 import com.novera.app.ui.widget.NoveraInfinityLoaderView
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Alur pembaruan otomatis (v0.9.9): setiap [MainActivity] dibuka, versi terbaru di
- * GitHub Releases dicek di background. Bila lebih baru, tampil dialog sesuai referensi
- * owner: ikon + "Update Tersedia", chip versi "Saat ini → Baru", tombol Unduh.
- * Menekan Unduh menampilkan progres (MB + persen) dengan tombol Batal; selesai unduh
- * langsung membuka pemasang sistem APK (Pasang).
- * v0.9.10: dialog juga menampilkan ringkasan catatan rilis ("Apa yang baru") dari
- * body GitHub Release, dirapikan lewat [UpdateVersions.sanitizeNotes].
+ * Alur pembaruan otomatis (v0.9.9, diperluas v0.9.26).
+ *
+ * - Versi terbaru di GitHub Releases dicek di background; bila lebih baru, muncul
+ *   notifikasi "Update tersedia" dan dialog (versi Saat ini → Baru, Unduh).
+ * - Unduhan berjalan di [com.novera.app.service.UpdateDownloadService] (layanan
+ *   latar depan + notifikasi progres), BUKAN di dalam dialog: menutup dialog,
+ *   berpindah layar, atau keluar dari aplikasi tidak membatalkan unduhan.
+ * - Klik di luar dialog tidak menutup menu pembaruan (setCanceledOnTouchOutside(false)).
+ * - Setelah unduhan selesai, pemasang dibuka. Bila pengguna membatalkan pemasangan,
+ *   menu "Update belum terpasang" muncul SEKALI saat aplikasi dibuka lagi
+ *   ([promptPending]) dengan pilihan Pasang atau Unduh ulang.
  */
 object UpdateDialogs {
 
     /** Pengecekan jalan sekali saja walau MainActivity dibuat ulang cepat. */
     private val checking = AtomicBoolean(false)
 
-    /** Cek versi terbaru di background; bila lebih baru, tampilkan dialog via [onShown]. */
+    /** Cek versi terbaru di background; bila lebih baru, tampilkan notifikasi + dialog. */
     fun checkAndOffer(activity: AppCompatActivity, onShown: (AlertDialog) -> Unit) {
         if (!checking.compareAndSet(false, true)) return
         Thread {
@@ -45,9 +53,30 @@ object UpdateDialogs {
             activity.runOnUiThread {
                 checking.set(false)
                 if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
-                onShown(offer(activity, info!!))
+                // Notifikasi "Update tersedia" — bagian dari deteksi update (v0.9.26).
+                UpdateNotifications.available(activity, info!!.version)
+                onShown(offer(activity, info))
             }
         }.start()
+    }
+
+    /**
+     * Menu "sudah diunduh tetapi belum terpasang" — hanya SEKALI per versi unduhan.
+     * true bila dialog ditampilkan.
+     */
+    fun promptPending(activity: AppCompatActivity, onShown: (AlertDialog) -> Unit): Boolean {
+        val downloaded = UpdatePrefs.downloadedVersion(activity) ?: return false
+        val pending = UpdatePendingLogic.shouldPromptOnce(
+            BuildConfig.VERSION_NAME, downloaded, UpdatePrefs.promptedVersion(activity)
+        )
+        if (!pending) return false
+        if (!AppUpdate.apkFile(activity, downloaded).exists()) {
+            UpdatePrefs.clear(activity)
+            return false
+        }
+        UpdatePrefs.markPrompted(activity, downloaded)
+        onShown(pendingDialog(activity, downloaded))
+        return true
     }
 
     /** Dialog pembaruan; mengembalikan instance agar pemilik layar bisa menutupnya. */
@@ -91,12 +120,12 @@ object UpdateDialogs {
             .setView(view)
             .setCancelable(true)
             .create()
+        // v0.9.26: klik di area mana pun di luar menu tidak menutup menu pembaruan.
+        dialog.setCanceledOnTouchOutside(false)
 
-        val cancelled = AtomicBoolean(false)
-        var downloading = false
+        var installerOpened = false
 
-        // Semua perubahan UI dari thread unduhan lewat runOnUiThread + guard lifecycle.
-        fun showDownloading() {
+        fun showProgress() {
             boxProgress.visibility = View.VISIBLE
             pb.max = 100
             pb.progress = 0
@@ -108,67 +137,49 @@ object UpdateDialogs {
             btnAction.visibility = View.GONE
             btnCancel.text = activity.getString(R.string.btn_batal)
             btnCancel.setOnClickListener {
-                cancelled.set(true)
+                UpdateDownloads.cancel(activity)
                 dialog.dismiss()
             }
         }
 
         fun startDownload() {
-            if (downloading) return
-            downloading = true
-            cancelled.set(false)
-            showDownloading()
-            Thread {
-                try {
-                    AppUpdate.clearOldApks(activity)
-                    val file = AppUpdate.apkFile(activity, info.version)
-                    AppUpdate.downloadApk(info.downloadUrl, file, { cancelled.get() }) { read, total ->
-                        activity.runOnUiThread {
-                            if (activity.isFinishing || !dialog.isShowing) return@runOnUiThread
-                            if (total > 0) {
-                                pb.progress = (read * 100 / total).toInt().coerceIn(0, 100)
-                                tvSize.text = activity.getString(
-                                    R.string.update_size_mb,
-                                    UpdateVersions.formatMb(read),
-                                    UpdateVersions.formatMb(total)
-                                )
-                                tvPercent.text = pb.progress.toString() + "%"
-                            } else {
-                                tvSize.text = activity.getString(
-                                    R.string.update_size_mb_only, UpdateVersions.formatMb(read)
-                                )
-                            }
-                        }
-                    }
-                    activity.runOnUiThread {
-                        if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
+            if (UpdateDownloads.isRunning(info.version)) return
+            installerOpened = false
+            showProgress()
+            UpdateDownloads.start(activity, info.version, info.downloadUrl)
+        }
+
+        // Progres datang dari layanan (bukan dari dialog): unduhan tetap jalan
+        // walau dialog ditutup atau aplikasi ditinggalkan.
+        val listener: () -> Unit = {
+            val p: UpdateProgress? = UpdateDownloads.state
+            activity.runOnUiThread {
+                if (activity.isFinishing || activity.isDestroyed || !dialog.isShowing) return@runOnUiThread
+                if (p == null || p.version != info.version) return@runOnUiThread
+                when {
+                    p.done -> {
                         pb.setWaveRunning(false)
                         loader.stop()
+                        pb.progress = 100
                         tvStatus.text = activity.getString(R.string.update_downloaded)
-                        if (ApkInstaller.install(activity, file)) {
-                            dialog.dismiss()
-                        } else {
-                            // Izin pasang belum diberikan: halaman izin dibuka; tombol Pasang
-                            // dipakai lagi setelah pengguna kembali dari Pengaturan.
-                            tvStatus.text = activity.getString(R.string.update_install_permission)
-                            btnAction.text = activity.getString(R.string.update_btn_pasang)
-                            btnAction.visibility = View.VISIBLE
-                            btnAction.setOnClickListener {
-                                if (ApkInstaller.install(activity, file)) {
-                                    dialog.dismiss()
-                                } else {
-                                    tvStatus.text =
-                                        activity.getString(R.string.update_install_permission)
+                        tvPercent.text = "100%"
+                        if (!installerOpened) {
+                            installerOpened = true
+                            val file = AppUpdate.apkFile(activity, info.version)
+                            if (ApkInstaller.install(activity, file)) {
+                                dialog.dismiss()
+                            } else {
+                                // Izin pasang belum diberikan: halaman izin dibuka.
+                                tvStatus.text = activity.getString(R.string.update_install_permission)
+                                btnAction.text = activity.getString(R.string.update_btn_pasang)
+                                btnAction.visibility = View.VISIBLE
+                                btnAction.setOnClickListener {
+                                    if (ApkInstaller.install(activity, file)) dialog.dismiss()
                                 }
                             }
                         }
                     }
-                } catch (e: DownloadCancelledException) {
-                    activity.runOnUiThread { if (!activity.isFinishing) dialog.dismiss() }
-                } catch (e: Exception) {
-                    activity.runOnUiThread {
-                        if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
-                        downloading = false
+                    p.failed -> {
                         pb.setWaveRunning(false)
                         loader.stop()
                         tvStatus.text = activity.getString(R.string.update_failed)
@@ -176,19 +187,86 @@ object UpdateDialogs {
                         btnAction.visibility = View.VISIBLE
                         btnAction.setOnClickListener { startDownload() }
                     }
+                    p.running -> {
+                        if (boxProgress.visibility != View.VISIBLE) showProgress()
+                        if (p.total > 0) {
+                            val pct = (p.read * 100 / p.total).toInt().coerceIn(0, 100)
+                            pb.progress = pct
+                            tvSize.text = activity.getString(
+                                R.string.update_size_mb,
+                                UpdateVersions.formatMb(p.read),
+                                UpdateVersions.formatMb(p.total)
+                            )
+                            tvPercent.text = pct.toString() + "%"
+                        } else {
+                            tvSize.text = activity.getString(
+                                R.string.update_size_mb_only, UpdateVersions.formatMb(p.read)
+                            )
+                        }
+                    }
                 }
-            }.start()
+            }
         }
 
         btnAction.setOnClickListener { startDownload() }
         btnCancel.setOnClickListener { dialog.dismiss() }
-        // Gelombang + ∞ berhenti saat dialog ditutup (tidak ada animator yang tertinggal).
+        UpdateDownloads.addListener(listener)
+        // Unduhan yang sedang berjalan (mis. dialog dibuka lagi) langsung tampil.
+        if (UpdateDownloads.isRunning(info.version)) showProgress()
         dialog.setOnDismissListener {
             pb.setWaveRunning(false)
             loader.stop()
+            UpdateDownloads.removeListener(listener)
         }
         dialog.show()
         // v0.9.16: jelly pada tombol dialog pembaruan.
+        com.novera.app.util.MotionFx.install(view)
+        return dialog
+    }
+
+    /**
+     * Dialog "Update belum terpasang": APK sudah ada di perangkat tetapi pengguna
+     * membatalkan pemasangan. Tombol Pasang mengulang pemasangan; tombol Unduh
+     * ulang membuka dialog unduhan biasa (satu kali per versi).
+     */
+    private fun pendingDialog(activity: AppCompatActivity, version: String): AlertDialog {
+        val view = activity.layoutInflater.inflate(R.layout.dialog_update, null, false)
+        val tvTitle = view.findViewById<TextView>(R.id.tvUpdateTitle)
+        val tvSub = view.findViewById<TextView>(R.id.tvUpdateSub)
+        val tvCur = view.findViewById<TextView>(R.id.tvUpdateCur)
+        val tvNew = view.findViewById<TextView>(R.id.tvUpdateNew)
+        view.findViewById<LinearLayout>(R.id.boxUpdateNotes).visibility = View.GONE
+        view.findViewById<LinearLayout>(R.id.boxUpdateProgress).visibility = View.GONE
+        val btnCancel = view.findViewById<TextView>(R.id.btnUpdateCancel)
+        val btnAction = view.findViewById<TextView>(R.id.btnUpdateAction)
+
+        var dialogRef: AlertDialog? = null
+
+        tvTitle.text = activity.getString(R.string.update_pending_title)
+        tvSub.text = activity.getString(R.string.update_pending_sub, version)
+        tvCur.text = "v" + BuildConfig.VERSION_NAME
+        tvNew.text = "v" + version
+        btnCancel.text = activity.getString(R.string.update_btn_unduh_ulang)
+        btnCancel.setOnClickListener {
+            val url = UpdatePrefs.downloadedUrl(activity)
+                ?: AppUpdate.releaseUrl(version)
+            dialogRef?.dismiss()
+            offer(activity, UpdateInfo(version, url))
+        }
+        btnAction.text = activity.getString(R.string.update_btn_pasang)
+        btnAction.setOnClickListener {
+            val file = AppUpdate.apkFile(activity, version)
+            if (ApkInstaller.install(activity, file)) dialogRef?.dismiss()
+            else tvSub.text = activity.getString(R.string.update_install_permission)
+        }
+
+        val dialog = MaterialAlertDialogBuilder(activity)
+            .setView(view)
+            .setCancelable(true)
+            .create()
+        dialogRef = dialog
+        dialog.setCanceledOnTouchOutside(false)
+        dialog.show()
         com.novera.app.util.MotionFx.install(view)
         return dialog
     }

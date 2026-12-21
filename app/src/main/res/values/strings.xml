@@ -206,6 +206,21 @@
     <string name="update_size_mb">%1$s / %2$s MB</string>
     <string name="update_size_mb_only">%1$s MB</string>
     <!-- Catatan rilis di dialog update (v0.9.10) -->
+    <!-- v0.9.26: unduhan di layanan latar depan + notifikasi, menu "belum terpasang" -->
+    <string name="update_btn_unduh_ulang">Unduh ulang</string>
+    <string name="update_pending_title">Update belum terpasang</string>
+    <string name="update_pending_sub">Novera v%1$s sudah diunduh. Pasang sekarang, atau unduh ulang bila pemasangan gagal.</string>
+    <string name="update_pending_missing">Berkas update sudah tidak ada. Unduh lagi dari menu pembaruan.</string>
+    <string name="update_notif_channel">Pembaruan Novera</string>
+    <string name="update_notif_channel_desc">Notifikasi update tersedia dan progres unduhan update.</string>
+    <string name="update_notif_available_title">Update tersedia</string>
+    <string name="update_notif_available_body">Novera v%1$s siap diunduh. Ketuk untuk memperbarui.</string>
+    <string name="update_notif_downloading_title">Mengunduh update Novera</string>
+    <string name="update_notif_downloading_body">%1$d%% dari %2$s dari total %3$s MB</string>
+    <string name="update_notif_ready_title">Update selesai diunduh</string>
+    <string name="update_notif_ready_body">Ketuk untuk memasang Novera v%1$s.</string>
+    <string name="update_notif_failed_title">Unduhan update gagal</string>
+    <string name="update_notif_failed_body">Ketuk untuk membuka Novera dan coba lagi.</string>
     <string name="update_notes_title">APA YANG BARU</string>
     <string name="cd_update_icon">Ikon pembaruan</string>
 

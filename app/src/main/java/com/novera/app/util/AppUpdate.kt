@@ -99,6 +99,10 @@ object AppUpdate {
     private const val ATOM_FEED = "https://github.com/$REPO/releases.atom"
     private const val APK_PREFIX = "Novera-v"
 
+    /** URL aset rilis standar untuk [version] (dipakai tombol "Unduh ulang"). */
+    fun releaseUrl(version: String): String =
+        "https://github.com/$REPO/releases/download/v$version/$APK_PREFIX$version.apk"
+
     /** File APK unduhan untuk [version], di filesDir/updates (storage internal). */
     fun apkFile(context: Context, version: String): File =
         File(File(context.filesDir, "updates"), "$APK_PREFIX$version.apk")
