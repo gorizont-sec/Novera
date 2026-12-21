@@ -10,6 +10,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * - v1 adalah baseline awal.
  * - v1 -> v2 (v0.9.23): tabel `trash_entry` untuk Tempat Sampah. Hanya MENAMBAH tabel
  *   dan indeks; tidak ada kolom lama yang diubah atau dihapus.
+ * - v2 -> v3 (v0.9.24): Catatan ikut masuk Tempat Sampah. Hanya MENAMBAH kolom
+ *   `ownerId`, `seriesId`, dan `pinned`; baris lama tetap sah dengan nilai NULL/0.
  */
 object Migrations {
 
@@ -40,5 +42,13 @@ object Migrations {
         }
     }
 
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2)
+    val MIGRATION_2_3 = object : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `trash_entry` ADD COLUMN `ownerId` TEXT")
+            db.execSQL("ALTER TABLE `trash_entry` ADD COLUMN `seriesId` TEXT")
+            db.execSQL("ALTER TABLE `trash_entry` ADD COLUMN `pinned` INTEGER NOT NULL DEFAULT 0")
+        }
+    }
+
+    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
 }

@@ -170,6 +170,9 @@ interface NovelRepository {
     suspend fun updateNote(note: NoteEntity)
     suspend fun deleteNote(noteId: String)
 
+    /** Catatan tunggal (v0.9.24): dipakai saat memindahkan catatan ke Tempat Sampah. */
+    suspend fun note(noteId: String): NoteEntity?
+
     // ------------------------------------------------- Riwayat (v0.9.23)
     suspend fun recentSeries(ownerId: String = "local", limit: Int = 20): List<SeriesEntity>
     suspend fun recentChapters(limit: Int = 40): List<ChapterEntity>

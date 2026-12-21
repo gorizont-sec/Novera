@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.novera.app.data.ChKind
+import com.novera.app.data.db.entity.NoteEntity
+import com.novera.app.data.db.entity.TrashEntryEntity
 import com.novera.app.data.repository.NovelRepository
 import com.novera.app.data.repository.RoomNovelRepository
 import kotlinx.coroutines.Dispatchers
@@ -172,6 +174,40 @@ class NoveraDatabaseTest {
         // Catatan adalah milik pengguna: Series dihapus, catatan tetap ada dengan seriesId null.
         assertNotNull(db.noteDao().getById(note.id))
         assertNull(db.noteDao().getById(note.id)?.seriesId)
+    }
+
+    /** v0.9.24: Catatan yang dihapus menyimpan isi dan asal Series di Tempat Sampah. */
+    @Test
+    fun trashEntry_keepsNoteFieldsForRestore() = runBlocking {
+        val series = repo.createSeries("Catatan Test")
+        val note = repo.createNote("Ide Bab 3", "Isi catatan", seriesId = series.id, pinned = true)
+        val entry = TrashEntryEntity(
+            id = Ids.newId(), kind = "note", title = note.title, subtitle = "Catatan",
+            ownerId = note.ownerId, seriesId = note.seriesId, pinned = note.pinned,
+            content = note.body, deletedAt = 1L
+        )
+
+        repo.addTrash(entry)
+        repo.deleteNote(note.id)
+
+        assertNull(repo.note(note.id))
+        val stored = repo.trashEntry(entry.id)
+        assertNotNull(stored)
+        assertEquals("note", stored!!.kind)
+        assertEquals("Isi catatan", stored.content)
+        assertEquals(series.id, stored.seriesId)
+        assertTrue(stored.pinned)
+
+        val restored = NoteEntity(
+            id = Ids.newId(), ownerId = stored.ownerId ?: "local", seriesId = stored.seriesId,
+            title = stored.title, body = stored.content, pinned = stored.pinned
+        )
+        repo.updateNote(restored)
+        val back = repo.note(restored.id)
+        assertNotNull(back)
+        assertEquals("Isi catatan", back!!.body)
+        assertTrue(back.pinned)
+        assertEquals(series.id, back.seriesId)
     }
 
     @Test

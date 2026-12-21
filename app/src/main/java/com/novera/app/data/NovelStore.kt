@@ -6,6 +6,7 @@ import com.novera.app.data.db.StringListCodec
 import com.novera.app.data.db.entity.ArcEntity
 import com.novera.app.data.db.entity.ChapterEntity
 import com.novera.app.data.db.entity.CharacterEntity
+import com.novera.app.data.db.Ids
 import com.novera.app.data.db.entity.NoteEntity
 import com.novera.app.data.db.entity.SeasonEntity
 import com.novera.app.data.db.entity.SeriesEntity
@@ -149,7 +150,9 @@ object NovelStore {
             )
         }
         val tr = repo.observeTrash().first().map {
-            TrashItem(it.id, it.title.ifBlank { "Bab tanpa judul" }, it.subtitle, it.deletedAt)
+            val isNote = it.kind.equals(KIND_NOTE, ignoreCase = true)
+            val fallback = if (isNote) "Catatan tanpa judul" else "Bab tanpa judul"
+            TrashItem(it.id, it.title.ifBlank { fallback }, it.subtitle, it.deletedAt, it.kind)
         }
 
         synchronized(this) {
@@ -438,8 +441,9 @@ object NovelStore {
     }
 
     /**
-     * Pulihkan Bab dari Tempat Sampah. Memakai ID baru (bukan ID lama) dan
-     * menolak bila Volume asal sudah tidak ada. [onDone] dipanggil di main thread.
+     * Pulihkan Bab atau Catatan dari Tempat Sampah. Memakai ID baru (bukan ID lama).
+     * Bab ditolak bila Volume asal sudah tidak ada; Catatan dipulihkan tanpa Series
+     * bila Series asalnya sudah dihapus. [onDone] dipanggil di main thread.
      */
     fun restoreTrash(entryId: String, onDone: (Boolean) -> Unit = {}) {
         if (!::repo.isInitialized) {
@@ -449,30 +453,54 @@ object NovelStore {
         scope.launch {
             val ok = runCatching {
                 val e = repo.trashEntry(entryId) ?: return@runCatching false
-                val volumeId = e.volumeId ?: return@runCatching false
-                if (!repo.volumeExists(volumeId)) return@runCatching false
-                val kind = runCatching { ChKind.valueOf(e.chapterKind ?: ChKind.BAB.name) }
-                    .getOrDefault(ChKind.BAB)
-                // Coba dengan Season/Arc asal; bila keduanya sudah dihapus, buat tanpa keduanya.
-                val restored = runCatching {
-                    repo.createChapter(volumeId, e.seasonId, e.arcId, kind, e.chapterNumber, e.title, e.content)
-                }.getOrNull() ?: runCatching {
-                    repo.createChapter(volumeId, null, null, kind, e.chapterNumber, e.title, e.content)
-                }.getOrNull() ?: return@runCatching false
-                repo.updateChapter(
-                    restored.copy(
-                        status = e.status,
-                        synopsis = e.synopsis,
-                        wordCount = e.wordCount,
-                        updatedAt = System.currentTimeMillis()
-                    )
-                )
+                val restored = if (e.kind.equals(KIND_NOTE, ignoreCase = true)) {
+                    restoreNote(e)
+                } else {
+                    restoreChapter(e)
+                }
+                if (!restored) return@runCatching false
                 repo.deleteTrash(entryId)
                 load()
                 true
             }.getOrDefault(false)
             main.post { onDone(ok) }
         }
+    }
+
+    /** Buat ulang Bab di Volume asal; Season/Arc asal dilepas bila sudah hilang. */
+    private suspend fun restoreChapter(e: TrashEntryEntity): Boolean {
+        val volumeId = e.volumeId ?: return false
+        if (!repo.volumeExists(volumeId)) return false
+        val kind = runCatching { ChKind.valueOf(e.chapterKind ?: ChKind.BAB.name) }
+            .getOrDefault(ChKind.BAB)
+        val restored = runCatching {
+            repo.createChapter(volumeId, e.seasonId, e.arcId, kind, e.chapterNumber, e.title, e.content)
+        }.getOrNull() ?: runCatching {
+            repo.createChapter(volumeId, null, null, kind, e.chapterNumber, e.title, e.content)
+        }.getOrNull() ?: return false
+        repo.updateChapter(
+            restored.copy(
+                status = e.status,
+                synopsis = e.synopsis,
+                wordCount = e.wordCount,
+                updatedAt = System.currentTimeMillis()
+            )
+        )
+        return true
+    }
+
+    /** Buat ulang Catatan; Series asal dilepas bila sudah dihapus (FK note.seriesId). */
+    private suspend fun restoreNote(e: TrashEntryEntity): Boolean {
+        val timestamp = System.currentTimeMillis()
+        fun entity(seriesId: String?) = NoteEntity(
+            id = Ids.newId(), ownerId = e.ownerId ?: OWNER, seriesId = seriesId,
+            title = e.title, body = e.content, pinned = e.pinned,
+            createdAt = timestamp, updatedAt = timestamp
+        )
+        runCatching { repo.updateNote(entity(e.seriesId)) }.getOrNull()
+            ?: runCatching { repo.updateNote(entity(null)) }.getOrNull()
+            ?: return false
+        return true
     }
 
     /** Hapus satu isi Tempat Sampah secara permanen. */
@@ -717,7 +745,18 @@ object NovelStore {
         val timestamp = System.currentTimeMillis()
         val item = Note(newId(), title, body, labels, pinned, emptyList(), formatDate(timestamp))
         notes.add(0, item)
-        persist { repo.createNote(title, body, OWNER, series.firstOrNull()?.id, pinned) }
+        // v0.9.24: baris Room memakai ID domain yang sama, supaya hapus/ubah catatan
+        // benar-benar mengenai baris yang tampil di layar (sebelumnya repository
+        // membuat ID sendiri dan tombol hapus tidak menemukan baris).
+        persist {
+            repo.updateNote(
+                NoteEntity(
+                    id = item.id, ownerId = OWNER, seriesId = series.firstOrNull()?.id,
+                    title = title, body = body, pinned = pinned,
+                    createdAt = timestamp, updatedAt = timestamp
+                )
+            )
+        }
         return item
     }
 
@@ -729,9 +768,40 @@ object NovelStore {
         }
     }
 
+    /**
+     * v0.9.24: hapus Catatan = PINDAH ke Tempat Sampah, sama seperti Bab.
+     * Salinan lengkap (isi, Series asal, status pin) ditulis ke `trash_entry` lebih dulu.
+     * Catatan yang masih kosong dibuang langsung: tidak ada gunanya dipulihkan.
+     */
     fun deleteNote(id: String) {
+        val n = notes.find { it.id == id } ?: return
         notes.removeAll { it.id == id }
-        persist { repo.deleteNote(id) }
+        if (n.title.isBlank() && n.body.isBlank()) {
+            persist { repo.deleteNote(id) }
+            return
+        }
+        val preview = n.body.trim().lineSequence().firstOrNull()?.take(80).orEmpty()
+        val subtitle = buildString {
+            append("Catatan")
+            if (preview.isNotBlank()) append(" · ").append(preview)
+        }
+        persist {
+            val entity = repo.note(id)
+            repo.addTrash(
+                TrashEntryEntity(
+                    id = newId(),
+                    kind = KIND_NOTE,
+                    title = n.title,
+                    subtitle = subtitle,
+                    ownerId = entity?.ownerId ?: OWNER,
+                    seriesId = entity?.seriesId,
+                    pinned = n.pinned,
+                    content = n.body,
+                    deletedAt = System.currentTimeMillis()
+                )
+            )
+            repo.deleteNote(id)
+        }
     }
 
     // ---------------------------------------------------------------- Helper

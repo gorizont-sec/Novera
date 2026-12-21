@@ -33,7 +33,8 @@ import com.novera.app.data.db.entity.VolumeRosterEntity
 import com.novera.app.data.db.entity.WorldEntryEntity
 
 /**
- * Database offline-first Novera — schema v2 (v0.9.23 menambah tabel `trash_entry`).
+ * Database offline-first Novera — schema v3.
+ * v0.9.23 menambah tabel `trash_entry`; v0.9.24 menambah kolom Catatan di tabel itu.
  *
  * CATATAN KEAMANAN DATA:
  * - exportSchema = true; schema JSON dihasilkan KSP ke `app/schemas` dan diunggah CI.
@@ -61,7 +62,7 @@ import com.novera.app.data.db.entity.WorldEntryEntity
         MusicQueueItemEntity::class,
         TrashEntryEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 abstract class NoveraDatabase : RoomDatabase() {

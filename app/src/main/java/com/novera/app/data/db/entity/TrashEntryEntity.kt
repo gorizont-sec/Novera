@@ -5,11 +5,12 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 /**
- * Tempat Sampah (v0.9.23) — schema v2.
+ * Tempat Sampah (v0.9.23, diperluas v0.9.24) — schema v3.
  *
- * Isi baris ini adalah SALINAN lengkap Bab yang dihapus, supaya bab bisa dibuat
- * kembali tanpa kehilangan naskah. Tidak ada ForeignKey: Volume asal boleh saja
- * sudah tidak ada; saat itu terjadi pemulihan ditolak dengan pesan jujur.
+ * Isi baris ini adalah SALINAN lengkap Bab atau Catatan yang dihapus, supaya bisa
+ * dibuat kembali tanpa kehilangan naskah. `kind` membedakan keduanya. Tidak ada
+ * ForeignKey: Volume/Series asal boleh saja sudah tidak ada; saat itu terjadi
+ * pemulihan ditolak atau dilepas dengan pesan jujur.
  */
 @Entity(
     tableName = "trash_entry",
@@ -29,5 +30,9 @@ data class TrashEntryEntity(
     val status: String = "draft",
     val synopsis: String = "",
     val wordCount: Int = 0,
-    val deletedAt: Long = 0L
+    val deletedAt: Long = 0L,
+    /** Catatan (v0.9.24): pemilik, Series asal, dan status pin. Null/kosong untuk Bab. */
+    val ownerId: String? = null,
+    val seriesId: String? = null,
+    val pinned: Boolean = false
 )

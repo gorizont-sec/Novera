@@ -77,12 +77,13 @@ data class HistoryItem(
     val updatedAt: Long
 )
 
-/** Tempat Sampah (v0.9.23): satu bab terhapus yang masih bisa dipulihkan. */
+/** Tempat Sampah (v0.9.23, +Catatan v0.9.24): satu Bab atau Catatan terhapus. */
 data class TrashItem(
     val id: String,
     val title: String,
     val subtitle: String,
-    val deletedAt: Long
+    val deletedAt: Long,
+    val kind: String = "chapter"
 )
 data class BackupEntry(val whenStr: String, val size: String, val type: String)
 

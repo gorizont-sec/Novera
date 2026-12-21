@@ -18,15 +18,18 @@ import com.novera.app.util.States
 import kotlin.math.roundToInt
 
 /**
- * TEMPAT SAMPAH (v0.9.23) — bab yang dihapus, tersimpan di tabel Room `trash_entry`.
+ * TEMPAT SAMPAH (v0.9.23, +Catatan v0.9.24) — Bab dan Catatan yang dihapus,
+ * tersimpan di tabel Room `trash_entry`.
  *
- * Menghapus bab dari pohon struktur TIDAK lagi menghapus naskah langsung: salinannya
- * masuk ke sini. Pemulihan membuat bab baru di Volume asal; bila Volume sudah hilang,
- * pemulihan ditolak dan pengguna diberi tahu.
+ * Menghapus Bab atau Catatan TIDAK menghapus data langsung: salinan lengkapnya masuk
+ * ke sini. Pemulihan membuat Bab baru di Volume asal (atau Catatan baru); bila Volume
+ * sudah hilang, pemulihan Bab ditolak dan pengguna diberi tahu.
  */
 class TrashActivity : AppCompatActivity() {
 
     private val world get() = NovelStore
+
+    private fun isNote(item: TrashItem) = item.kind.equals(NovelStore.KIND_NOTE, ignoreCase = true)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -85,7 +88,7 @@ class TrashActivity : AppCompatActivity() {
             gravity = Gravity.CENTER
             setBackgroundResource(R.drawable.bg_tile_neutral)
             addView(ImageView(this@TrashActivity).apply {
-                setImageResource(R.drawable.ic_file_text)
+                setImageResource(if (isNote(item)) R.drawable.ic_note else R.drawable.ic_file_text)
                 setColorFilter(getColor(R.color.text_secondary))
                 contentDescription = null
             }, LinearLayout.LayoutParams(dip(18), dip(18)))
@@ -151,12 +154,15 @@ class TrashActivity : AppCompatActivity() {
         }
 
     private fun restore(item: TrashItem) {
+        val note = isNote(item)
         world.restoreTrash(item.id) { ok ->
-            Toast.makeText(
-                this,
-                getString(if (ok) R.string.trash_restored else R.string.trash_restore_failed),
-                Toast.LENGTH_SHORT
-            ).show()
+            val msg = when {
+                ok && note -> R.string.trash_restored_note
+                ok -> R.string.trash_restored
+                note -> R.string.trash_restore_failed_note
+                else -> R.string.trash_restore_failed
+            }
+            Toast.makeText(this, getString(msg), Toast.LENGTH_SHORT).show()
             render()
         }
     }

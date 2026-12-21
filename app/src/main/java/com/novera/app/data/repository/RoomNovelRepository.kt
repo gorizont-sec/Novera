@@ -454,6 +454,9 @@ class RoomNovelRepository(
         }
     }
 
+    override suspend fun note(noteId: String): NoteEntity? =
+        withContext(io) { noteDao.getById(noteId) }
+
     // ------------------------------------------------- Riwayat (v0.9.23)
     override suspend fun recentSeries(ownerId: String, limit: Int): List<SeriesEntity> =
         withContext(io) { seriesDao.recentSeries(ownerId, limit) }

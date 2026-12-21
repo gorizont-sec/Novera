@@ -17,6 +17,9 @@
         <ImageButton android:id="@+id/btnLink" android:layout_width="44dp" android:layout_height="44dp"
             android:src="@drawable/ic_link" app:tint="@color/text_secondary"
             android:background="?selectableItemBackgroundBorderless" android:contentDescription="Hubungkan ke proyek"/>
+        <ImageButton android:id="@+id/btnDelete" android:layout_width="44dp" android:layout_height="44dp"
+            android:src="@drawable/ic_trash" app:tint="@color/text_secondary"
+            android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/note_delete"/>
     </LinearLayout>
 
     <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"

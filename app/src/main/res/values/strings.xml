@@ -49,20 +49,26 @@
     <string name="history_empty">Belum ada riwayat</string>
     <string name="history_empty_desc">Riwayat terisi saat kamu membuat atau mengubah bab, catatan, atau Series. Semuanya dibaca dari Room di perangkat ini.</string>
     <string name="title_trash">Tempat Sampah</string>
-    <string name="trash_sub">Bab yang kamu hapus disimpan di sini. Pulihkan atau hapus permanen.</string>
+    <string name="trash_sub">Bab dan catatan yang kamu hapus disimpan di sini. Pulihkan atau hapus permanen.</string>
     <string name="trash_empty">Tempat Sampah kosong</string>
-    <string name="trash_empty_desc">Bab yang kamu hapus akan muncul di sini dan masih bisa dipulihkan.</string>
+    <string name="trash_empty_desc">Bab dan catatan yang kamu hapus akan muncul di sini dan masih bisa dipulihkan.</string>
     <string name="trash_empty_all">Kosongkan</string>
     <string name="trash_restore">Pulihkan</string>
     <string name="trash_delete">Hapus permanen</string>
     <string name="trash_deleted_at">Dihapus %1$s</string>
     <string name="trash_restored">Bab dipulihkan</string>
+    <string name="trash_restored_note">Catatan dipulihkan</string>
     <string name="trash_restore_failed">Bab tidak bisa dipulihkan: Volume asalnya sudah tidak ada</string>
+    <string name="trash_restore_failed_note">Catatan tidak bisa dipulihkan. Coba lagi.</string>
     <string name="trash_confirm_title">Hapus permanen?</string>
-    <string name="trash_confirm_body">Bab ini akan hilang dari perangkat dan tidak bisa dipulihkan.</string>
+    <string name="trash_confirm_body">Item ini akan hilang dari perangkat dan tidak bisa dipulihkan.</string>
     <string name="trash_confirm_all_title">Kosongkan Tempat Sampah?</string>
-    <string name="trash_confirm_all_body">Semua bab di Tempat Sampah akan dihapus permanen dari perangkat.</string>
+    <string name="trash_confirm_all_body">Semua bab dan catatan di Tempat Sampah akan dihapus permanen dari perangkat.</string>
     <string name="trash_chapter_deleted">Bab dipindahkan ke Tempat Sampah</string>
+    <string name="note_delete">Hapus catatan</string>
+    <string name="note_delete_title">Pindahkan ke Tempat Sampah?</string>
+    <string name="note_delete_body">Catatan ini akan dipindahkan ke Tempat Sampah dan masih bisa dipulihkan dari sana.</string>
+    <string name="note_deleted_to_trash">Catatan dipindahkan ke Tempat Sampah</string>
     <string name="history_missing">Item ini sudah tidak ada</string>
 
     <!-- Tab series -->

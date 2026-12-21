@@ -39,6 +39,7 @@ class NoteEditActivity : AppCompatActivity() {
 
         ivPin.setColorFilter(getColor(if (pinned) R.color.gold_text else R.color.text_secondary))
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
+        findViewById<View>(R.id.btnDelete).setOnClickListener { confirmDelete() }
         findViewById<View>(R.id.btnPin).setOnClickListener {
             pinned = !pinned
             pinnedState = pinned
@@ -65,6 +66,29 @@ class NoteEditActivity : AppCompatActivity() {
     }
 
     private var currentNote: Note? = null
+
+    /** v0.9.24: hapus Catatan = pindah ke Tempat Sampah, masih bisa dipulihkan. */
+    private fun confirmDelete() {
+        val note = currentNote
+        if (note == null) {
+            finish()
+            return
+        }
+        Dialogs.confirm(
+            this,
+            getString(R.string.note_delete_title),
+            getString(R.string.note_delete_body)
+        ) {
+            currentNote = null
+            world.deleteNote(note.id)
+            android.widget.Toast.makeText(
+                this,
+                getString(R.string.note_deleted_to_trash),
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
+            finish()
+        }
+    }
 
     private fun persistNote() {
         currentNote?.let { note ->
