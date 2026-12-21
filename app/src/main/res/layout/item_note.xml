@@ -6,12 +6,16 @@
     android:orientation="vertical" android:background="@drawable/bg_card"
     android:padding="14dp" android:layout_marginBottom="8dp">
 
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
+        android:gravity="center_vertical">
         <TextView android:id="@+id/tvTitle" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
             android:textSize="14.5sp" android:textStyle="bold" android:textColor="@color/text_primary" android:maxLines="2" android:ellipsize="end"/>
         <ImageView android:id="@+id/ivPin" android:layout_width="16dp" android:layout_height="16dp"
             android:layout_marginLeft="8dp" android:src="@drawable/ic_bookmark" app:tint="@color/gold_text"
             android:contentDescription="Tersemat"/>
+        <ImageButton android:id="@+id/btnDelete" android:layout_width="40dp" android:layout_height="40dp"
+            android:layout_marginLeft="4dp" android:src="@drawable/ic_trash" app:tint="@color/text_secondary" android:padding="10dp"
+            android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/note_delete"/>
     </LinearLayout>
     <TextView android:id="@+id/tvBody" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="6dp" android:textSize="12.5sp" android:lineSpacingExtra="2dp"

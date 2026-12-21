@@ -288,14 +288,19 @@ class TimelineAdapter(private val items: List<TimelineEvent>, private val onClic
     }
 }
 
-/** Kartu catatan. */
-class NoteAdapter(private val items: List<Note>, private val onClick: (String) -> Unit) :
+/** Kartu catatan. [onDelete] null = tombol hapus tidak ditampilkan (mis. daftar catatan di tab Series). */
+class NoteAdapter(
+    private val items: List<Note>,
+    private val onDelete: ((Note) -> Unit)? = null,
+    private val onClick: (String) -> Unit
+) :
     RecyclerView.Adapter<NoteAdapter.VH>() {
     inner class VH(v: View) : RecyclerView.ViewHolder(v) {
         val title: TextView = v.findViewById(R.id.tvTitle)
         val body: TextView = v.findViewById(R.id.tvBody)
         val meta: TextView = v.findViewById(R.id.tvMeta)
         val pin: ImageView = v.findViewById(R.id.ivPin)
+        val delete: ImageButton = v.findViewById(R.id.btnDelete)
     }
     override fun onCreateViewHolder(p: ViewGroup, vt: Int) = VH(LayoutInflater.from(p.context).inflate(R.layout.item_note, p, false))
     override fun getItemCount() = items.size
@@ -308,6 +313,9 @@ class NoteAdapter(private val items: List<Note>, private val onClick: (String) -
         h.meta.text = (if (n.labels.isNotEmpty()) n.labels.joinToString(", ") + " · " else "") +
             (if (n.rel.isNotEmpty()) "Terkait: ${n.rel.take(2).joinToString(", ")}" else "diperbarui ${n.updated}")
         h.pin.visibility = if (n.pinned) View.VISIBLE else View.GONE
+        // v0.9.25: hapus langsung dari daftar (pindah ke Tempat Sampah, dengan konfirmasi di layar pemanggil).
+        h.delete.visibility = if (onDelete != null) View.VISIBLE else View.GONE
+        h.delete.setOnClickListener { onDelete?.invoke(n) }
         h.itemView.setOnClickListener { onClick(n.id) }
     }
 }

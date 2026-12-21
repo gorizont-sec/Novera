@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.novera.app.R
 import com.novera.app.data.NovelStore
 import com.novera.app.ui.adapters.NoteAdapter
+import com.novera.app.util.Dialogs
 import com.novera.app.util.Ext
 import com.novera.app.util.States
 
@@ -66,7 +67,27 @@ class NotesActivity : AppCompatActivity() {
         } else {
             rv.visibility = View.VISIBLE; state.visibility = View.GONE
             rv.layoutManager = LinearLayoutManager(this)
-            rv.adapter = NoteAdapter(notes) { nid -> Ext.go(this, NoteEditActivity::class.java, "nid" to nid) }
+            rv.adapter = NoteAdapter(notes, onDelete = { n -> confirmDelete(n) }) { nid ->
+                Ext.go(this, NoteEditActivity::class.java, "nid" to nid)
+            }
+        }
+    }
+
+    /** v0.9.25: hapus langsung dari daftar = pindah ke Tempat Sampah, setelah konfirmasi. */
+    private fun confirmDelete(note: com.novera.app.data.Note) {
+        Dialogs.confirm(
+            this,
+            getString(R.string.note_delete_title),
+            getString(R.string.note_delete_body)
+        ) {
+            world.deleteNote(note.id)
+            android.widget.Toast.makeText(
+                this,
+                getString(R.string.note_deleted_to_trash),
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
+            buildChips()
+            render()
         }
     }
 }
