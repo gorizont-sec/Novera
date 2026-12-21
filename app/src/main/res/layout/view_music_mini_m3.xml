@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mini-player mengambang M3 Expressive (shell Music). Klik/swipe ke atas membuka
+     layar Sedang Memutar dengan shared-element sampul ("np_cover"). -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:parentTag="android.widget.FrameLayout">
+
+    <LinearLayout
+        android:id="@+id/miniCard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_m3_mini"
+        android:elevation="10dp"
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/m3_mini_height"
+        android:orientation="horizontal"
+        android:paddingStart="10dp"
+        android:paddingTop="9dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="11dp">
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="@dimen/m3_art_mini"
+            android:layout_height="@dimen/m3_art_mini"
+            app:cardBackgroundColor="@color/surface_3"
+            app:cardCornerRadius="10dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="0dp">
+
+            <com.novera.app.util.MusicArt
+                android:id="@+id/miniArt"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:transitionName="np_cover"/>
+        </com.google.android.material.card.MaterialCardView>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/miniTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="marquee"
+                android:marqueeRepeatLimit="marquee_forever"
+                android:singleLine="true"
+                android:textColor="@color/text_primary"
+                android:textSize="13.5sp"
+                android:textStyle="bold"/>
+
+            <TextView
+                android:id="@+id/miniArtist"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textColor="@color/text_secondary"
+                android:textSize="11.5sp"/>
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/miniToggle"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/bg_m3_pill_gold"
+            android:contentDescription="@string/music_cd_play"
+            android:scaleType="centerInside"
+            android:src="@drawable/music_play"
+            android:tint="@color/gold_ink"/>
+
+        <ImageButton
+            android:id="@+id/miniNext"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:layout_marginStart="4dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/music_cd_next"
+            android:scaleType="centerInside"
+            android:src="@drawable/music_skip_next"
+            android:tint="@color/text_secondary"/>
+    </LinearLayout>
+
+    <ProgressBar
+        android:id="@+id/miniProgress"
+        style="@android:style/Widget.ProgressBar.Horizontal"
+        android:layout_width="match_parent"
+        android:layout_height="3dp"
+        android:layout_gravity="bottom"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="4dp"
+        android:max="100"
+        android:progressDrawable="@drawable/bg_m3_progress_thin"/>
+</merge>
