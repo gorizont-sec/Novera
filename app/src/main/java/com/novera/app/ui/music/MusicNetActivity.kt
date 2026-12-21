@@ -29,6 +29,8 @@ import com.novera.app.util.MusicRepo
  * MusicNetActivity (r1.9) — layar "Musik Internet" multi-provider:
  * - Mode LAGU: gabungan Apple (preview resmi 30 dtk) + Deezer (preview resmi 30 dtk) +
  *   Audius (lagu PENUH — streaming & unduhan gratis/legal dari musisi independen).
+ *   v0.9.27: + Wikimedia Commons (lagu penuh legal) + MusicBrainz (metadata → Audius)
+ *   + Radio Browser (siaran langsung) + Internet Archive (kini bisa dicari).
  * - Mode ALBUM: cari album di Apple/Deezer → ketuk album → sheet berisi daftar lagu,
  *   bisa Unduh Album (berurutan, tersimpan di Music/Novera/<Album> + cover.jpg) atau
  *   memilih unduh satu lagu saja.
@@ -38,7 +40,8 @@ import com.novera.app.util.MusicRepo
  * - Ketuk baris lagu → putar sekarang dengan antrean seluruh daftar → Now Playing.
  * - r1.10 "versi penuh": lagu Apple/Deezer (preview 30 dtk) otomatis dicocokkan ke Audius
  *   saat diputar/unduh — ketemu versi penuhnya → pakai itu; tidak → preview 30 dtk.
- *   Baris bertanda "(preview 30 dtk)" / "(penuh)" supaya jelas sumber yang diputar.
+ *   Baris bertanda "(preview 30 dtk)" / "(penuh)" supaya jelas sumber yang diputar;
+ *   stasiun radio (v0.9.27) bertanda "(Live)".
  * - v0.9.11: tombol unduh membuka sheet "Download Dari" (sumber & kualitas dipilih
  *   di sana); sumber yang dilepas di Repo Sumber hilang dari pemilih provider.
  * - Empty/error state jujur: saran mengetik pencarian / tombol coba lagi (cek kuota).
@@ -168,8 +171,10 @@ class MusicNetActivity : AppCompatActivity() {
     private fun doSearch() {
         val q = searchBox?.text?.toString()?.trim() ?: ""
         if (q.isEmpty()) return
-        if (mode == MusicNet.MODE_ALBUM && provider == MusicNet.PROV_AUDIUS) {
-            // jujur: Audius tidak menyediakan pencarian album → saran mode Lagu
+        // jujur: hanya Apple/Deezer yang punya pencarian album — sumber lain → saran mode Lagu
+        val noAlbum = provider != "all" &&
+            provider != MusicNet.PROV_APPLE && provider != MusicNet.PROV_DEEZER
+        if (mode == MusicNet.MODE_ALBUM && noAlbum) {
             items = emptyList(); albums = emptyList(); adapter?.notifyDataSetChanged()
             sectionLabel?.setText(R.string.music_net_results_albums)
             setState(STATE_EMPTY)
@@ -226,7 +231,8 @@ class MusicNetActivity : AppCompatActivity() {
 
     /** Putar sekarang dengan antrean `queue` → Now Playing (lirik/stop/skip lengkap).
      *  r1.10: sebelum memutar, lagu dicocokkan dulu ke Audius untuk versi PENUH
-     *  (fallback preview 30 dtk); sisa antrean dinaikkan di latar belakang. */
+     *  (fallback preview 30 dtk); sisa antrean dinaikkan di latar belakang.
+     *  v0.9.27: radio langsung (netFull + durasi 0) langsung diputar tanpa "upgrade". */
     private fun playFrom(t: MusicTrack, queue: List<MusicTrack>) {
         if (!t.netFull && t.streamUrl != null) {
             Toast.makeText(this, getString(R.string.music_net_upgrading), Toast.LENGTH_SHORT).show()
@@ -254,6 +260,15 @@ class MusicNetActivity : AppCompatActivity() {
     }
 
     private fun playNow(t: MusicTrack) = playFrom(t, items)
+
+    /** v0.9.27: penanda sumber di subjudul baris — radio langsung mendapat "Live",
+     *  bukan "penuh"/"preview" (siaran langsung bukan keduanya). */
+    private fun sourceBadge(t: MusicTrack): String? {
+        val p = t.netProvider ?: return null
+        if (p == MusicRepo.SRC_RADIO) return " (" + getString(R.string.music_net_live_badge) + ")"
+        return if (t.netFull) " (" + getString(R.string.music_net_full_badge) + ")"
+        else " (" + getString(R.string.music_net_preview_badge) + ")"
+    }
 
     /** v0.9.11: tombol unduh kini membuka sheet "Download Dari" (animasi dari bawah):
      *  pilih sumber (Audius / Internet Archive — sumber pratinjau meredup) dan kualitas
@@ -290,7 +305,9 @@ class MusicNetActivity : AppCompatActivity() {
         }
         val dl = v.findViewById<View>(R.id.sheetNetDownload)
         // v0.9.11: SEMUA lagu internet boleh buka sheet unduhan (sumber dipilih di sana).
-        val canDownload = t.streamUrl != null && !t.unsupported
+        // v0.9.27: radio langsung tidak bisa diunduh — tidak ada berkas untuk disimpan.
+        val canDownload = t.streamUrl != null && !t.unsupported &&
+            t.netProvider != MusicRepo.SRC_RADIO
         dl.isEnabled = canDownload
         dl.alpha = if (canDownload) 1f else 0.35f
         val dlNote = v.findViewById<TextView>(R.id.sheetNetDlNote)
@@ -409,21 +426,22 @@ class MusicNetActivity : AppCompatActivity() {
             }
         }
 
-        /** Bind baris lagu + penanda sumber & "penuh" (r1.9). */
+        /** Bind baris lagu + penanda sumber & "penuh" (r1.9; radio = "Live" v0.9.27). */
         private fun bindTrack(h: NetVH, t: MusicTrack) {
             MusicNet.art(t, h.art)
             h.title.text = t.title
             var sub = (t.netArtist ?: "") + " · " + (t.netAlbum ?: "")
             if (!t.netProvider.isNullOrBlank()) {
-                sub += " · " + t.netProvider
-                sub += if (t.netFull) " (" + getString(R.string.music_net_full_badge) + ")"
-                else " (" + getString(R.string.music_net_preview_badge) + ")"
+                sub += " · " + t.netProvider + sourceBadge(t)
             }
             h.sub.text = sub
-            h.dur.text = fmtDur(t.durationSec)
+            h.dur.text = if (t.durationSec <= 0) getString(R.string.music_net_live_badge)
+                else fmtDur(t.durationSec)
             h.row.setOnClickListener { playNow(t) }
             // v0.9.11: semua lagu internet boleh buka sheet unduhan (sumber & kualitas di sheet).
-            val canDownload = t.streamUrl != null && !t.unsupported
+            // v0.9.27: radio langsung tidak diunduh — tombol dimatikan.
+            val canDownload = t.streamUrl != null && !t.unsupported &&
+                t.netProvider != MusicRepo.SRC_RADIO
             h.dl.isEnabled = canDownload
             h.dl.alpha = if (canDownload) 1f else 0.35f
             h.dl.contentDescription = this@MusicNetActivity.getString(
@@ -470,14 +488,17 @@ class MusicNetActivity : AppCompatActivity() {
             h.title.text = t.title
             var sub = (t.netArtist ?: "") + " · " + (t.netAlbum ?: "")
             if (!t.netProvider.isNullOrBlank()) {
-                sub += " · " + t.netProvider
-                sub += if (t.netFull) " (" + getString(R.string.music_net_full_badge) + ")"
-                else " (" + getString(R.string.music_net_preview_badge) + ")"
+                sub += " · " + t.netProvider + sourceBadge(t)
             }
             h.sub.text = sub
-            h.dur.text = fmtDur(t.durationSec)
+            h.dur.text = if (t.durationSec <= 0) getString(R.string.music_net_live_badge)
+                else fmtDur(t.durationSec)
             h.row.setOnClickListener { playFrom(t, list) }   // antrean = lagu album ini
-            h.dl.setOnClickListener { openDownloadSheet(t) } // v0.9.11: sheet sumber & kualitas
+            // v0.9.27: radio langsung tidak diunduh (tidak ada berkas)
+            val canDownload = t.netProvider != MusicRepo.SRC_RADIO && t.streamUrl != null
+            h.dl.isEnabled = canDownload
+            h.dl.alpha = if (canDownload) 1f else 0.35f
+            h.dl.setOnClickListener { if (canDownload) openDownloadSheet(t) }
             h.more.visibility = View.GONE                    // menu detail tidak diperlukan di sheet
         }
     }
