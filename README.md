@@ -2,9 +2,14 @@
 
 > *Build worlds. Write stories.* · Android native (Kotlin + XML) · `com.novera.app` · minSdk 24 / targetSdk 34
 
-**Versi saat ini: `0.9.29` (`versionCode 30`)** — nilai ini dibaca dari `versionName` di
+**Versi saat ini: `0.9.30` (`versionCode 31`)** — nilai ini dibaca dari `versionName` di
 [`app/build.gradle.kts`](app/build.gradle.kts). Layar **Tentang Novera** menampilkan
 `"Versi ${BuildConfig.VERSION_NAME}"`, jadi nomor versi tidak pernah di-hardcode lagi.
+
+**v0.9.30 = Telusuri & Koleksi**: toast aksi nyata (tanpa "Demo"), Hot Artists di atas
+Hot Songs dengan baris tidak terpotong, satu loading penuh layar, scroll Koleksi tidak
+melompat saat lagu berjalan, lirik internet lebih cepat, dan label Demo/Simulasi/
+Prototype dihapus dari UI. Lihat RELEASE_NOTES_v0.9.30.md.
 
 **v0.9.29 = Perbaikan QA Novera Music M3**: satu mini-player bersama (marquee mulus,
 ketuk membuka Now Playing), ikon globe & layar "Musik Internet" lama dihapus (Telusuri

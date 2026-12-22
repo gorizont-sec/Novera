@@ -37,21 +37,21 @@ object Dialogs {
     /** Simulasi tombol Google — BUKAN OAuth. Integrasi Google Sign-In di tahap engineering. */
     fun googleDemo(ctx: android.content.Context, onProceed: () -> Unit) {
         MaterialAlertDialogBuilder(ctx)
-            .setTitle("Masuk dengan Google — Simulasi")
-            .setMessage("Ini prototype UI. Google Sign-In sungguhan TIDAK dijalankan: tidak ada OAuth, tidak ada kredensial yang diminta atau disimpan. Integrasi akan ditangani pada tahap engineering.\n\nLanjutkan alur demo?")
+            .setTitle("Masuk dengan Google")
+            .setMessage("Google Sign-In belum aktif di perangkat ini: tidak ada OAuth, dan tidak ada kredensial yang diminta atau disimpan. Kamu bisa memakai Novera secara lokal.\n\nLanjutkan?")
             .setNegativeButton(R.string.btn_batal, null)
-            .setPositiveButton("Lanjut demo") { _, _ -> onProceed() }
+            .setPositiveButton("Lanjut") { _, _ -> onProceed() }
             .show()
     }
 
     fun forgotPassword(ctx: android.content.Context) {
-        info(ctx, "Lupa kata sandi — Simulasi",
+        info(ctx, "Lupa kata sandi",
             "Alur reset kata sandi (email verifikasi, tautan reset) akan diimplementasikan pada tahap engineering. Pada prototype ini hanya desain alurnya.")
     }
 
     fun coverPickerDemo(ctx: android.content.Context) {
-        info(ctx, "Unggah gambar — Simulasi",
-            "Unggah gambar dari perangkat belum tersedia di versi demo ini. Sementara, pilih salah satu gaya sampul bawaan Novera.")
+        info(ctx, "Unggah gambar",
+            "Unggah gambar dari perangkat belum tersedia. Sementara, pilih salah satu gaya sampul bawaan Novera.")
     }
 
     /** Dokumen ToS/Privacy versi demo. */
@@ -69,7 +69,7 @@ object Dialogs {
 
     fun logout(ctx: android.content.Context, onYes: () -> Unit) {
         confirm(ctx, "Keluar dari akun?",
-            "Kamu akan kembali ke layar Masuk. Naskah lokal tetap tersimpan di perangkat (Demo).",
+            "Kamu akan kembali ke layar Masuk. Naskah lokal tetap tersimpan di perangkat.",
             "Keluar", true, onYes)
     }
 

@@ -63,7 +63,7 @@ class MusicPlaylistDetailActivity : AppCompatActivity() {
         }
         pm.menu.add(getString(R.string.music_act_to_writing)).setOnMenuItemClickListener {
             MusicMockData.lastWritingPlaylistId = pid
-            Ext.demoToast(this, getString(R.string.music_act_to_writing) + " (demo)"); true
+            Ext.demoToast(this, getString(R.string.music_act_to_writing)); true
         }
         pm.menu.add(getString(R.string.music_act_play_all)).setOnMenuItemClickListener {
             tracks.firstOrNull()?.let { MusicSheets.playTrackDemo(this, it, tracks) }; true

@@ -810,6 +810,8 @@ windowSoftInputMode alpha importantForAccessibility
 // singleLine, baselineAligned, layout_marginStart, clipToOutline, marqueeRepeatLimit,
 // state_pressed, dan tiga atribut transisi window pada style MusicBase.
 singleLine baselineAligned layout_marginStart clipToOutline marqueeRepeatLimit state_pressed
+// v0.9.30: tint ProgressBar indeterminate (R.attr.indeterminateTint, API 21+).
+indeterminateTint
 windowContentTransitions windowAllowEnterTransitionOverlap windowAllowReturnTransitionOverlap
 // v0.9.16: atribut transisi fragment (android:fromYDelta/toYDelta) + scroll (android:overScrollMode)
 // — dokumentasi resmi developer.android.com/reference/android/R.attr

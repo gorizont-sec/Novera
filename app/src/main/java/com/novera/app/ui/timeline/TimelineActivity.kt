@@ -80,7 +80,7 @@ class TimelineActivity : AppCompatActivity() {
     private fun detail(e: TimelineEvent) {
         DetailSheet.show(this, e.period, e.name, e.desc, e.rel, "",
             showIllustration = false,
-            footnote = "Tautan ke Bab, Arc, karakter, dan lokasi belum aktif di versi demo ini.")
+            footnote = "Tautan ke Bab, Arc, karakter, dan lokasi belum aktif di versi ini.")
     }
 
     private fun addEvent() {

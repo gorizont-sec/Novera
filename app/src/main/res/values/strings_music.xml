@@ -68,7 +68,7 @@
     <string name="music_act_remove_queue">Hapus dari Antrean</string>
     <string name="music_act_clear_queue">Kosongkan Antrean</string>
     <string name="music_act_scan_again">Pindai Ulang</string>
-    <string name="music_act_load_demo">Muat Data Demo</string>
+    <string name="music_act_load_demo">Muat Data Contoh</string>
     <string name="music_scan_loading">Memindai perpustakaan…</string>
     <string name="music_play_error">Tidak dapat memutar lagu ini — format tidak didukung atau file tidak ditemukan.</string>
     <string name="music_lyrics_title">Lirik</string>
@@ -111,7 +111,7 @@
     <string name="music_hub_writing_none">Belum ada musik dipilih untuk menulis.</string>
     <string name="music_hub_writing_track">Lagu pilihan</string>
     <string name="music_hub_writing_playlist">Playlist pilihan</string>
-    <string name="music_hub_scan_last">Pindai terakhir: belum tersedia (demo)</string>
+    <string name="music_hub_scan_last">Pindai terakhir: belum tersedia</string>
     <string name="music_hub_permission_note">Status akses: belum diberikan</string>
 
     <!-- Permission & scan -->
@@ -127,7 +127,7 @@
     <string name="music_scan_done">Pemindaian selesai</string>
     <string name="music_scan_failed_title">Pemindaian gagal</string>
     <string name="music_scan_failed_body">Novera tidak dapat membaca daftar audio sekarang. Coba lagi — kalau tetap gagal, detail teknis bisa dilihat di bagian bawah.</string>
-    <string name="music_scan_failed_detail">Detail teknis (contoh demo): MediaStore tidak merespons saat prototipe berjalan. Pada tahap implementasi, log lengkap tersedia untuk engineer.</string>
+    <string name="music_scan_failed_detail">MediaStore tidak merespons. Periksa izin audio, lalu pindai ulang.</string>
     <string name="music_empty_title">Belum ada musik ditemukan</string>
     <string name="music_empty_body">Tidak ada file audio di folder yang diizinkan. Coba pindai ulang atau pilih folder lain.</string>
     <string name="music_storage_unavailable">Penyimpanan tidak dapat dibaca sementara. Coba lagi sebentar.</string>
@@ -146,7 +146,7 @@
     <string name="music_no_album">—</string>
     <string name="music_unsupported_badge">Format tidak didukung</string>
     <string name="music_playback_error_title">Pemutaran terhenti</string>
-    <string name="music_playback_error_body">Keadaan demo untuk kegagalan pemutaran. Pada tahap engineering, panel ini terhubung ke engine audio dengan tombol coba lagi yang nyata.</string>
+    <string name="music_playback_error_body">Pemutaran gagal. Periksa berkas dan izin audio, lalu coba lagi.</string>
     <string name="music_unsupported_title">Format audio tidak didukung</string>
     <string name="music_unsupported_body">File ini tidak dapat diputar oleh pemutar Music. File aslimu tidak diubah dan tetap aman.</string>
 
@@ -163,8 +163,8 @@
     <string name="music_pl_name_hint">cth. Menulis Malam</string>
     <string name="music_pl_desc_label">Deskripsi (opsional)</string>
     <string name="music_pl_desc_hint">Untuk apa playlist ini…</string>
-    <string name="music_pl_cover_label">Cover (opsional — pratinjau gaya)</string>
-    <string name="music_pl_cover_note">Unggah gambar diaktifkan pada tahap engineering. Prototype memakai cover gaya Novera.</string>
+    <string name="music_pl_cover_label">Cover (opsional)</string>
+    <string name="music_pl_cover_note">Novera memakai cover gaya bawaan sampai gambar diunggah.</string>
     <string name="music_pl_err_name">Nama playlist wajib diisi</string>
     <string name="music_pl_delete_title">Hapus playlist ini?</string>
     <string name="music_pl_delete_body">Playlist \u201c%1$s\u201d akan dihapus dari Music. File musik asli di perangkatmu TIDAK ikut terhapus.</string>
@@ -173,7 +173,7 @@
     <string name="music_pl_pick_title">Tambahkan \u201c%1$s\u201d ke…</string>
     <string name="music_pl_empty_title">Playlist masih kosong</string>
     <string name="music_pl_empty_body">Tambahkan lagu dari perpustakaan untuk mengisi playlist ini.</string>
-    <string name="music_pl_added_toast">%1$s ditambahkan ke playlist (demo)</string>
+    <string name="music_pl_added_toast">%1$s ditambahkan ke playlist</string>
 
     <!-- Queue -->
     <string name="music_queue_now_label">Sedang diputar</string>
@@ -222,7 +222,7 @@
     <string name="music_write_current">Dipilih untuk menulis</string>
     <string name="music_write_none">Belum ada musik dipilih.</string>
     <string name="music_write_session_desc">Sesi menulis membantu fokus; target kata hanya tampil bila Editor menyediakan datanya.</string>
-    <string name="music_write_session_target">Target kata dari Editor: tidak tersambung (demo)</string>
+    <string name="music_write_session_target">Target kata dari Editor: tidak tersambung</string>
     <string name="music_write_minutes_fmt">%1$d menit</string>
     <string name="music_write_custom_minutes">Menit kustom</string>
     <string name="music_session_not_started">Belum dimulai</string>
@@ -236,7 +236,7 @@
     <!-- Mini player & Editor panel -->
     <string name="music_mini_aria">Mini player musik — ketuk untuk membuka Now Playing</string>
     <string name="music_editor_panel_title">Writing Ambience</string>
-    <string name="music_editor_panel_sub">Musik tetap menyala saat kamu menulis (prototype: state UI).</string>
+    <string name="music_editor_panel_sub">Musik tetap menyala saat kamu menulis.</string>
 
     <!-- Search -->
     <string name="music_search_hint">Cari lagu, album, artis, playlist…</string>
@@ -253,7 +253,7 @@
     <string name="music_set_group_library">Perpustakaan</string>
     <string name="music_set_scan_again">Pindai ulang library</string>
     <string name="music_set_scan_last">Terakhir dipindai</string>
-    <string name="music_set_scan_last_val">Belum tersedia (demo)</string>
+    <string name="music_set_scan_last_val">Belum tersedia</string>
     <string name="music_set_scan_count">File audio terdeteksi</string>
     <string name="music_set_excluded">Folder yang dikecualikan</string>
     <string name="music_set_excluded_none">Belum ada folder yang dikecualikan.</string>
@@ -292,15 +292,15 @@
     <string name="music_set_perm_manage_note">Buka Pengaturan > Aplikasi > Novera > Izin, lalu aktifkan "Audio dan musik".</string>
     <string name="music_set_scan_info">Info pemindaian</string>
     <string name="music_set_privacy_note">Novera hanya membaca audio yang kamu izinkan. Koleksi musikmu tidak diunggah ke cloud secara otomatis.</string>
-    <string name="music_set_group_demo">Keadaan demo (untuk peninjauan UI)</string>
+    <string name="music_set_group_demo">Uji tampilan</string>
     <string name="music_set_demo_failscan">Pemindaian gagal</string>
     <string name="music_set_demo_error">Panel error pemutaran</string>
     <string name="music_set_demo_unsupported">Tandai satu lagu tidak didukung</string>
     <string name="music_set_demo_denied">Izin ditolak</string>
     <string name="music_set_group_about">Tentang</string>
-    <string name="music_set_demo_reset_hint">Setel ulang seluruh saklar keadaan demo</string>
+    <string name="music_set_demo_reset_hint">Setel ulang seluruh saklar uji tampilan</string>
     <string name="music_set_version">Versi modul Music</string>
-    <string name="music_set_version_val">0.1.0-prototype (UI)</string>
+    <string name="music_set_version_val">Mengikuti versi aplikasi</string>
     <string name="music_set_license">Lisensi pustaka pihak ketiga</string>
     <string name="music_set_license_val">Didokumentasikan saat implementasi audio engine</string>
 
@@ -334,7 +334,7 @@
     <string name="music_fx_mode_vocal">Vokal</string>
     <string name="music_fx_mode_bass">Bass</string>
     <string name="music_fx_mode_treble">Treble</string>
-    <string name="music_fx_note">Efek nyata untuk lagu dari perangkat: kecepatan &amp; nada via PlaybackParams (API 23+), mode suara via Equalizer perangkat. Konten demo mengikuti kecepatan pada penandanya.</string>
+    <string name="music_fx_note">Efek nyata untuk lagu dari perangkat: kecepatan &amp; nada via PlaybackParams (API 23+), mode suara via Equalizer perangkat.</string>
     <string name="music_cd_close">Tutup</string>
 
     <!-- ===== Musik Internet (r1.8) ===== -->

@@ -673,7 +673,8 @@ object MusicNet {
         var getUrl = "https://lrclib.net/api/get?artist_name=$artistEnc&track_name=$titleEnc"
         if (albumEnc.isNotBlank()) getUrl += "&album_name=$albumEnc"
         if (durSec > 0) getUrl += "&duration=$durSec"
-        httpGet(getUrl)?.let {
+        // httpGetFast: timeout pendek — lirik tidak boleh menggantung lama.
+        httpGetFast(getUrl)?.let {
             try {
                 val o = JSONObject(it)
                 val synced = o.optString("syncedLyrics", "")
@@ -682,10 +683,23 @@ object MusicNet {
                 if (plain.isNotBlank()) return plain
             } catch (t: Exception) { /* lanjut ke /search */ }
         }
-        val arr = httpGet("https://lrclib.net/api/search?track_name=$titleEnc&artist_name=$artistEnc")
-            ?: return null
+        // Dua variasi pencarian: pasangan artis+judul, lalu judul saja. Judul saja
+        // menolong lagu remix/versi regional yang tidak cocok persis di /get.
+        val searches = listOf(
+            "https://lrclib.net/api/search?track_name=$titleEnc&artist_name=$artistEnc",
+            "https://lrclib.net/api/search?q=$titleEnc")
+        for (url in searches) {
+            val arr = httpGetFast(url) ?: continue
+            val best = pickLyrics(arr, durSec) ?: continue
+            return best
+        }
+        return null
+    }
+
+    /** Pilih lirik terbaik: utamakan synced, durasi paling dekat (toleransi 12 dtk). */
+    private fun pickLyrics(arrJson: String, durSec: Int): String? {
         return try {
-            val a = JSONArray(arr)
+            val a = JSONArray(arrJson)
             var bestSynced: String? = null
             var bestDelta = Int.MAX_VALUE
             var bestPlain: String? = null
@@ -693,12 +707,12 @@ object MusicNet {
             for (i in 0 until a.length()) {
                 val o = a.optJSONObject(i) ?: continue
                 val delta = if (durSec > 0) Math.abs(o.optInt("duration", 0) - durSec) else 0
+                if (durSec > 0 && delta > 12) continue
                 val synced = o.optString("syncedLyrics", "")
                 val plain = o.optString("plainLyrics", "")
                 if (synced.isNotBlank() && delta < bestDelta) { bestSynced = synced; bestDelta = delta }
                 if (plain.isNotBlank() && delta < bestPlainDelta) { bestPlain = plain; bestPlainDelta = delta }
             }
-            // pilih synced terdekat (biasanya pas); kalau tidak ada sama sekali → plain terdekat
             bestSynced ?: bestPlain
         } catch (t: Exception) { null }
     }

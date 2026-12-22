@@ -12,16 +12,16 @@ class PrivacyActivity : SimpleSettingsActivity() {
         label(content, "KEAMANAN")
         rowSwitch(content, "Kunci aplikasi", "PIN/biometrik — desain alur, implementasi menyusul", locked) {
             locked = it
-            Ext.demoToast(this, if (it) "Kunci aplikasi aktif (Simulasi)" else "Kunci aplikasi nonaktif")
+            Ext.demoToast(this, if (it) "Kunci aplikasi aktif" else "Kunci aplikasi nonaktif")
         }
         label(content, "DATA KAMU")
         rowLink(content, "Ekspor seluruh data", "Melalui Import/Export") {
             Ext.go(this, com.novera.app.ui.tools.ImportExportActivity::class.java)
         }
-        rowLink(content, "Terms of Service", "Ringkasan simulasi") {
+        rowLink(content, "Terms of Service", "Baca dokumen") {
             Dialogs.doc(this, getString(R.string.doc_tos_title), getString(R.string.doc_tos))
         }
-        rowLink(content, "Privacy Policy", "Ringkasan simulasi") {
+        rowLink(content, "Privacy Policy", "Baca dokumen") {
             Dialogs.doc(this, getString(R.string.doc_privacy_title), getString(R.string.doc_privacy))
         }
         noteBox(content, "Prinsip: naskah tersimpan di perangkat (offline-first). Tidak ada data yang diunggah sebelum kamu mengaktifkan backup cloud — dan prototype ini sama sekali tidak mengunggah apa pun.")

@@ -67,7 +67,7 @@ class MusicPlaylistsActivity : AppCompatActivity() {
             onEdit = { Ext.go(this, MusicPlaylistEditActivity::class.java, "pid" to pl.id) },
             onToWriting = {
                 MusicMockData.lastWritingPlaylistId = pl.id
-                Ext.demoToast(this, getString(R.string.music_act_to_writing) + " (demo)")
+                Ext.demoToast(this, getString(R.string.music_act_to_writing))
             },
             onDelete = {
                 com.google.android.material.dialog.MaterialAlertDialogBuilder(this)

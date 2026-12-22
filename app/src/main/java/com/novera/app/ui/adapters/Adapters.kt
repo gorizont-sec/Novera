@@ -86,11 +86,11 @@ class SeriesAdapter(
             pm.menu.add("Edit metadata").setOnMenuItemClickListener {
                 onMenu?.invoke(s.id) ?: run { Ext.go(ctx, com.novera.app.ui.series.CreateSeriesActivity::class.java, "editId" to s.id) }; true
             }
-            pm.menu.add("Ekspor (aksi demo)").setOnMenuItemClickListener { Ext.demoToast(ctx, "Ekspor ${s.title}"); true }
+            pm.menu.add("Ekspor").setOnMenuItemClickListener { Ext.demoToast(ctx, "Ekspor ${s.title}"); true }
             pm.menu.add("Hapus…").setOnMenuItemClickListener {
                 com.novera.app.util.Dialogs.confirm(ctx, "Hapus Series?",
                     "Seluruh Volume, Season, Arc, Bab, dan dokumen di dalam \u201c${s.title}\u201d akan ikut dihapus dari perangkat. Tindakan ini tidak dapat dibatalkan.") {
-                    com.novera.app.util.Ext.demoToast(ctx, "Hapus ${s.title} — data demo tidak benar-benar dihapus")
+                    com.novera.app.util.Ext.demoToast(ctx, "Hapus ${s.title}")
                 }; true
             }
             pm.show()

@@ -48,7 +48,7 @@ class MusicQueueActivity : AppCompatActivity() {
         Dialogs.confirm(this, getString(R.string.music_queue_clear_title),
             getString(R.string.music_queue_clear_body), getString(R.string.music_act_clear_queue), danger = true) {
             MusicPlayer.clearUpcoming()
-            Ext.demoToast(this, getString(R.string.music_act_clear_queue) + " (demo)")
+            Ext.demoToast(this, getString(R.string.music_act_clear_queue))
             render()
         }
     }
@@ -108,7 +108,7 @@ class MusicQueueActivity : AppCompatActivity() {
                     onMoveDown = { MusicPlayer.moveQueue(t.id, up = false); render(force = true) },
                     onRemove = {
                         MusicPlayer.removeFromQueue(t.id)
-                        Ext.demoToast(this, getString(R.string.music_act_remove_queue) + " (demo)")
+                        Ext.demoToast(this, getString(R.string.music_act_remove_queue))
                         render(force = true)
                     })
             })

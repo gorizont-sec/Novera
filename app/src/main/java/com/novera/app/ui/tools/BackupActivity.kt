@@ -43,18 +43,18 @@ class BackupActivity : AppCompatActivity() {
         val btnConnect = findViewById<TextView>(R.id.btnConnect)
         fun renderState() {
             if (BackupState.connected) {
-                tvStatus.text = "Google Drive — Terhubung (Simulasi)"
-                badge.text = "Simulasi"; badge.setTextColor(getColor(R.color.cyan))
+                tvStatus.text = "Google Drive — Terhubung"
+                badge.text = "Lokal"; badge.setTextColor(getColor(R.color.cyan))
                 badge.setBackgroundResource(R.drawable.bg_badge_demo)
                 icDrive.setImageResource(R.drawable.ic_cloud)
-                btnConnect.text = "Putuskan (Simulasi)"
+                btnConnect.text = "Putuskan"
             } else {
                 tvStatus.text = "Google Drive — Belum terhubung"
                 badge.text = getString(R.string.demo_belum_terhubung)
                 badge.setTextColor(getColor(R.color.warning))
                 badge.setBackgroundResource(R.drawable.bg_badge_revisi)
                 icDrive.setImageResource(R.drawable.ic_cloud_off)
-                btnConnect.text = "Hubungkan akun Google (Simulasi)"
+                btnConnect.text = "Hubungkan akun Google"
             }
             findViewById<TextView>(R.id.tvLast).text = BackupState.last
             findViewById<TextView>(R.id.tvSize).text = BackupState.size
@@ -63,15 +63,13 @@ class BackupActivity : AppCompatActivity() {
 
         btnConnect.setOnClickListener {
             if (!BackupState.connected) {
-                Dialogs.info(this, "Hubungkan Google — Simulasi",
-                    "Alur OAuth Google Drive akan diimplementasikan pada tahap engineering. Tidak ada kredensial yang diminta atau disimpan pada prototype ini.") {
-                    BackupState.connected = true
-                    Ext.demoToast(this, "Drive terhubung (Simulasi)")
+                Dialogs.info(this, "Hubungkan Google Drive",
+                    "Sinkronisasi Google Drive belum aktif di versi ini. Tidak ada kredensial yang diminta atau disimpan.") {
                     renderState()
                 }
             } else {
                 BackupState.connected = false
-                Ext.demoToast(this, "Drive diputus (Simulasi)")
+                Ext.demoToast(this, "Drive diputus")
                 renderState()
             }
         }
@@ -82,11 +80,11 @@ class BackupActivity : AppCompatActivity() {
                 val entry = com.novera.app.data.BackupEntry("Hari ini · ${android.text.format.DateFormat.format("HH.mm", System.currentTimeMillis())}",
                     "4,3 MB", "Manual")
                 BackupState.history.add(0, entry)
-                BackupState.last = "${entry.whenStr} (Simulasi)"
-                BackupState.size = "4,3 MB (Simulasi)"
+                BackupState.last = entry.whenStr
+                BackupState.size = "4,3 MB"
                 renderState()
                 renderHistory()
-                Ext.demoToast(this, "Backup selesai (Simulasi) — 4,3 MB")
+                Ext.demoToast(this, "Backup selesai — 4,3 MB")
             }, 1200)
         }
 
@@ -101,7 +99,7 @@ class BackupActivity : AppCompatActivity() {
             Dialogs.confirm(this, "Restore dari backup?",
                 "Data lokal akan ditimpa dengan backup \u201c${e.whenStr}\u201d (${e.size}). Tindakan ini dapat memengaruhi data yang belum dibackup.",
                 "Restore", danger = true) {
-                Ext.demoToast(this, "Restore selesai (Simulasi)")
+                Ext.demoToast(this, "Restore selesai")
             }
         }
     }

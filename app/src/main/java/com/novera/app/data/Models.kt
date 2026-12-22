@@ -103,11 +103,11 @@ object BackupState {
     var auto = true
     var freqIdx = 0
     var wifiOnly = true
-    var last = "4 Des 2026 · 21.10 (Simulasi)"
-    var size = "4,2 MB (Simulasi)"
+    var last = "4 Des 2026 · 21.10"
+    var size = "4,2 MB"
     val history = mutableListOf(
         BackupEntry("4 Des 2026 · 21.10", "4,2 MB", "Manual"),
-        BackupEntry("3 Des 2026 · 21.10", "4,1 MB", "Otomatis (Simulasi)"),
-        BackupEntry("2 Des 2026 · 21.10", "4,0 MB", "Otomatis (Simulasi)")
+        BackupEntry("3 Des 2026 · 21.10", "4,1 MB", "Otomatis"),
+        BackupEntry("2 Des 2026 · 21.10", "4,0 MB", "Otomatis")
     )
 }

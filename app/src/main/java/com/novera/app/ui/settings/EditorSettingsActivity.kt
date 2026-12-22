@@ -41,7 +41,7 @@ class EditorSettingsActivity : AppCompatActivity() {
         })
         findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.swFocusDefault)
             .setOnCheckedChangeListener { _, c ->
-                com.novera.app.util.Ext.demoToast(this, if (c) "Mode fokus default aktif (Demo)" else "Mode fokus default nonaktif")
+                com.novera.app.util.Ext.demoToast(this, if (c) "Mode fokus default aktif" else "Mode fokus default nonaktif")
             }
     }
 }

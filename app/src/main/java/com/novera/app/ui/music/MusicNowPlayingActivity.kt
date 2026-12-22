@@ -56,6 +56,7 @@ class MusicNowPlayingActivity : AppCompatActivity() {
     private var lyricsDoc: MusicLyrics.Doc? = null
     private var lyricsTrackId: String? = null
     private var lyricsRequested = false
+    private var lyricsWarmId: String? = null
     private var userScrollUntil = 0L
     private val lyricLines = ArrayList<Pair<MusicLyrics.Line, TextView>>()
 
@@ -454,6 +455,11 @@ class MusicNowPlayingActivity : AppCompatActivity() {
         // v0.9.15: gelombang seekbar hanya bergerak saat lagu benar-benar berjalan.
         seek.setWaveRunning(MusicPlayer.playing)
         renderModeButtons()
+        // Panaskan lirik lagu internet sejak layar dibuka, bukan saat tab Lirik diketuk.
+        if (c.streamUrl != null && c.id != lyricsWarmId) {
+            lyricsWarmId = c.id
+            MusicLyrics.load(c) {}
+        }
         if (lyricsMode) {
             bindLyricsBackdrop()
             if (c.id != lyricsTrackId) loadLyrics() else renderLyricsHighlight()

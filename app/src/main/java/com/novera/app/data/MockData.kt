@@ -8,7 +8,7 @@ import com.novera.app.data.ChKind
  * Integrasi nyata (database offline-first, sinkronisasi) ditangani tahap engineering.
  */
 class World {
-    val user = User("Penulis Demo", "penulis.demo@novera.app", "PD")
+    val user = User("Penulis Novera", "penulis@novera.app", "PN")
     data class User(val name: String, val email: String, val initials: String)
 
     val series = mutableListOf(
@@ -188,7 +188,7 @@ class World {
             listOf("Ide"), true, listOf("World · Kompas Kailas"), "1 Des 2026")
     )
     val activity = mutableListOf(
-        ActivityItem("cloud", "Backup manual (Simulasi) berhasil — 4,2 MB", "4 Des · 21.10", true),
+        ActivityItem("cloud", "Backup manual berhasil — 4,2 MB", "4 Des · 21.10", true),
         ActivityItem("pen", "Bab 02 — Pertemuan Tak Terduga diperbarui", "6 Des · 08.42", true),
         ActivityItem("users", "Karakter \u201cSekar Alamanda\u201d ditambahkan ke Volume 01", "1 Des · 19.03", false),
         ActivityItem("file", "Bab 03 — Rahasia yang Tersembunyi dibuat", "2 Des · 07.15", false)

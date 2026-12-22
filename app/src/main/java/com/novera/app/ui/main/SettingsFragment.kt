@@ -94,14 +94,14 @@ class SettingsFragment : Fragment() {
         fillRow(v, R.id.rowEditorSet, R.drawable.ic_type, "Editor", "Font, ukuran, line spacing") {
             Ext.go(requireContext(), EditorSettingsActivity::class.java)
         }
-        fillRow(v, R.id.rowStorage, R.drawable.ic_database, "Penyimpanan", "Status lokal (Demo)") {
+        fillRow(v, R.id.rowStorage, R.drawable.ic_database, "Penyimpanan", "Status lokal") {
             Ext.go(requireContext(), StorageActivity::class.java)
         }
         fillRow(v, R.id.rowFiles, R.drawable.ic_file_text, getString(R.string.settings_files_title),
             getString(R.string.settings_files_sub)) {
             Ext.go(requireContext(), FileManagerActivity::class.java)
         }
-        fillRow(v, R.id.rowBackup, R.drawable.ic_cloud, "Backup & Cloud", "Belum terhubung (Simulasi)") {
+        fillRow(v, R.id.rowBackup, R.drawable.ic_cloud, "Backup & Cloud", "Belum terhubung") {
             Ext.go(requireContext(), BackupActivity::class.java)
         }
         fillRow(v, R.id.rowIO, R.drawable.ic_swap, "Import / Export", "TXT, MD, DOCX, PDF — rencana") {
@@ -110,7 +110,7 @@ class SettingsFragment : Fragment() {
         fillRow(v, R.id.rowNotif, R.drawable.ic_bell, "Notifikasi", "Pengingat draft & backup") {
             Ext.go(requireContext(), NotificationsActivity::class.java)
         }
-        fillRow(v, R.id.rowDemo, R.drawable.ic_zap, "Mode Demo Prototype", "Empty state, offline, gagal muat") {
+        fillRow(v, R.id.rowDemo, R.drawable.ic_zap, "Mode Uji Tampilan", "Empty state, offline, gagal muat") {
             Ext.go(requireContext(), DemoStateActivity::class.java)
         }
         fillRow(v, R.id.rowPrivacy, R.drawable.ic_shield, "Privasi & Keamanan", "Kunci aplikasi (desain)") {
@@ -121,7 +121,7 @@ class SettingsFragment : Fragment() {
         }
         v.findViewById<View>(R.id.rowLogout).setOnClickListener {
             Dialogs.logout(requireContext()) {
-                Ext.demoToast(requireContext(), "Keluar — sesi demo diakhiri")
+                Ext.demoToast(requireContext(), "Keluar")
                 Ext.go(requireContext(), com.novera.app.ui.auth.LoginActivity::class.java)
                 requireActivity().finishAffinity()
             }

@@ -106,7 +106,7 @@ class CreateVolumeActivity : AppCompatActivity() {
         if (dirty) {
             com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                 .setTitle("Keluar tanpa menyimpan?")
-                .setMessage("Ada perubahan yang belum disimpan pada Volume ini. Perubahan akan hilang bila keluar sekarang (simulasi prototype).")
+                .setMessage("Ada perubahan yang belum disimpan pada Volume ini. Perubahan akan hilang bila keluar sekarang.")
                 .setNegativeButton("Tetap di sini", null)
                 .setPositiveButton("Keluar") { _, _ -> finish() }
                 .show()

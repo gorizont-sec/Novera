@@ -201,7 +201,7 @@ class TreeAdapter(
                         refresh(); onStructureChanged()
                     }; true
                 }
-                pm.menu.add("Duplikasi (demo)").setOnMenuItemClickListener { Ext.demoToast(ctx, "Duplikasi Bab"); true }
+                pm.menu.add("Duplikasi").setOnMenuItemClickListener { Ext.demoToast(ctx, "Duplikasi Bab"); true }
                 pm.menu.add("Hapus…").setOnMenuItemClickListener {
                     Dialogs.confirm(ctx, "Hapus ${chapterLabel(c.no, c.kind)}?",
                         "Dokumen \u201c${c.title}\u201d dipindahkan ke Tempat Sampah. Naskahnya tetap tersimpan dan bisa kamu pulihkan dari menu Tempat Sampah.") {
@@ -226,7 +226,7 @@ class TreeAdapter(
                 pm.menu.add("Hapus Arc…").setOnMenuItemClickListener {
                     Dialogs.confirm(ctx, "Hapus Arc?",
                         "Arc \u201c${a.title}\u201d akan dihapus sebagai pengelompokan. Bab di dalamnya TIDAK ikut terhapus — mereka berpindah ke daftar \u201cBab tanpa Arc\u201d.") {
-                        Ext.demoToast(ctx, "Arc dihapus (demo) — Bab aman")
+                        Ext.demoToast(ctx, "Arc dihapus — Bab aman")
                         refresh(); onStructureChanged()
                     }; true
                 }

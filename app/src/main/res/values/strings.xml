@@ -6,7 +6,7 @@
     <string name="font_serif" translatable="false">serif</string>
     <string name="tagline">Build worlds. Write stories.</string>
     <string name="app_desc">Novera — Novel Writing Studio. Sebuah rumah untuk setiap cerita, karakter, dan semesta.</string>
-    <string name="proto_chip">Prototype UI · v0.9-demo</string>
+    <string name="proto_chip">Novera</string>
     <!-- Baris merek di splash (bagian identitas, tidak diterjemahkan) -->
     <string name="splash_subtitle" translatable="false">NOVEL WRITING STUDIO</string>
     <!-- Loader global -->
@@ -96,7 +96,7 @@
     <string name="title_editor_settings">Editor</string>
     <string name="title_storage">Penyimpanan</string>
     <string name="title_privacy">Privasi &amp; Keamanan</string>
-    <string name="title_demo_state">Mode Demo Prototype</string>
+    <string name="title_demo_state">Mode Uji Tampilan</string>
     <string name="title_world">Worldbuilding</string>
     <string name="title_notes">Catatan</string>
     <string name="title_timeline">Timeline</string>
@@ -131,13 +131,13 @@
     <string name="st_perencanaan">Perencanaan</string>
     <string name="st_direncanakan">Direncanakan</string>
 
-    <!-- Label demo (wajib: integrasi nyata nanti) -->
-    <string name="demo_sim">Simulasi</string>
+    <!-- Label status penyimpanan -->
+    <string name="demo_sim">Lokal</string>
     <string name="demo_belum_terhubung">Belum terhubung</string>
-    <string name="demo_saved_local">Tersimpan di perangkat (Demo)</string>
+    <string name="demo_saved_local">Tersimpan di perangkat</string>
     <string name="demo_cloud_off">Cloud belum terhubung</string>
     <string name="demo_offline">Offline — perubahan disimpan lokal</string>
-    <string name="demo_will_be_integrated">Akan tersedia pada tahap implementasi</string>
+    <string name="demo_will_be_integrated">Belum tersedia</string>
 
     <!-- Editor -->
     <string name="ed_saving">Menyimpan…</string>
@@ -151,20 +151,19 @@
     <string name="ed_words_fmt">%1$d kata · %2$d karakter</string>
     <string name="ed_hint_start">Mulai menulis…</string>
 
-    <!-- Dokumen demo -->
-    <string name="doc_tos_title">Terms of Service — Simulasi</string>
-    <string name="doc_privacy_title">Privacy Policy — Simulasi</string>
-    <string name="doc_tos">1. Gunakan Novera secara pribadi dan sah untuk karya tulismu sendiri.\n\n2. Konten yang kamu tulis adalah milikmu; prototype ini tidak mengunggah naskah ke server mana pun.\n\n3. Layanan cloud (backup, sinkronisasi) mengikuti ketentuan layanan penyedia saat integrasi nyata diaktifkan.\n\n4. Penyalahgunaan layanan (konten ilegal, plagiarisme yang dilaporkan) dapat membekukan akses fitur cloud.\n\nCatatan prototype: dokumen ini adalah ringkasan simulasi, bukan dokumen legal final.</string>
-    <string name="doc_privacy">1. Naskah, karakter, dan worldbuilding tersimpan di perangkat (konsep offline-first).\n\n2. Data cloud hanya diunggah setelah kamu menghubungkan akun dan mengaktifkan backup.\n\n3. Prototype ini tidak mengumpulkan data pribadi — semua angka adalah contoh.\n\n4. Kamu dapat mengekspor atau menghapus seluruh data kapan saja lewat Import/Export.\n\nCatatan prototype: dokumen ini adalah ringkasan simulasi, bukan dokumen legal final.</string>
+    <string name="doc_tos_title">Terms of Service</string>
+    <string name="doc_privacy_title">Privacy Policy</string>
+    <string name="doc_tos">1. Gunakan Novera secara pribadi dan sah untuk karya tulismu sendiri.\n\n2. Konten yang kamu tulis adalah milikmu; Novera tidak mengunggah naskah ke server mana pun.\n\n3. Layanan cloud (backup, sinkronisasi) mengikuti ketentuan layanan penyedia saat diaktifkan.\n\n4. Penyalahgunaan layanan (konten ilegal, plagiarisme yang dilaporkan) dapat membekukan akses fitur cloud.</string>
+    <string name="doc_privacy">1. Naskah, karakter, dan worldbuilding tersimpan di perangkat (offline-first).\n\n2. Data cloud hanya diunggah setelah kamu menghubungkan akun dan mengaktifkan backup.\n\n3. Novera tidak mengumpulkan data pribadi secara diam-diam.\n\n4. Kamu dapat mengekspor atau menghapus seluruh data kapan saja lewat Import/Export.</string>
     <string name="consent_agree">Saya telah membaca dan menyetujui Terms of Service serta Privacy Policy Novera.</string>
-    <string name="consent_note">Pada prototype ini, persetujuan hanya disimulasikan dan tidak disimpan sebagai dokumen legal sungguhan.</string>
+    <string name="consent_note">Dokumen ini ringkasan, bukan dokumen legal final.</string>
     <string name="lib_grid">Grid</string>
     <string name="lib_list">List</string>
     <string name="cd_sort">Urutkan</string>
     <string name="cd_close">Tutup</string>
     <string name="btn_edit">Edit</string>
     <string name="detail_no_illustration">Belum ada ilustrasi</string>
-    <string name="detail_no_illustration_hint">Unggah gambar belum tersedia di versi demo ini.</string>
+    <string name="detail_no_illustration_hint">Unggah gambar belum tersedia.</string>
     <string name="detail_section_desc">Deskripsi</string>
     <string name="detail_section_rel">Relasi</string>
     <string name="detail_section_notes">Catatan</string>

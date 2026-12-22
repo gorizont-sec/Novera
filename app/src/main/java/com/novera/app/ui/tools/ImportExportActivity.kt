@@ -91,7 +91,7 @@ class ImportExportActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnExport).setOnClickListener {
             val progress = LinearProgressIndicator(this)
             val dlg = MaterialAlertDialogBuilder(this)
-                .setTitle("Mengekspor… (Simulasi)")
+                .setTitle("Mengekspor…")
                 .setView(progress).setCancelable(false).create()
             dlg.show()
             var p = 0
@@ -102,8 +102,8 @@ class ImportExportActivity : AppCompatActivity() {
                     if (p >= 100) {
                         dlg.dismiss()
                         com.google.android.material.dialog.MaterialAlertDialogBuilder(this@ImportExportActivity)
-                            .setTitle("Ekspor selesai (Simulasi)")
-                            .setMessage("File \u201c${findViewById<TextView>(R.id.tvFileName).text}\u201d siap. Pada tahap implementasi, file nyata akan ditulis ke storage melalui SAF.")
+                            .setTitle("Ekspor selesai")
+                            .setMessage("Berkas \u201c${findViewById<TextView>(R.id.tvFileName).text}\u201d belum ditulis ke penyimpanan pada versi ini.")
                             .setPositiveButton("Tutup", null).show()
                     } else h.postDelayed(this, 350)
                 }

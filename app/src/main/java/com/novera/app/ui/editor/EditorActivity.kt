@@ -156,7 +156,7 @@ class EditorActivity : AppCompatActivity() {
 
     // ---------- format dasar (prototype; rich-text lengkap di tahap implementasi) ----------
     private fun fmtUndoRedo(redo: Boolean) {
-        Ext.demoToast(this, if (redo) "Redo (simulasi)" else "Undo (simulasi)")
+        Ext.demoToast(this, if (redo) "Redo" else "Undo")
     }
 
     private fun toggleSpan(style: CharacterStyle) {
@@ -331,7 +331,7 @@ class EditorActivity : AppCompatActivity() {
         }
         item("Catatan Bab", R.drawable.ic_note) { notesSheet(ch) }
         item("Detail Arc & karakter terkait", R.drawable.ic_users) { relatedSheet(ch) }
-        item("Riwayat versi (demo)", R.drawable.ic_clock) { Ext.demoToast(this, "Riwayat versi dokumen") }
+        item("Riwayat versi", R.drawable.ic_clock) { Ext.demoToast(this, "Riwayat versi dokumen") }
         item("Tipografi editor", R.drawable.ic_type) { typoSheet() }
         item("Keluar editor", R.drawable.ic_logout, danger = true) { confirmExit() }
         sheet.setContentView(box); sheet.show()
@@ -408,7 +408,7 @@ class EditorActivity : AppCompatActivity() {
             setPadding(dip(20), dip(14), dip(20), dip(24))
         }
         box.addView(sheetGrab()); box.addView(sheetTitle("Konteks terkait"))
-        box.addView(sheetInfo("Menulis tidak terputus: tulisan tetap tersimpan di perangkat saat membuka detail lain (Demo)."))
+        box.addView(sheetInfo("Menulis tidak terputus: tulisan tetap tersimpan di perangkat saat membuka detail lain."))
         ch.arcId?.let { aid -> world.arc(aid)?.let { a ->
             box.addView(sheetLabel("Arc"))
             box.addView(sheetInfo("Arc ${a.no.toString().padStart(2, '0')} — ${a.title} · ${a.goal}"))

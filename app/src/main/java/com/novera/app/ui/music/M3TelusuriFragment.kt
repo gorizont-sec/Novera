@@ -14,6 +14,7 @@ import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -24,6 +25,7 @@ import com.novera.app.data.MusicMockData
 import com.novera.app.data.MusicTrack
 import com.novera.app.util.Ext
 import com.novera.app.util.MusicLogic
+import com.novera.app.util.MusicLyrics
 import com.novera.app.util.MusicNet
 import com.novera.app.util.MusicPlayer
 import com.novera.app.util.MusicRepo
@@ -223,27 +225,28 @@ class M3TelusuriFragment : Fragment() {
 
     private fun showExplore() {
         buildHistChips()
+        setLoading(false)
         findViewById<View>(R.id.rvResults).visibility = View.GONE
         findViewById<View>(R.id.resultsState).visibility = View.GONE
-        val resultShimmer = findViewById<View>(R.id.resultsShimmer)
-        M3Motion.stopShimmer(resultShimmer)
-        resultShimmer.visibility = View.GONE
         findViewById<View>(R.id.exploreScroll).visibility = View.VISIBLE
         if (!hotLoaded) loadPopular()
     }
 
+    /** Satu overlay penuh layar — dipakai eksplorasi dan pencarian. */
+    private fun setLoading(on: Boolean) {
+        val overlay = findViewById<View>(R.id.loadingOverlay)
+        overlay.visibility = if (on) View.VISIBLE else View.GONE
+    }
+
     private fun loadPopular() {
         if (!isAdded) return
-        val shimmer = findViewById<View>(R.id.exploreShimmer)
-        shimmer.visibility = View.VISIBLE
-        M3Motion.shimmer(shimmer)
+        setLoading(true)
         findViewById<View>(R.id.exploreBody).visibility = View.GONE
         findViewById<View>(R.id.exploreState).visibility = View.GONE
         MusicNet.popular { res ->
             if (!isAdded || isDetached) return@popular
             if (query.isNotBlank()) return@popular // pengguna sudah mengetik
-            M3Motion.stopShimmer(shimmer)
-            shimmer.visibility = View.GONE
+            setLoading(false)
             hotLoaded = true
             val state = findViewById<ViewGroup>(R.id.exploreState)
             val body = findViewById<View>(R.id.exploreBody)
@@ -331,9 +334,7 @@ class M3TelusuriFragment : Fragment() {
         // Skeleton shimmer, bukan spinner "∞" di layar kosong.
         val state = findViewById<ViewGroup>(R.id.resultsState)
         state.visibility = View.GONE
-        val shimmer = findViewById<View>(R.id.resultsShimmer)
-        shimmer.visibility = View.VISIBLE
-        M3Motion.shimmer(shimmer)
+        setLoading(true)
 
         // mode lagu
         MusicNet.search(q, MusicNet.MODE_SONG, provider) { res ->
@@ -344,8 +345,7 @@ class M3TelusuriFragment : Fragment() {
                 if (!isAdded || isDetached || query != q) return@search
                 netAlbums = res2.albums
                 netArtists = netTracks.mapNotNull { it.netArtist }.distinct().take(10)
-                M3Motion.stopShimmer(shimmer)
-                shimmer.visibility = View.GONE
+                setLoading(false)
                 state.visibility = View.GONE
                 if (netTracks.isEmpty() && netAlbums.isEmpty()) {
                     findViewById<View>(R.id.rvResults).visibility = View.GONE
@@ -431,9 +431,9 @@ class M3TelusuriFragment : Fragment() {
                         if (list.isNotEmpty()) playNet(list[0], list)
                     }),
                     MusicSheets.SheetItem(R.drawable.ic_download, getString(R.string.m3_more_download), onClick = {
-                        Ext.demoToast(act, getString(R.string.m3_net_dl_start))
+                        Toast.makeText(act, getString(R.string.m3_net_dl_start), Toast.LENGTH_SHORT).show()
                         MusicNet.downloadAlbum(act, list, a, { _, _ -> }, { _, msg ->
-                            Ext.demoToast(act, msg)
+                            Toast.makeText(act, msg, Toast.LENGTH_SHORT).show()
                         })
                     })))
         }
@@ -443,10 +443,12 @@ class M3TelusuriFragment : Fragment() {
 
     private fun playNet(t: MusicTrack, queue: List<MusicTrack>) {
         val a = requireActivity()
-        if (!t.netFull) Ext.demoToast(a, getString(R.string.music_net_upgrading))
+        if (!t.netFull) Toast.makeText(a, getString(R.string.music_net_upgrading), Toast.LENGTH_SHORT).show()
         MusicNet.withFullStream(t) { first ->
             if (!isAdded || isDetached) return@withFullStream
             MusicPlayer.play(first, queue)
+            // Panaskan cache lirik saat lagu mulai, agar layar Lirik tidak menunggu lama.
+            MusicLyrics.load(first) {}
             // Argumen judul wajib (dulu "%1$s" tampil mentah); pemutaran nyata = toast biasa.
             android.widget.Toast.makeText(a, getString(
                 if (first.netFull) R.string.music_net_playing_full
@@ -469,13 +471,13 @@ class M3TelusuriFragment : Fragment() {
                 }),
                 MusicSheets.SheetItem(R.drawable.ic_add, getString(R.string.m3_more_queue), onClick = {
                     MusicPlayer.addToQueue(t)
-                    Ext.demoToast(act, getString(R.string.m3_more_queue))
+                    Toast.makeText(act, getString(R.string.m3_more_queue), Toast.LENGTH_SHORT).show()
                 }),
                 MusicSheets.SheetItem(R.drawable.ic_download, getString(R.string.m3_more_download), onClick = {
                     if (MusicNet.isDownloadable(t)) {
                         MusicSheets.downloadSheet(act, t)
                     } else {
-                        Ext.demoToast(act, getString(R.string.m3_dl_preview_only))
+                        Toast.makeText(act, getString(R.string.m3_dl_preview_only), Toast.LENGTH_SHORT).show()
                     }
                 }),
                 MusicSheets.SheetItem(R.drawable.ic_send, getString(R.string.m3_more_share), onClick = {

@@ -55,10 +55,10 @@ class AboutActivity : SimpleSettingsActivity() {
             Ext.demoToast(this, "Kanal dukungan")
         }
         label(content, "LEGAL")
-        rowLink(content, "Terms of Service", "Ringkasan simulasi") {
+        rowLink(content, "Terms of Service", "Baca dokumen") {
             Dialogs.doc(this, getString(R.string.doc_tos_title), getString(R.string.doc_tos))
         }
-        rowLink(content, "Privacy Policy", "Ringkasan simulasi") {
+        rowLink(content, "Privacy Policy", "Baca dokumen") {
             Dialogs.doc(this, getString(R.string.doc_privacy_title), getString(R.string.doc_privacy))
         }
         noteBox(content, "Lisensi & kredit: daftar pustaka open-source (Kotlin, AndroidX, Material Components) dicantumkan lengkap saat rilis implementasi.")

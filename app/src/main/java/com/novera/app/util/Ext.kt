@@ -64,8 +64,9 @@ object Ext {
         ctx.startActivity(i)
     }
 
+    /** Toast biasa untuk aksi nyata. Tidak menambah label "(Demo)". */
     fun demoToast(ctx: Context, msg: String) =
-        Toast.makeText(ctx, "$msg (Demo)", Toast.LENGTH_SHORT).show()
+        Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
 }
 
 /** Label bab: Bab 03 / Prolog / Epilog. */

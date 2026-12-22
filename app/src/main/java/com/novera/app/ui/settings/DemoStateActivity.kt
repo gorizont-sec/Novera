@@ -8,7 +8,7 @@ import com.novera.app.util.Ext
 class DemoStateActivity : SimpleSettingsActivity() {
     override val titleText get() = getString(R.string.title_demo_state)
     override fun build(content: android.widget.LinearLayout) {
-        label(content, "SIMULASI KEADAAN")
+        label(content, "UJI KEADAAN")
         rowSwitch(content, "Mode pengguna baru", "Empty state di Home/Library/Characters/Notes/Volume", Flags.freshMode) {
             Flags.freshMode = it
             Ext.demoToast(this, if (it) "Mode pengguna baru aktif" else "Mode pengguna baru nonaktif")
@@ -17,7 +17,7 @@ class DemoStateActivity : SimpleSettingsActivity() {
             Flags.offline = it
             Ext.demoToast(this, if (it) "Offline aktif" else "Offline nonaktif")
         }
-        rowSwitch(content, "Gagal memuat (demo)", "Library menampilkan panel error + retry", Flags.failLoad) {
+        rowSwitch(content, "Gagal memuat", "Library menampilkan panel error + retry", Flags.failLoad) {
             Flags.failLoad = it
             Ext.demoToast(this, if (it) "Gagal memuat aktif" else "Gagal memuat nonaktif")
         }

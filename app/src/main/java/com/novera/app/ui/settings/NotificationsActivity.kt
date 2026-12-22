@@ -34,7 +34,7 @@ class NotificationsActivity : SimpleSettingsActivity() {
         content.addView(listBox, android.widget.LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         renderList()
-        noteBox(content, "Notifikasi promosi tidak ada. Pengingat draft hanya muncul bila kamu mengaktifkannya di Notifikasi (simulasi).")
+        noteBox(content, "Notifikasi promosi tidak ada. Pengingat draft hanya muncul bila kamu mengaktifkannya di Notifikasi.")
     }
 
     private fun renderList() {

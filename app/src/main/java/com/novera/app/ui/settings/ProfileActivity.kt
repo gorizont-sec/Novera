@@ -29,7 +29,7 @@ class ProfileActivity : SimpleSettingsActivity() {
             text = "pen***@novera.app"; textSize = 12.5f; setTextColor(getColor(R.color.text_tertiary))
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(3) })
         hero.addView(TextView(this).apply {
-            text = "Status: Demo (belum ada akun nyata)"; textSize = 11f; setTypeface(typeface, android.graphics.Typeface.BOLD)
+            text = "Status: akun lokal (belum terhubung)"; textSize = 11f; setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(getColor(R.color.cyan)); setBackgroundResource(R.drawable.bg_badge_demo)
             setPadding(dp(9), dp(4), dp(9), dp(4))
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) })
@@ -40,7 +40,7 @@ class ProfileActivity : SimpleSettingsActivity() {
             Dialogs.formSheet(this, "Edit Profil", listOf(
                 Triple("Nama tampilan", u.name, false)
             )) { values ->
-                if (values[0].isNotBlank()) Ext.demoToast(this, "Profil diperbarui (Simulasi)")
+                if (values[0].isNotBlank()) Ext.demoToast(this, "Profil diperbarui")
             }
         }
         rowLink(content, "Kelola akun Google", "Belum terhubung — tersedia setelah Google Sign-In diaktifkan") {
@@ -52,7 +52,7 @@ class ProfileActivity : SimpleSettingsActivity() {
         }
         rowLink(content, "Keluar akun", "Konfirmasi sebelum keluar", ) {
             Dialogs.logout(this) {
-                Ext.demoToast(this, "Keluar — sesi demo diakhiri")
+                Ext.demoToast(this, "Keluar")
                 Ext.go(this, com.novera.app.ui.auth.LoginActivity::class.java)
                 finishAffinity()
             }

@@ -109,7 +109,7 @@ class SeasonActivity : AppCompatActivity() {
 
     private fun menu(v: View, title: String) {
         val pm = PopupMenu(this, v)
-        pm.menu.add("Sembunyikan Season (demo)").setOnMenuItemClickListener {
+        pm.menu.add("Sembunyikan Season").setOnMenuItemClickListener {
             Ext.demoToast(this, "Season disembunyikan — proyek bisa ditulis tanpa Season"); true
         }
         pm.menu.add("Hapus Season…").setOnMenuItemClickListener {

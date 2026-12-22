@@ -55,7 +55,7 @@ class WorldListActivity : AppCompatActivity() {
             onEdit = { editEntry(e) },
             onDelete = {
                 Dialogs.confirm(this, "Hapus entri?",
-                    "Entri \u201c${e.name}\u201d akan dihapus dari kategori ${e.cat} (data demo, tidak tersimpan permanen). " +
+                    "Entri \u201c${e.name}\u201d akan dihapus dari kategori ${e.cat} (data sementara, tidak tersimpan permanen). " +
                         "Entri lain yang berelasi tidak ikut terhapus.") {
                     world.deleteWorldEntry(e.id); Ext.demoToast(this, "Entri dihapus"); render()
                 }

@@ -116,10 +116,37 @@ class M3KoleksiFragment : Fragment() {
         super.onPause()
     }
 
-    /** Tick ringan: hanya segarkan banner + daftar favorit di kategori aktif. */
+    /**
+     * Tick pemutar tidak boleh membangun ulang daftar setiap 250 ms: itu yang membuat
+     * posisi scroll melompat ke atas. Hanya segarkan bila status favorit benar-benar
+     * berubah, dan kembalikan posisi scroll yang sedang dilihat pengguna.
+     */
+    private var favSignature = ""
+
     private fun refreshLight() {
         if (query.isNotBlank()) return
+        val sig = MusicMockData.tracks.joinToString("") { if (it.favorite) "1" else "0" }
+        if (sig == favSignature) return
+        favSignature = sig
+        val rv = currentList() ?: run { render(); return }
+        val lm = rv.layoutManager as? LinearLayoutManager
+        val pos = lm?.findFirstVisibleItemPosition() ?: 0
+        val offset = lm?.findViewByPosition(pos)?.top ?: 0
         render()
+        (currentList()?.layoutManager as? LinearLayoutManager)
+            ?.scrollToPositionWithOffset(pos, offset)
+    }
+
+    private fun currentList(): RecyclerView? {
+        val v = view ?: return null
+        return when (category) {
+            0 -> v.findViewById<RecyclerView>(R.id.rvSongs)
+            1 -> v.findViewById<RecyclerView>(R.id.rvAlbums)
+            2 -> v.findViewById<RecyclerView>(R.id.rvArtists)
+            3 -> v.findViewById<RecyclerView>(R.id.rvGenres)
+            4 -> v.findViewById<RecyclerView>(R.id.rvPlaylists)
+            else -> v.findViewById<RecyclerView>(R.id.rvFolders)
+        }
     }
 
     @Suppress("UNCHECKED_CAST")

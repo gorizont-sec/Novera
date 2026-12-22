@@ -48,7 +48,7 @@ class NoteEditActivity : AppCompatActivity() {
         }
         findViewById<View>(R.id.btnLink).setOnClickListener {
             Dialogs.info(this, "Hubungkan catatan",
-                "Pemilih relasi (Series / Volume / Season / Arc / Bab / karakter / worldbuilding) akan aktif pada tahap implementasi. Pada demo, relasi sudah tercantum di bawah.")
+                "Pemilih relasi (Series / Volume / Season / Arc / Bab / karakter / worldbuilding) akan aktif pada versi berikutnya. Relasi sudah tercantum di bawah.")
         }
         etTitle.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
