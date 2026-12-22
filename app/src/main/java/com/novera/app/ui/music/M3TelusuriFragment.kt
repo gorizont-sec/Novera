@@ -45,6 +45,10 @@ import com.novera.app.util.States
 class M3TelusuriFragment : Fragment() {
 
     private val ui = Handler(Looper.getMainLooper())
+
+    /** Runnable debounce SATU instance — bisa dibatalkan via removeCallbacks (API 1+;
+     *  overload postDelayed ber-token butuh API 28 padahal minSdk 24). */
+    private val debounceRunnable = Runnable { onQueryChanged(false) }
     private var prefs: SharedPreferences? = null
     private var provider = "all"
     private var query = ""
@@ -97,11 +101,11 @@ class M3TelusuriFragment : Fragment() {
             query = s?.toString()?.trim() ?: ""
             findViewById<ImageButton>(R.id.btnNetClear).visibility =
                 if (query.isEmpty()) View.GONE else View.VISIBLE
-            ui.removeCallbacksAndMessages(DEBOUNCE_TOKEN)
+            ui.removeCallbacks(debounceRunnable)
             if (query.isEmpty()) {
                 showExplore()
             } else {
-                ui.postDelayed({ onQueryChanged(false) }, DEBOUNCE_TOKEN, 450)
+                ui.postDelayed(debounceRunnable, 450)
             }
         }
         findViewById<ImageButton>(R.id.btnNetClear).setOnClickListener { et.setText("") }
@@ -117,7 +121,7 @@ class M3TelusuriFragment : Fragment() {
     }
 
     override fun onPause() {
-        ui.removeCallbacksAndMessages(DEBOUNCE_TOKEN)
+        ui.removeCallbacks(debounceRunnable)
         super.onPause()
     }
 
@@ -307,7 +311,7 @@ class M3TelusuriFragment : Fragment() {
             return
         }
         if (submitted) {
-            ui.removeCallbacksAndMessages(DEBOUNCE_TOKEN)
+            ui.removeCallbacks(debounceRunnable)
             saveHistory(q)
             buildHistChips()
         }
@@ -467,9 +471,5 @@ class M3TelusuriFragment : Fragment() {
                         "${t.title} — ${t.netArtist ?: ""} (Novera Music)")
                     act.startActivity(Intent.createChooser(send, getString(R.string.m3_more_share)))
                 })))
-    }
-
-    private companion object {
-        val DEBOUNCE_TOKEN = Object()
     }
 }
