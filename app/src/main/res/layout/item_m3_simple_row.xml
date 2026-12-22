@@ -2,6 +2,7 @@
 <!-- Baris serbaguna M3: tile ikon + judul + subjudul + trailing (pil aksi ATAU chevron).
      Dipakai Playlist, Folder, Genre (mode daftar), hasil pencarian lokal. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/simpleRow"
     android:layout_width="match_parent"
@@ -31,7 +32,7 @@
             android:layout_height="20dp"
             android:layout_gravity="center"
             android:scaleType="fitCenter"
-            android:tint="@color/gold_text"/>
+            app:tint="@color/gold_text"/>
     </FrameLayout>
 
     <LinearLayout
@@ -84,5 +85,5 @@
         android:layout_height="20dp"
         android:layout_marginStart="6dp"
         android:src="@drawable/ic_chevron_right"
-        android:tint="@color/text_tertiary"/>
+        app:tint="@color/text_tertiary"/>
 </LinearLayout>

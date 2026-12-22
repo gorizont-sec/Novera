@@ -62,7 +62,7 @@
                 android:contentDescription="@string/m3_home_cd_editor"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_pen"
-                android:tint="@color/gold_text"/>
+                app:tint="@color/gold_text"/>
         </LinearLayout>
 
         <!-- ===================== kartu Lanjutkan mendengarkan ===================== -->
@@ -140,7 +140,7 @@
                 android:contentDescription="@string/music_cd_play"
                 android:scaleType="centerInside"
                 android:src="@drawable/music_play"
-                android:tint="@color/gold_ink"/>
+                app:tint="@color/gold_ink"/>
         </LinearLayout>
 
         <!-- Kartu kosong lanjutkan (jujur: belum ada lagu diputar) -->
@@ -159,7 +159,7 @@
                 android:layout_width="36dp"
                 android:layout_height="36dp"
                 android:src="@drawable/music_note"
-                android:tint="@color/gold_text"/>
+                app:tint="@color/gold_text"/>
 
             <TextView
                 android:layout_width="wrap_content"
@@ -232,7 +232,7 @@
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:src="@drawable/ic_zap"
-                    android:tint="@color/gold_text"/>
+                    app:tint="@color/gold_text"/>
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -264,7 +264,7 @@
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:src="@drawable/music_settings_note"
-                    android:tint="@color/gold_text"/>
+                    app:tint="@color/gold_text"/>
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -302,7 +302,7 @@
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:src="@drawable/ic_info"
-                    android:tint="@color/gold_text"/>
+                    app:tint="@color/gold_text"/>
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -334,7 +334,7 @@
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:src="@drawable/ic_pen"
-                    android:tint="@color/gold_text"/>
+                    app:tint="@color/gold_text"/>
 
                 <TextView
                     android:layout_width="wrap_content"

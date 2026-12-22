@@ -109,7 +109,7 @@
             android:layout_gravity="end"
             android:layout_marginTop="3dp"
             android:src="@drawable/music_heart_filled"
-            android:tint="@color/gold_text"
+            app:tint="@color/gold_text"
             android:visibility="gone"/>
     </LinearLayout>
 
@@ -122,5 +122,5 @@
         android:contentDescription="@string/m3_more_play"
         android:scaleType="centerInside"
         android:src="@drawable/ic_more"
-        android:tint="@color/text_secondary"/>
+        app:tint="@color/text_secondary"/>
 </LinearLayout>
