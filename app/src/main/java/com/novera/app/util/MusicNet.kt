@@ -165,7 +165,9 @@ object MusicNet {
                 try { tracks.addAll(iaSearch(term)) } catch (t: Exception) { } finally { latch.countDown() }
             }.start()
             latch.await(12, TimeUnit.SECONDS)
-            val tr = tracks.toList().distinctBy { (it.title + "|" + (it.netArtist ?: "")).lowercase() }
+            val tr = MusicSearchRank.rank(tracks.toList().distinctBy {
+                (it.title + "|" + (it.netArtist ?: "")).lowercase()
+            }, term)
             val al = albums.toList().distinctBy { (it.title + "|" + it.artist).lowercase() }
             main.post { cb(NetSearch(tr, al)) }
         }

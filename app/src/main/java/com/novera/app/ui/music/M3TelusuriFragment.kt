@@ -225,6 +225,9 @@ class M3TelusuriFragment : Fragment() {
         buildHistChips()
         findViewById<View>(R.id.rvResults).visibility = View.GONE
         findViewById<View>(R.id.resultsState).visibility = View.GONE
+        val resultShimmer = findViewById<View>(R.id.resultsShimmer)
+        M3Motion.stopShimmer(resultShimmer)
+        resultShimmer.visibility = View.GONE
         findViewById<View>(R.id.exploreScroll).visibility = View.VISIBLE
         if (!hotLoaded) loadPopular()
     }
@@ -265,7 +268,9 @@ class M3TelusuriFragment : Fragment() {
                     M3HotPageAdapter(pages, onOpen = { t -> playNet(t, list) },
                         onMore = { t -> trackMenu(t, list) })
                 buildDots(pages.size)
-                val artists = list.mapNotNull { it.netArtist }.distinct().take(10)
+                // Artis membawa lagu wakilnya agar album art bisa dipakai sebagai avatar.
+                val artists = list.mapNotNull { t -> t.netArtist?.let { n -> M3ArtistItem(n, t) } }
+                    .distinctBy { it.name }.take(10)
                 findViewById<RecyclerView>(R.id.rvHotArtists).adapter =
                     M3ArtistCircleAdapter(artists) { name ->
                         val et = findViewById<EditText>(R.id.etNetQuery)
@@ -323,9 +328,12 @@ class M3TelusuriFragment : Fragment() {
         val q = query
         findViewById<View>(R.id.exploreScroll).visibility = View.GONE
         findViewById<View>(R.id.rvResults).visibility = View.GONE
+        // Skeleton shimmer, bukan spinner "∞" di layar kosong.
         val state = findViewById<ViewGroup>(R.id.resultsState)
-        state.visibility = View.VISIBLE
-        States.show(state, States.loading(requireContext(), getString(R.string.m3_loading)))
+        state.visibility = View.GONE
+        val shimmer = findViewById<View>(R.id.resultsShimmer)
+        shimmer.visibility = View.VISIBLE
+        M3Motion.shimmer(shimmer)
 
         // mode lagu
         MusicNet.search(q, MusicNet.MODE_SONG, provider) { res ->
@@ -336,6 +344,8 @@ class M3TelusuriFragment : Fragment() {
                 if (!isAdded || isDetached || query != q) return@search
                 netAlbums = res2.albums
                 netArtists = netTracks.mapNotNull { it.netArtist }.distinct().take(10)
+                M3Motion.stopShimmer(shimmer)
+                shimmer.visibility = View.GONE
                 state.visibility = View.GONE
                 if (netTracks.isEmpty() && netAlbums.isEmpty()) {
                     findViewById<View>(R.id.rvResults).visibility = View.GONE
@@ -377,15 +387,17 @@ class M3TelusuriFragment : Fragment() {
                     rv.visibility = View.GONE
                     showResultsEmpty()
                 } else {
-                    val rows = netArtists.map { name ->
-                        SimpleRow(R.drawable.music_artist, name, getString(R.string.m3_artist_label))
+                    val items = netArtists.map { name ->
+                        M3ArtistItem(name,
+                            netTracks.firstOrNull { it.netArtist == name },
+                            getString(R.string.m3_artist_label))
                     }
-                    rv.adapter = M3SimpleAdapter(rows, onOpen = { pos ->
+                    rv.adapter = M3ArtistRowAdapter(items) { name ->
                         val et = findViewById<EditText>(R.id.etNetQuery)
-                        et.setText(netArtists[pos])
-                        et.setSelection(netArtists[pos].length)
+                        et.setText(name)
+                        et.setSelection(name.length)
                         onQueryChanged(true)
-                    })
+                    }
                 }
             }
             else -> {
@@ -435,8 +447,10 @@ class M3TelusuriFragment : Fragment() {
         MusicNet.withFullStream(t) { first ->
             if (!isAdded || isDetached) return@withFullStream
             MusicPlayer.play(first, queue)
-            Ext.demoToast(a, getString(if (first.netFull) R.string.music_net_playing_full
-            else R.string.music_net_playing))
+            // Argumen judul wajib (dulu "%1$s" tampil mentah); pemutaran nyata = toast biasa.
+            android.widget.Toast.makeText(a, getString(
+                if (first.netFull) R.string.music_net_playing_full
+                else R.string.music_net_playing, first.title), android.widget.Toast.LENGTH_SHORT).show()
             M3Motion.openNowPlaying(a, null)
             MusicNet.upgradeQueue(queue) { up ->
                 if (MusicPlayer.current?.id == first.id) {

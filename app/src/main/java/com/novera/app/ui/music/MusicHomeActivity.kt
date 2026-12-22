@@ -64,6 +64,9 @@ class MusicHomeActivity : AppCompatActivity() {
 
     private val fragments = arrayOfNulls<Fragment>(5)
     private var activeTab = -1
+
+    /** Tab awal (0..4) — mis. pintasan "Telusuri" dari layar lain memakai EXTRA_TAB. */
+    private var startTab = 0
     private var tabWidth = 0f
 
     private lateinit var gateOverlay: FrameLayout
@@ -80,6 +83,7 @@ class MusicHomeActivity : AppCompatActivity() {
         setTheme(if (m3.getBoolean("m3_amoled", false)) R.style.Theme_Novera_MusicAmoled
         else R.style.Theme_Novera_MusicBase)
         setContentView(R.layout.activity_music_home)
+        startTab = intent.getIntExtra(EXTRA_TAB, 0).coerceIn(0, 4)
 
         gateOverlay = findViewById(R.id.gateOverlay)
         gateBox = findViewById(R.id.gateBox)
@@ -214,7 +218,7 @@ class MusicHomeActivity : AppCompatActivity() {
                 gateBox.removeAllViews()
                 gateOverlay.visibility = View.GONE
                 navWrap.visibility = View.VISIBLE
-                if (activeTab == -1) showTab(0, force = true)
+                if (activeTab == -1) showTab(startTab, force = true)
             }
         }
     }
@@ -378,4 +382,10 @@ class MusicHomeActivity : AppCompatActivity() {
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    companion object {
+        /** EXTRA_TAB = indeks tab: 0 Beranda, 1 Koleksi, 2 Repo, 3 Telusuri, 4 Setelan. */
+        const val EXTRA_TAB = "tab"
+        const val TAB_TELUSURI = 3
+    }
 }

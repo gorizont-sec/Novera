@@ -256,7 +256,7 @@ class M3KoleksiFragment : Fragment() {
             val btn = chip(resetLabel, false, onReset)
             val wrap = findViewById<LinearLayout>(R.id.koleksiContent)
             wrap.post { } // chips hidup di bar sortir; tombol reset teks saja
-            tv.setOnClickListener { onReset() }
+            tv.setOnClickListener { onReset?.invoke() }
         }
     }
 

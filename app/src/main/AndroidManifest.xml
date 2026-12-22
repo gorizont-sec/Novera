@@ -133,7 +133,6 @@
         <activity android:name=".ui.music.MusicQueueActivity" android:exported="false" />
         <activity android:name=".ui.music.MusicLyricsActivity" android:exported="false" />
         <activity android:name=".ui.music.MusicSearchActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
-        <activity android:name=".ui.music.MusicNetActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.music.MusicRepoActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.music.MusicWritingAmbienceActivity" android:exported="false" />
         <activity android:name=".ui.music.MusicPickerActivity" android:exported="false" />

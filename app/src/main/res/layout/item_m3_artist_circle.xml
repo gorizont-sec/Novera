@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Artis bulat horizontal (Hot Artists Telusuri, diturunkan dari data lagu populer). -->
+<!-- Artis bulat horizontal (Hot Artists Telusuri). Foto album artis bila tersedia;
+     bila tidak, inisial di atas avatar gradient Dark Navy + Warm Gold. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/artistCircle"
@@ -13,16 +14,30 @@
     android:padding="6dp"
     tools:parentTag="android.widget.LinearLayout">
 
-    <TextView
-        android:id="@+id/circleAvatar"
+    <FrameLayout
         android:layout_width="56dp"
         android:layout_height="56dp"
         android:background="@drawable/bg_m3_avatar"
-        android:gravity="center"
-        android:singleLine="true"
-        android:textColor="@color/gold_text"
-        android:textSize="16sp"
-        android:textStyle="bold"/>
+        android:clipToOutline="true">
+
+        <com.novera.app.util.MusicArt
+            android:id="@+id/circleArt"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone"
+            android:contentDescription="@null"/>
+
+        <TextView
+            android:id="@+id/circleAvatar"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_m3_avatar"
+            android:gravity="center"
+            android:singleLine="true"
+            android:textColor="@color/gold_text"
+            android:textSize="16sp"
+            android:textStyle="bold"/>
+    </FrameLayout>
 
     <TextView
         android:id="@+id/circleName"

@@ -17,10 +17,12 @@
             app:layout_constraintTop_toTopOf="parent" app:layout_constraintBottom_toTopOf="@id/bottomNav"
             app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent"/>
 
-        <!-- MINI PLAYER MUSIC (integrasi Music): GONE saat tidak ada sesi pemutaran.
-             Saat GONE, FAB berada tepat di posisi semula (widget GONE = titik). -->
-        <include android:id="@+id/musicMini" layout="@layout/view_music_mini_player"
+        <!-- MINI PLAYER MUSIC: komponen SharedNoveraMiniPlayer (M3MiniPlayer) yang SAMA
+             dengan Novera Music. GONE saat tidak ada sesi; FAB ikut naik otomatis. -->
+        <com.novera.app.ui.music.M3MiniPlayer
+            android:id="@+id/musicMini"
             android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_marginStart="12dp" android:layout_marginEnd="12dp"
             app:layout_constraintBottom_toTopOf="@id/bottomNav"
             app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent"
             android:visibility="gone" tools:visibility="gone"/>

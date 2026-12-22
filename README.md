@@ -2,9 +2,14 @@
 
 > *Build worlds. Write stories.* · Android native (Kotlin + XML) · `com.novera.app` · minSdk 24 / targetSdk 34
 
-**Versi saat ini: `0.9.28` (`versionCode 29`)** — nilai ini dibaca dari `versionName` di
+**Versi saat ini: `0.9.29` (`versionCode 30`)** — nilai ini dibaca dari `versionName` di
 [`app/build.gradle.kts`](app/build.gradle.kts). Layar **Tentang Novera** menampilkan
 `"Versi ${BuildConfig.VERSION_NAME}"`, jadi nomor versi tidak pernah di-hardcode lagi.
+
+**v0.9.29 = Perbaikan QA Novera Music M3**: satu mini-player bersama (marquee mulus,
+ketuk membuka Now Playing), ikon globe & layar "Musik Internet" lama dihapus (Telusuri
+jadi satu-satunya), kebocoran format string diperbaiki, ranking hasil pencarian, avatar
+artis, latar lirik, dan deduplikasi Beranda. Lihat RELEASE_NOTES_v0.9.29.md.
 
 **v0.9.28 = Rombakan Music ke Material 3 Expressive (Kotlin + XML)**: shell 5 tab
 `MusicHomeActivity` (Beranda/Koleksi/Repo/Telusuri/Setelan) dengan pil indikator gold
@@ -27,8 +32,8 @@ kini membuka chip sumber sesuai asal lagu. Semua tanpa API key, HTTPS saja. Dyna
 M3 Expressive, dan semua fitur lama tidak diubah. Lihat RELEASE_NOTES_v0.9.27.md.
 (Fitur v0.9.26: `RELEASE_NOTES_v0.9.26.md`.)
 
-Angka aktual: **177 berkas Kotlin, 42 berkas tes (273 tes JVM), 122 layout,
-182 drawable, 61 activity (22 layar Music), 1 MediaSessionService, 1 update download
+Angka aktual: **177 berkas Kotlin, 42 berkas tes (277 tes JVM), 116 layout,
+183 drawable, 60 activity (21 layar Music — MusicNetActivity lama dihapus), 1 MediaSessionService, 1 update download
 service, 1 FileProvider.**
 Build, tes JVM, lint, dan 5 audit statis terverifikasi di VM. Uji perangkat belum dijalankan —
 lihat [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
@@ -72,7 +77,7 @@ Dokumentasi: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
 | Resource linking, compile Kotlin, APK debug | Lolos di CI (build asli, bukan hanya heuristik) |
 | Crash awal (`SeriesAdapter`), NPE Library, `ivPin` | Diperbaiki; perlu uji ulang di perangkat |
 | Lint | 0 error, 1208 warning (triase di handoff) |
-| Unit test JVM | 273 tes, 0 gagal (termasuk 9 tes spring v0.9.14, 6 tes gelombang v0.9.15, 5 tes sleep timer v0.9.17, 24 tes hitung kata & bahasa v0.9.19, 9 tes laporan statistik v0.9.20, 6 tes format ZIP v0.9.21, 5 tes FAQ v0.9.22, 8 tes Riwayat v0.9.23, 1 tes Tempat Sampah catatan v0.9.24, 2 tes tombol hapus di daftar Catatan v0.9.25, 12 tes ekstensi musik v0.9.27) |
+| Unit test JVM | 277 tes, 0 gagal (termasuk 9 tes spring v0.9.14, 6 tes gelombang v0.9.15, 5 tes sleep timer v0.9.17, 24 tes hitung kata & bahasa v0.9.19, 9 tes laporan statistik v0.9.20, 6 tes format ZIP v0.9.21, 5 tes FAQ v0.9.22, 8 tes Riwayat v0.9.23, 1 tes Tempat Sampah catatan v0.9.24, 2 tes tombol hapus di daftar Catatan v0.9.25, 12 tes ekstensi musik v0.9.27, 4 tes ranking pencarian v0.9.29) |
 | Audit statis `tools/` | LULUS (static 0 blocker, member 0, unresolved 0, room 9/9, UI 15/15) |
 | Pembaruan dalam aplikasi | Aktif (v0.9.10): cek otomatis di `MainActivity`; dialog menampilkan catatan rilis dari body GitHub Release; unduhan ke `filesDir/updates` + pasang via FileProvider; rilis otomatis `release.yml` |
 | APK menimpa versi lama | Keystore debug tetap; **uninstall sekali** saat pemasangan pertama |
@@ -108,7 +113,7 @@ python3 tools/static_audit.py .      # resource, atribut/enum/induk style ala AA
 python3 tools/member_scan.py .       # anggota yang tidak ada pada model data
 python3 tools/unresolved_scan.py .   # parameter konstruktor yang dipakai di metode, variabel tak dideklarasikan
 python3 tools/check_room_safety.py . # BLOCKING: no destructive migration, exportSchema, allowBackup=false
-python3 tools/check_ui_contract.py . # BLOCKING: FAB inline R6, 22 layar Music, batas wiring UI M1
+python3 tools/check_ui_contract.py . # BLOCKING: FAB inline R6, 21 layar Music, batas wiring UI M1
 ```
 Heuristik tanpa compiler; dijalankan otomatis (informatif) di awal CI. **Bukan pengganti build Gradle.**
 
@@ -125,7 +130,7 @@ Heuristik tanpa compiler; dijalankan otomatis (informatif) di awal CI. **Bukan p
 │   ├── build.gradle.kts  proguard-rules.pro
 │   └── src/
 │       ├── main/
-│       │   ├── AndroidManifest.xml    # 61 <activity>, allowBackup=false, cleartext ditolak
+│       │   ├── AndroidManifest.xml    # 60 <activity>, allowBackup=false, cleartext ditolak
 │       │   ├── java/com/novera/app/   # 177 file Kotlin
 │       │   │   ├── NoveraApp.kt       # tema DayNight, container DI lazy, MusicOverlay, MotionFx
 │       │   │   ├── data/              # model, mock, db/ (Room v3: + kolom catatan di trash_entry), prefs/ (DataStore), repository/, di/
@@ -134,7 +139,7 @@ Heuristik tanpa compiler; dijalankan otomatis (informatif) di awal CI. **Bukan p
 │       │   │   └── ui/                # adapters, auth, characters, discover, editor, history, main,
 │       │   │                          # notes, series, settings, stats, timeline, tools, trash, world, music
 │       │   └── res/                   # 122 layout, 182 drawable, anim, menu, mipmap, color, values, xml
-│       ├── test/                      # 42 berkas tes JVM (273 tes; Room/DataStore via Robolectric)
+│       ├── test/                      # 42 berkas tes JVM (277 tes; Room/DataStore via Robolectric)
 │       └── androidTest/               # LibraryFlowTest (Espresso, manual)
 ├── docs/                              # handoff PDF, master prompt, SCREEN_MAP, DATA_MODEL, TEST_PLAN
 ├── gradle/wrapper/gradle-wrapper.properties           # Gradle 8.7 (JAR dibuat workflow)

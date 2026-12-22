@@ -26,10 +26,6 @@
                 <TextView android:id="@+id/tvName" android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:textSize="16sp" android:textStyle="bold" android:textColor="@color/text_primary"/>
             </LinearLayout>
-            <ImageButton android:id="@+id/netBtnHome" android:layout_width="44dp" android:layout_height="44dp"
-                android:src="@drawable/ic_globe" app:tint="@color/gold_text"
-                android:background="?selectableItemBackgroundBorderless"
-                android:contentDescription="@string/music_cd_open_net"/>
             <ImageButton android:id="@+id/musicBtnHome" android:layout_width="44dp" android:layout_height="44dp"
                 android:src="@drawable/music_note" app:tint="@color/gold_text"
                 android:background="?selectableItemBackgroundBorderless"

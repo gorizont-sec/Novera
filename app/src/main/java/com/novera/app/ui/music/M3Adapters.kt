@@ -61,7 +61,7 @@ object M3Rows {
         val more = row.findViewById<View>(R.id.trackMore)
         if (onMore != null) {
             more.visibility = View.VISIBLE
-            more.setOnClickListener { onMore(t) }
+            more.setOnClickListener { onMore?.invoke(t) }
         } else {
             more.visibility = View.GONE
         }
@@ -253,13 +253,37 @@ class M3ArtistAdapter(
     }
 }
 
+/** Artis hasil internet: nama + lagu wakil untuk sampul (null = inisial gradient). */
+data class M3ArtistItem(
+    val name: String,
+    val track: MusicTrack? = null,
+    val sub: String? = null
+)
+
+/** Ikat avatar artis: foto/album art bila ada, selain itu inisial di avatar gradient. */
+private fun bindArtistAvatar(art: com.novera.app.util.MusicArt, initials: TextView,
+                             item: M3ArtistItem) {
+    val t = item.track
+    if (t != null) {
+        art.visibility = View.VISIBLE
+        initials.visibility = View.GONE
+        art.variant = t.id.hashCode() % 4
+        MusicCover.bind(art, t)
+    } else {
+        art.visibility = View.GONE
+        initials.visibility = View.VISIBLE
+        initials.text = Ext.initials(item.name)
+    }
+}
+
 /** Lingkaran artis untuk baris horizontal Hot Artists (Telusuri). */
 class M3ArtistCircleAdapter(
-    private val names: List<String>,
+    private val items: List<M3ArtistItem>,
     private val onPick: (String) -> Unit
 ) : RecyclerView.Adapter<M3ArtistCircleAdapter.VH>() {
 
     class VH(v: View) : RecyclerView.ViewHolder(v) {
+        val art: com.novera.app.util.MusicArt = v.findViewById(R.id.circleArt)
         val avatar: TextView = v.findViewById(R.id.circleAvatar)
         val name: TextView = v.findViewById(R.id.circleName)
     }
@@ -267,13 +291,40 @@ class M3ArtistCircleAdapter(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH =
         VH(LayoutInflater.from(parent.context).inflate(R.layout.item_m3_artist_circle, parent, false))
 
-    override fun getItemCount(): Int = names.size
+    override fun getItemCount(): Int = items.size
 
     override fun onBindViewHolder(h: VH, position: Int) {
-        val n = names[position]
-        h.avatar.text = Ext.initials(n)
-        h.name.text = n
-        h.itemView.setOnClickListener { onPick(n) }
+        val item = items[position]
+        bindArtistAvatar(h.art, h.avatar, item)
+        h.name.text = item.name
+        h.itemView.setOnClickListener { onPick(item.name) }
+    }
+}
+
+/** Baris artis pada tab hasil "Artis" Telusuri (dengan sampul wakil). */
+class M3ArtistRowAdapter(
+    private val items: List<M3ArtistItem>,
+    private val onPick: (String) -> Unit
+) : RecyclerView.Adapter<M3ArtistRowAdapter.VH>() {
+
+    class VH(v: View) : RecyclerView.ViewHolder(v) {
+        val art: com.novera.app.util.MusicArt = v.findViewById(R.id.artistArt)
+        val avatar: TextView = v.findViewById(R.id.artistAvatar)
+        val name: TextView = v.findViewById(R.id.artistName)
+        val meta: TextView = v.findViewById(R.id.artistMeta)
+    }
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH =
+        VH(LayoutInflater.from(parent.context).inflate(R.layout.item_m3_artist_row, parent, false))
+
+    override fun getItemCount(): Int = items.size
+
+    override fun onBindViewHolder(h: VH, position: Int) {
+        val item = items[position]
+        bindArtistAvatar(h.art, h.avatar, item)
+        h.name.text = item.name
+        h.meta.text = item.sub ?: ""
+        h.itemView.setOnClickListener { onPick(item.name) }
     }
 }
 

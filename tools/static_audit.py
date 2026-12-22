@@ -806,6 +806,11 @@ statusBarColor strokeColor strokeLineCap strokeLineJoin strokeWidth supportsRtl 
 textColorHint textColorPrimary textColorSecondary textSize textStyle theme tint title topLeftRadius topRightRadius
 translateX translateY viewportHeight viewportWidth visibility width windowBackground windowLightStatusBar
 windowSoftInputMode alpha importantForAccessibility
+// v0.9.29: atribut framework sah yang dipakai layout M3 (dokumentasi resmi R.attr):
+// singleLine, baselineAligned, layout_marginStart, clipToOutline, marqueeRepeatLimit,
+// state_pressed, dan tiga atribut transisi window pada style MusicBase.
+singleLine baselineAligned layout_marginStart clipToOutline marqueeRepeatLimit state_pressed
+windowContentTransitions windowAllowEnterTransitionOverlap windowAllowReturnTransitionOverlap
 // v0.9.16: atribut transisi fragment (android:fromYDelta/toYDelta) + scroll (android:overScrollMode)
 // — dokumentasi resmi developer.android.com/reference/android/R.attr
 fromYDelta toYDelta overScrollMode

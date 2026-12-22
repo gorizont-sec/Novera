@@ -41,9 +41,14 @@ class HomeFragment : Fragment() {
         v.findViewById<View>(R.id.btnSidebar).setOnClickListener {
             (activity as? MainActivity)?.openSidebar()
         }
-        v.findViewById<View>(R.id.musicBtnHome).setOnClickListener { Ext.go(requireContext(), com.novera.app.ui.music.MusicHubActivity::class.java) }
-        v.findViewById<View>(R.id.musicCardHome).setOnClickListener { Ext.go(requireContext(), com.novera.app.ui.music.MusicHubActivity::class.java) }
-        v.findViewById<View>(R.id.netBtnHome).setOnClickListener { Ext.go(requireContext(), com.novera.app.ui.music.MusicNetActivity::class.java) }
+        // Ikon globe "Musik Internet" dihapus (v0.9.29): pencarian internet hanya di tab
+        // Telusuri dalam Novera Music. Ikon musik membuka shell Music M3 yang sama.
+        v.findViewById<View>(R.id.musicBtnHome).setOnClickListener {
+            Ext.go(requireContext(), com.novera.app.ui.music.MusicHomeActivity::class.java)
+        }
+        v.findViewById<View>(R.id.musicCardHome).setOnClickListener {
+            Ext.go(requireContext(), com.novera.app.ui.music.MusicHomeActivity::class.java)
+        }
         v.findViewById<View>(R.id.searchBar).setOnClickListener { Ext.go(requireContext(), SearchActivity::class.java) }
         v.findViewById<View>(R.id.btnCreate).setOnClickListener { Ext.go(requireContext(), CreateSeriesActivity::class.java) }
         v.findViewById<View>(R.id.shortcutLibrary).setOnClickListener { (activity as? MainActivity)?.switchTab(R.id.nav_library) }

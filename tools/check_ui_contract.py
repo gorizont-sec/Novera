@@ -107,12 +107,14 @@ for path in music_files:
 # v0.9.28 (keputusan rilis eksplisit): +1 layar — MusicHomeActivity (shell M3
 #  Expressive 5 tab). MusicHubActivity DIPERTAHANKAN sebagai redirector tipis agar
 #  semua pintu masuk lama tetap berfungsi.
-if len(music_activities) == 22:
-    ok("22 layar Music tetap ada (v0.9.11 + MusicRepoActivity, v0.9.28 + MusicHomeActivity)")
+# v0.9.29 (keputusan rilis eksplisit): −1 layar — MusicNetActivity lama dihapus;
+#  pencarian internet kini HANYA tab Telusuri di MusicHomeActivity.
+if len(music_activities) == 21:
+    ok("21 layar Music tetap ada (v0.9.29: MusicNetActivity lama dihapus, Telusuri jadi satu-satunya)")
 else:
     fail(
         "jumlah layar Music berubah: "
-        f"{len(music_activities)} (diharapkan 22). "
+        f"{len(music_activities)} (diharapkan 21). "
         "Perbarui guard ini hanya dengan keputusan milestone yang eksplisit."
     )
 

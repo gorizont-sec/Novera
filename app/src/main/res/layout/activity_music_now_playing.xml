@@ -47,6 +47,16 @@
 
     <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
 
+        <!-- Latar mode lirik: artwork yang sama dengan lagu, diburamkan/ditint gelap
+             (blur nyata di Android 12+; di bawahnya tint + alpha) + scrim Dark Navy. -->
+        <com.novera.app.util.MusicArt android:id="@+id/lyricsBackdrop"
+            android:layout_width="match_parent" android:layout_height="match_parent"
+            android:alpha="0.55" android:visibility="gone"
+            android:contentDescription="@null"/>
+        <View android:id="@+id/lyricsScrim"
+            android:layout_width="match_parent" android:layout_height="match_parent"
+            android:background="@drawable/bg_np_lyrics_scrim" android:visibility="gone"/>
+
         <!-- ============ AREA PEMUTAR (artwork + kontrol) ============ -->
         <ScrollView android:id="@+id/npScroll" android:layout_width="match_parent" android:layout_height="match_parent"
             android:scrollbars="none" android:fillViewport="true">

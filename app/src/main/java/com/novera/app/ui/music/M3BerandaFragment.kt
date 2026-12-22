@@ -201,7 +201,8 @@ class M3BerandaFragment : Fragment() {
         row(getString(R.string.music_kind_artist), MusicLogic.countLabel(MusicMockData.artists.size))
         row(getString(R.string.music_kind_playlist), MusicLogic.countLabel(MusicMockData.playlists.size))
         row(getString(R.string.m3_filter_fav), MusicLogic.countLabel(tracks.count { it.favorite }))
-        row(getString(R.string.m3_total_fmt), MusicLogic.timerLabel(MusicLogic.totalDuration(tracks)))
+        // Dulu format string ini dipanggil tanpa argumen sehingga "%1$d lagu" tampil mentah.
+        row(getString(R.string.m3_stats_total), MusicLogic.timerLabel(MusicLogic.totalDuration(tracks)))
         MaterialAlertDialogBuilder(ctx)
             .setTitle(getString(R.string.m3_stats_title))
             .setView(box)
@@ -246,28 +247,33 @@ class M3BerandaFragment : Fragment() {
     // ================= daftar =================
 
     private fun renderLists() {
-        // Putar cepat
-        val quick = MusicMockData.tracks.filter { !it.unsupported }.take(12)
+        val all = MusicMockData.tracks.filter { !it.unsupported }
+        // Deduplikasi lintas seksi: lagu yang sudah muncul di kartu "Lanjutkan" atau
+        // seksi sebelumnya tidak diulang. Perpustakaan kecil memakai fallback berbeda
+        // (urut hash, bukan acak) agar tidak berkedip setiap resume.
+        val used = HashSet<String>()
+        MusicPlayer.current?.let { used.add(it.id) }
+
+        // Putar cepat — utamakan lagu yang punya sampul.
+        val quick = pick(all.sortedByDescending { hasArt(it) }, 12, used)
         M3Motion.stopShimmer(findViewById(R.id.shimmerQuick))
+        val secQuick = findViewById<View>(R.id.secQuick)
+        secQuick.visibility = if (quick.isEmpty()) View.GONE else View.VISIBLE
         val rvQuick = findViewById<RecyclerView>(R.id.rvQuick)
         rvQuick.visibility = View.VISIBLE
         rvQuick.adapter = M3CoverAdapter(quick, onOpen = { t -> playDemo(t) },
             onMore = { t -> trackMenu(t) })
 
         // Baru ditambahkan
-        val added = MusicMockData.tracks.sortedByDescending { it.addedOrder }.take(12)
+        val added = pick(all.sortedByDescending { it.addedOrder }, 12, used)
+        val secAdded = findViewById<View>(R.id.secAdded)
+        secAdded.visibility = if (added.isEmpty()) View.GONE else View.VISIBLE
         findViewById<RecyclerView>(R.id.rvAdded).adapter =
             M3CoverAdapter(added, onOpen = { t -> playDemo(t) }, onMore = { t -> trackMenu(t) })
 
-        // Untukmu: favorit + terakhir diputar (tanpa duplikat)
-        val seen = HashSet<String>()
-        val foryou = ArrayList<MusicTrack>()
-        for (t in MusicMockData.favoriteTracks()) {
-            if (seen.add(t.id)) foryou.add(t)
-        }
-        for (t in MusicMockData.recentTracks()) {
-            if (seen.add(t.id)) foryou.add(t)
-        }
+        // Untukmu: favorit + terakhir diputar, lalu lagu lain sebagai pengisi variatif.
+        val foryou = pick(MusicMockData.favoriteTracks() + MusicMockData.recentTracks() + all,
+            12, used)
         val rvForyou = findViewById<RecyclerView>(R.id.rvForyou)
         if (foryou.isEmpty()) {
             rvForyou.visibility = View.GONE
@@ -275,9 +281,18 @@ class M3BerandaFragment : Fragment() {
         } else {
             findViewById<View>(R.id.tvForyouEmpty).visibility = View.GONE
             rvForyou.visibility = View.VISIBLE
-            rvForyou.adapter = M3CoverAdapter(foryou.take(12), onOpen = { t -> playDemo(t) },
+            rvForyou.adapter = M3CoverAdapter(foryou, onOpen = { t -> playDemo(t) },
                 onMore = { t -> trackMenu(t) })
         }
+    }
+
+    private fun hasArt(t: MusicTrack): Boolean = t.netArtUrl != null || t.albumId != null
+
+    /** Ambil lagu unik yang belum dipakai seksi lain; fallback deterministik bila habis. */
+    private fun pick(pool: List<MusicTrack>, n: Int, used: MutableSet<String>): List<MusicTrack> {
+        val unique = pool.distinctBy { it.id }.filter { used.add(it.id) }.take(n)
+        if (unique.isNotEmpty()) return unique
+        return pool.distinctBy { it.id }.sortedBy { it.id.hashCode() }.take(minOf(2, n))
     }
 
     private fun loadHot() {
@@ -322,8 +337,11 @@ class M3BerandaFragment : Fragment() {
         MusicNet.withFullStream(t) { first ->
             if (!isAdded || isDetached) return@withFullStream
             MusicPlayer.play(first, queue)
-            Ext.demoToast(a, getString(if (first.netFull) R.string.music_net_playing_full
-            else R.string.music_net_playing))
+            // Argumen judul wajib: tanpa itu "%1$s" tampil mentah. Ini pemutaran nyata,
+            // jadi toast biasa (tanpa label "(Demo)").
+            android.widget.Toast.makeText(a, getString(
+                if (first.netFull) R.string.music_net_playing_full
+                else R.string.music_net_playing, first.title), android.widget.Toast.LENGTH_SHORT).show()
             M3Motion.openNowPlaying(a, null)
             MusicNet.upgradeQueue(queue) { up ->
                 if (MusicPlayer.current?.id == first.id) {

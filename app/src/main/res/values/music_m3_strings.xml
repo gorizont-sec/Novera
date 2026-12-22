@@ -34,6 +34,8 @@
     <string name="m3_home_manage_title">Atur Beranda</string>
     <string name="m3_home_manage_body">Tampilkan atau sembunyikan seksi di Beranda. Pilihanmu tersimpan otomatis.</string>
     <string name="m3_stats_title">Statistik mendengarkan</string>
+    <string name="m3_stats_total">Total durasi</string>
+    <string name="m3_preview_of_fmt">Preview 30 dtk dari %1$s</string>
 
     <string name="m3_collection_search_hint">Telusuri koleksimu</string>
     <string name="m3_chip_songs">Lagu</string>

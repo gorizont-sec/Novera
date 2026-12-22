@@ -216,17 +216,44 @@ class MusicNowPlayingActivity : AppCompatActivity() {
         val translate = findViewById<View>(R.id.btnNpTranslate)
         if (lyricsMode) {
             loadLyrics()
+            bindLyricsBackdrop()
             crossfade(npScroll, lyricsScroll)
             translate.visibility = View.VISIBLE
         } else {
             crossfade(lyricsScroll, npScroll)
             translate.visibility = View.GONE
+            findViewById<com.novera.app.util.MusicArt>(R.id.lyricsBackdrop).visibility = View.GONE
+            findViewById<View>(R.id.lyricsScrim).visibility = View.GONE
         }
         findViewById<TextView>(R.id.tvNpLabel).setText(
             if (lyricsMode) R.string.m3_np_label_lyrics else R.string.music_title_now_playing)
         findViewById<ImageButton>(R.id.btnNpLyrics).setColorFilter(
             getColor(if (lyricsMode) R.color.gold_text else R.color.text_secondary))
         render()
+    }
+
+    /**
+     * Latar mode Lirik: artwork lagu aktif + scrim Dark Navy. Blur nyata dipakai di
+     * Android 12+ (RenderEffect); versi lama memakai artwork bertint/alpha yang sama.
+     */
+    private fun bindLyricsBackdrop() {
+        val bg = findViewById<com.novera.app.util.MusicArt>(R.id.lyricsBackdrop)
+        val scrim = findViewById<View>(R.id.lyricsScrim)
+        val c = MusicPlayer.current
+        if (c == null) {
+            bg.setCover(null)
+            bg.visibility = View.GONE
+            scrim.visibility = View.GONE
+            return
+        }
+        bg.variant = c.id.hashCode() % 4
+        com.novera.app.util.MusicCover.bind(bg, c)
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            bg.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(
+                48f, 48f, android.graphics.Shader.TileMode.CLAMP))
+        }
+        bg.visibility = View.VISIBLE
+        scrim.visibility = View.VISIBLE
     }
 
     /** Crossfade GPU-friendly antara dua area (alpha saja). */
@@ -398,7 +425,12 @@ class MusicNowPlayingActivity : AppCompatActivity() {
         title.text = c.title
         artist.text = c.netArtist ?: (MusicMockData.artist(c.artistId)?.name ?: getString(R.string.music_unknown_artist))
         album.text = c.netAlbum ?: (MusicMockData.album(c.albumId)?.name ?: getString(R.string.music_no_album))
-        dur.text = MusicLogic.clockLabel(c.durationSec)
+        // Durasi harus sesuai audio yang BENAR-BENAR diputar: Apple/Deezer hanya
+        // menyediakan preview 30 dtk, jadi beri label eksplisit (bukan angka penuh saja).
+        val previewOnly = c.netProvider != null && !c.netFull && c.durationSec > 30
+        dur.text = if (previewOnly)
+            getString(R.string.m3_preview_of_fmt, MusicLogic.clockLabel(c.durationSec))
+        else MusicLogic.clockLabel(c.durationSec)
         // v0.9.11: chip kualitas/sumber di bar waktu
         quality.text = when {
             c.netProvider != null -> c.netProvider + " · " + getString(
@@ -423,6 +455,7 @@ class MusicNowPlayingActivity : AppCompatActivity() {
         seek.setWaveRunning(MusicPlayer.playing)
         renderModeButtons()
         if (lyricsMode) {
+            bindLyricsBackdrop()
             if (c.id != lyricsTrackId) loadLyrics() else renderLyricsHighlight()
         }
     }
