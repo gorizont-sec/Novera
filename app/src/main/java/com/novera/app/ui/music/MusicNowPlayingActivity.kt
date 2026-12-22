@@ -5,30 +5,34 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
+import android.view.ViewGroup
 import android.widget.ImageButton
+import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.widget.NestedScrollView
 import com.novera.app.R
 import com.novera.app.data.MusicMockData
 import com.novera.app.util.Ext
 import com.novera.app.util.Jelly
 import com.novera.app.util.MusicLogic
+import com.novera.app.util.MusicLyrics
 import com.novera.app.util.MusicPlayer
 
 /**
- * L. NOW PLAYING — layar inti Music (REDESIGN v0.9.11 + Motion FX v0.9.12):
- * - Cover BESAR selebar layar (dijaga persegi lewat layout listener) — referensi Proposal 1.
- * - Transport pil kapsul (prev / PLAY lebar / next) + bar volume (bisa disembunyikan).
+ * L. NOW PLAYING — layar inti Music (REDESIGN v0.9.11 + Motion FX v0.9.12 + v0.9.28):
+ * - Cover BESAR selebar layar (dijaga persegi lewat layout listener).
+ * - Transport pil kapsul (prev / PLAY lebar / next) + bar volume nyata (STREAM_MUSIC).
  * - Chip kualitas/sumber di bar waktu: "Audius · penuh" / "Apple · preview 30 dtk" /
  *   "Novera · lokal".
- * - Menu titik tiga kini kaya (MusicSheets.playerMenuSheet): unduh, album/artis, detail,
- *   bagikan lagu/lirik, timer, equalizer, kecepatan, bar dinamis, volume, pemutar
- *   eksternal, lirik, antrean, pengaturan — SEMUA fitur lama tetap ada.
- * - Dynamic Bar: saklar pindah ke menu; overlay global (MusicOverlay) tidak berubah.
- * - v0.9.12: cover jadi shared element ("np_cover") dari mini player + TARIK KE BAWAH
- *   untuk menutup (rubber band, lepas di bawah ambang = spring snap; di atas = tutup
- *   dengan transisi balik yang membawa sampul pulang). Transport ikut jelly via MotionFx.
+ * - v0.9.12: cover shared element ("np_cover") + TARIK KE BAWAH untuk menutup.
+ * - v0.9.28 M3 Expressive: MODE LIRIK TERINTEGRASI — ketuk tombol lirik = crossfade
+ *   halus artwork <-> lirik (tanpa pindah layar): lirik sinkron dengan sorotan gold,
+ *   ketuk baris = lompat ke posisi, auto-scroll spring (bisa dimatikan di Setelan),
+ *   ukuran font dari Setelan, tombol terjemahan yang JUJUR (pesan bila data belum
+ *   tersedia — tidak ada data terjemahan palsu).
+ * - Dynamic Bar tetap: saklar di menu titik tiga; overlay MusicOverlay tak diubah.
  * Keadaan jujur: tanpa lagu = kontrol disabled; error demo = panel error + retry.
  */
 class MusicNowPlayingActivity : AppCompatActivity() {
@@ -39,12 +43,26 @@ class MusicNowPlayingActivity : AppCompatActivity() {
     /** Prefs UI layar ini (bar volume tampil/sembunyi) — bukan data pengguna. */
     private val uiPrefs by lazy { getSharedPreferences("music_ui", MODE_PRIVATE) }
 
+    /** Prefs shell M3 (AMOLED + lirik). */
+    private val m3Prefs by lazy { getSharedPreferences("music_m3", MODE_PRIVATE) }
+
     private val audioManager by lazy {
         getSystemService(AUDIO_SERVICE) as android.media.AudioManager
     }
 
+    // ================= mode lirik terintegrasi =================
+    private var lyricsMode = false
+    private var lyricsDoc: MusicLyrics.Doc? = null
+    private var lyricsTrackId: String? = null
+    private var lyricsRequested = false
+    private var userScrollUntil = 0L
+    private val lyricLines = ArrayList<Pair<MusicLyrics.Line, TextView>>()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // AMOLED Hitam Murni (Setelan Music) — sebelum setContentView.
+        setTheme(if (m3Prefs.getBoolean("m3_amoled", false)) R.style.Theme_Novera_MusicAmoled
+        else R.style.Theme_Novera_MusicBase)
         setContentView(R.layout.activity_music_now_playing)
         findViewById<View>(R.id.btnCollapse).setOnClickListener { finish() }
         findViewById<View>(R.id.btnOverflow).setOnClickListener { MusicSheets.playerMenuSheet(this) }
@@ -76,14 +94,20 @@ class MusicNowPlayingActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnNpQueue).setOnClickListener {
             Ext.go(this, MusicQueueActivity::class.java)
         }
-        findViewById<View>(R.id.btnNpLyrics).setOnClickListener {
-            if (MusicPlayer.current != null) Ext.go(this, MusicLyricsActivity::class.java)
-            else Ext.demoToast(this, getString(R.string.music_np_no_track))
+        // v0.9.28: tombol lirik = mode lirik terintegrasi (bukan pindah layar).
+        findViewById<View>(R.id.btnNpLyrics).setOnClickListener { toggleLyrics() }
+        // Tombol terjemahan: JUJUR — belum ada sumber terjemahan.
+        findViewById<View>(R.id.btnNpTranslate).setOnClickListener {
+            Ext.demoToast(this, getString(R.string.m3_lyrics_unavailable))
         }
-        // r1.7: panel Efek Audio — kecepatan, nada, mode suara, kunci hubungkan
-        // (v0.9.11: tombolnya pindah ke menu titik tiga — Equalizer & Kecepatan dan nada).
-        // r1.7: bar dinamis tidak lagi ditempel di layar ini (MusicOverlay global);
-        // Now Playing & Lirik sengaja tidak mendapat pil karena punya lirik penuh sendiri.
+        // Gulir manual pengguna menahan auto-scroll beberapa saat.
+        findViewById<NestedScrollView>(R.id.lyricsScroll).setOnTouchListener { _, ev ->
+            if (ev.actionMasked == MotionEvent.ACTION_DOWN ||
+                ev.actionMasked == MotionEvent.ACTION_MOVE) {
+                userScrollUntil = System.currentTimeMillis() + 3500L
+            }
+            false
+        }
         findViewById<View>(R.id.btnNpRetry).setOnClickListener {
             com.novera.app.data.MusicFlags.demoPlaybackError = false
             MusicPlayer.retryFromError()
@@ -99,10 +123,8 @@ class MusicNowPlayingActivity : AppCompatActivity() {
             }
         }
         // v0.9.12 M3 Expressive: TARIK KE BAWAH untuk menutup Now Playing —
-        // rubber band halus (translasi + scale), lepas di atas ambang 150dp = tutup
-        // (transisi balik shared element membawa sampul ke mini player), di bawah
-        // ambang = spring snap kembali ke tempat (DAMPING_SLIDE). Tarik ke atas
-        // dibatasi resisten 1/3 supaya tidak "terbang".
+        // rubber band halus (translasi + scale), lepas di bawah ambang = spring snap; di atas
+        // ambang = tutup dengan transisi balik shared element.
         run {
             var downY = 0f
             var dragging = false
@@ -173,16 +195,152 @@ class MusicNowPlayingActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         MusicPlayer.addListener(listener)
-        // volume bisa berubah dari luar (tombol fisik) — segarkan saat layar balik
         findViewById<com.novera.app.util.WavySeekBar>(R.id.npVolSeek).progress =
             audioManager.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
         render()
+        if (lyricsMode) loadLyrics()
     }
 
     override fun onPause() {
         MusicPlayer.removeListener(listener)
         super.onPause()
     }
+
+    // ================= mode lirik =================
+
+    private fun toggleLyrics() {
+        lyricsMode = !lyricsMode
+        val npScroll = findViewById<View>(R.id.npScroll)
+        val lyricsScroll = findViewById<View>(R.id.lyricsScroll)
+        val translate = findViewById<View>(R.id.btnNpTranslate)
+        if (lyricsMode) {
+            loadLyrics()
+            crossfade(npScroll, lyricsScroll)
+            translate.visibility = View.VISIBLE
+        } else {
+            crossfade(lyricsScroll, npScroll)
+            translate.visibility = View.GONE
+        }
+        findViewById<TextView>(R.id.tvNpLabel).setText(
+            if (lyricsMode) R.string.m3_np_label_lyrics else R.string.music_title_now_playing)
+        findViewById<ImageButton>(R.id.btnNpLyrics).setColorFilter(
+            getColor(if (lyricsMode) R.color.gold_text else R.color.text_secondary))
+        render()
+    }
+
+    /** Crossfade GPU-friendly antara dua area (alpha saja). */
+    private fun crossfade(hide: View, show: View) {
+        if (Jelly.reducedMotion(this)) {
+            hide.visibility = View.GONE
+            show.visibility = View.VISIBLE
+            hide.alpha = 1f
+            return
+        }
+        show.alpha = 0f
+        show.visibility = View.VISIBLE
+        show.animate().alpha(1f).setDuration(200).start()
+        hide.animate().alpha(0f).setDuration(160).withEndAction {
+            hide.visibility = View.GONE
+            hide.alpha = 1f
+        }.start()
+    }
+
+    /** Muat lirik lagu aktif (sekali per lagu; cache proses ada di MusicLyrics). */
+    private fun loadLyrics() {
+        val c = MusicPlayer.current
+        val box = findViewById<LinearLayout>(R.id.lyricsBox)
+        val state = findViewById<ViewGroup>(R.id.lyricsState)
+        val hint = findViewById<View>(R.id.lyricsHint)
+        if (c == null) {
+            lyricsDoc = null
+            lyricsTrackId = null
+            lyricLines.clear()
+            box.removeAllViews()
+            hint.visibility = View.GONE
+            States.show(state, States.empty(this, R.drawable.music_note,
+                getString(R.string.music_np_no_track), ""))
+            state.visibility = View.VISIBLE
+            return
+        }
+        if (c.id == lyricsTrackId && lyricsRequested) return // sudah dimuat/diminta
+        lyricsTrackId = c.id
+        lyricsDoc = null
+        lyricsRequested = true
+        lyricLines.clear()
+        box.removeAllViews()
+        hint.visibility = View.GONE
+        States.show(state, States.loading(this, getString(R.string.m3_lyrics_loading)))
+        state.visibility = View.VISIBLE
+        MusicLyrics.load(c) { doc ->
+            if (isFinishing || c.id != lyricsTrackId) return@load
+            lyricsDoc = doc
+            rebuildLyrics(doc)
+        }
+    }
+
+    private fun rebuildLyrics(doc: MusicLyrics.Doc?) {
+        val box = findViewById<LinearLayout>(R.id.lyricsBox)
+        val state = findViewById<ViewGroup>(R.id.lyricsState)
+        val hint = findViewById<View>(R.id.lyricsHint)
+        box.removeAllViews()
+        lyricLines.clear()
+        if (doc == null || doc.lines.isEmpty()) {
+            hint.visibility = View.GONE
+            States.show(state, States.empty(this, R.drawable.music_note,
+                getString(R.string.m3_lyrics_empty), getString(R.string.m3_lyrics_empty_note)))
+            state.visibility = View.VISIBLE
+            return
+        }
+        state.removeAllViews()
+        state.visibility = View.GONE
+        val size = m3Prefs.getInt("m3_lyrics_size", 16).toFloat()
+        val d = resources.displayMetrics.density
+        for (line in doc.lines) {
+            val tv = TextView(this).apply {
+                text = line.text.ifBlank { " " }
+                textSize = size
+                setTextColor(getColor(R.color.text_secondary))
+                setLineSpacing(3f * d, 1f)
+                setPadding(0, (7 * d).toInt(), 0, (7 * d).toInt())
+                if (doc.synced && line.timeMs >= 0) {
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener {
+                        performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                        MusicPlayer.seekTo((line.timeMs / 1000L).toInt())
+                    }
+                }
+            }
+            box.addView(tv)
+            lyricLines.add(line to tv)
+        }
+        hint.visibility = if (doc.synced) View.VISIBLE else View.GONE
+        renderLyricsHighlight()
+    }
+
+    /** Sorotan baris aktif (gold, lebih besar) + auto-scroll spring halus. */
+    private fun renderLyricsHighlight() {
+        val doc = lyricsDoc ?: return
+        if (!doc.synced || lyricLines.isEmpty()) return
+        val idx = MusicLyrics.currentLine(doc, MusicPlayer.positionMs())
+        val activeSize = m3Prefs.getInt("m3_lyrics_size", 16).toFloat() + 1.5f
+        for ((i, pair) in lyricLines.withIndex()) {
+            val (line, tv) = pair
+            val active = i == idx && line.timeMs >= 0
+            tv.setTextColor(getColor(if (active) R.color.gold_text else R.color.text_secondary))
+            tv.paint.isFakeBoldText = active
+            tv.textSize = if (active) activeSize else m3Prefs.getInt("m3_lyrics_size", 16).toFloat()
+            tv.alpha = if (idx >= 0 && !active) 0.72f else 1f
+        }
+        if (idx >= 0 && m3Prefs.getBoolean("m3_lyrics_autoscroll", true) &&
+            System.currentTimeMillis() > userScrollUntil) {
+            val scroll = findViewById<NestedScrollView>(R.id.lyricsScroll)
+            val v = lyricLines[idx].second
+            scroll.smoothScrollTo(0, v.top - scroll.height / 3)
+        }
+    }
+
+    // ================= render utama =================
 
     private fun render() {
         val c = MusicPlayer.current
@@ -230,6 +388,7 @@ class MusicNowPlayingActivity : AppCompatActivity() {
             findViewById<ImageButton>(R.id.npPrev).alpha = 0.4f
             seek.setWaveRunning(false)
             renderModeButtons()
+            if (lyricsMode) loadLyrics()
             return
         }
         emptyHint.visibility = View.GONE
@@ -259,10 +418,12 @@ class MusicNowPlayingActivity : AppCompatActivity() {
         fav.setImageResource(if (c.favorite) R.drawable.music_heart_filled else R.drawable.music_heart)
         fav.setColorFilter(getColor(if (c.favorite) R.color.gold_text else R.color.text_secondary))
         fav.isEnabled = true; fav.alpha = 1f
-        // v0.9.15: gelombang seekbar hanya bergerak saat lagu benar-benar berjalan;
-        // saat jeda gelombang diam di posisi progres terakhir (hemat baterai).
+        // v0.9.15: gelombang seekbar hanya bergerak saat lagu benar-benar berjalan.
         seek.setWaveRunning(MusicPlayer.playing)
         renderModeButtons()
+        if (lyricsMode) {
+            if (c.id != lyricsTrackId) loadLyrics() else renderLyricsHighlight()
+        }
     }
 
     private fun renderModeButtons() {

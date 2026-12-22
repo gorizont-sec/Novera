@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- v0.9.11 redesign Now Playing: cover BESAR full-width (per Proposal 1), transport
-     pil kapsul, chip kualitas di bar waktu, bar volume (bisa disembunyikan dari menu),
-     bar ikon bawah (lirik/acak/ulang/antrean). Fitur Dynamic Bar TETAP ada — saklarnya
-     pindah ke menu titik tiga (playerMenuSheet), overlay MusicOverlay tak diubah.
-     Tema tetap Novera (krem + emas) — "mirip tapi beda" dari referensi. -->
+<!-- v0.9.28 Now Playing M3 Expressive: semua fitur v0.9.11–v0.9.15 tetap (cover besar
+     shared-element np_cover, tarik-ke-bawah, transport pil kapsul, WavySeekBar, chip
+     kualitas, bar volume, bar ikon) + MODE LIRIK TERINTEGRASI: ketuk tombol lirik ->
+     crossfade halus artwork <-> lirik sinkron (ketuk baris = lompat, auto-scroll spring,
+     ukuran font dari Setelan) + tombol terjemahan jujur. AMOLED mengikuti tema shell. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:background="@color/bg">
+    android:orientation="vertical" android:background="?android:attr/colorBackground">
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="56dp"
         android:orientation="horizontal" android:gravity="center_vertical" android:paddingLeft="8dp" android:paddingRight="12dp">
@@ -15,7 +15,7 @@
             android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/music_cd_back"/>
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
             android:orientation="vertical" android:gravity="center">
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            <TextView android:id="@+id/tvNpLabel" android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:text="@string/music_title_now_playing" android:textSize="14sp" android:textStyle="bold"
                 android:textColor="@color/text_primary"/>
             <TextView android:id="@+id/tvState" android:layout_width="wrap_content" android:layout_height="wrap_content"
@@ -45,118 +45,144 @@
         </LinearLayout>
     </FrameLayout>
 
-    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
-        android:scrollbars="none" android:fillViewport="true">
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingLeft="20dp" android:paddingRight="20dp" android:paddingBottom="18dp">
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
 
-            <!-- Cover BESAR: selebar layar (disingkronkan persegi di kode), sudut membulat.
-                 transitionName "np_cover" = shared element dari sampul mini player (v0.9.12). -->
-            <com.novera.app.util.MusicArt android:id="@+id/npArt"
-                android:layout_width="match_parent" android:layout_height="@dimen/music_np_art_big"
-                android:layout_marginTop="4dp"
-                android:transitionName="np_cover"
-                android:contentDescription="@string/music_cd_art"/>
-            <TextView android:id="@+id/npEmptyHint" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:gravity="center" android:layout_marginTop="6dp" android:textSize="11.5sp"
-                android:textColor="@color/text_tertiary" android:text="@string/music_np_fallback_sub"
-                android:visibility="gone"/>
+        <!-- ============ AREA PEMUTAR (artwork + kontrol) ============ -->
+        <ScrollView android:id="@+id/npScroll" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:scrollbars="none" android:fillViewport="true">
+            <LinearLayout android:id="@+id/npContent" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingLeft="20dp" android:paddingRight="20dp" android:paddingBottom="18dp">
 
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
-                android:gravity="center_vertical" android:layout_marginTop="16dp">
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-                    android:orientation="vertical">
-                    <TextView android:id="@+id/npTitle" android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:fontFamily="serif" android:textSize="21sp" android:textStyle="bold"
-                        android:textColor="@color/text_primary" android:maxLines="2" android:ellipsize="end"
-                        android:lineSpacingExtra="2dp"/>
-                    <TextView android:id="@+id/npArtist" android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp" android:textSize="13.5sp" android:textColor="@color/text_secondary"
-                        android:maxLines="1" android:ellipsize="end"/>
-                    <TextView android:id="@+id/npAlbum" android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp" android:textSize="11.5sp" android:textColor="@color/text_tertiary"
-                        android:maxLines="1" android:ellipsize="end"/>
+                <!-- Cover BESAR: selebar layar (disingkronkan persegi di kode), sudut membulat.
+                     transitionName "np_cover" = shared element dari sampul mini player. -->
+                <com.novera.app.util.MusicArt android:id="@+id/npArt"
+                    android:layout_width="match_parent" android:layout_height="@dimen/music_np_art_big"
+                    android:layout_marginTop="4dp"
+                    android:transitionName="np_cover"
+                    android:contentDescription="@string/music_cd_art"/>
+                <TextView android:id="@+id/npEmptyHint" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="center" android:layout_marginTop="6dp" android:textSize="11.5sp"
+                    android:textColor="@color/text_tertiary" android:text="@string/music_np_fallback_sub"
+                    android:visibility="gone"/>
+
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
+                    android:gravity="center_vertical" android:layout_marginTop="16dp">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                        android:orientation="vertical">
+                        <TextView android:id="@+id/npTitle" android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:fontFamily="serif" android:textSize="21sp" android:textStyle="bold"
+                            android:textColor="@color/text_primary" android:maxLines="2" android:ellipsize="end"
+                            android:lineSpacingExtra="2dp"/>
+                        <TextView android:id="@+id/npArtist" android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp" android:textSize="13.5sp" android:textColor="@color/text_secondary"
+                            android:maxLines="1" android:ellipsize="end"/>
+                        <TextView android:id="@+id/npAlbum" android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp" android:textSize="11.5sp" android:textColor="@color/text_tertiary"
+                            android:maxLines="1" android:ellipsize="end"/>
+                    </LinearLayout>
+                    <ImageButton android:id="@+id/npFav" android:layout_width="46dp" android:layout_height="46dp"
+                        android:src="@drawable/music_heart" app:tint="@color/text_secondary"
+                        android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/music_cd_favorite"/>
                 </LinearLayout>
-                <ImageButton android:id="@+id/npFav" android:layout_width="46dp" android:layout_height="46dp"
-                    android:src="@drawable/music_heart" app:tint="@color/text_secondary"
-                    android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/music_cd_favorite"/>
-            </LinearLayout>
 
-            <!-- v0.9.15: seekbar dengan indikator progres BERGELOMBANG (WavySeekBar).
-                 progressDrawable dipasang di kode (gelombang emas), thumb tetap sama. -->
-            <com.novera.app.util.WavySeekBar android:id="@+id/npSeek" android:layout_width="match_parent"
-                android:layout_height="30dp"
-                android:layout_marginTop="16dp"
-                android:thumb="@drawable/bg_dot_gold" android:thumbOffset="1dp"
-                android:contentDescription="@string/music_cd_seek" android:max="100"/>
-            <!-- waktu kiri-kanan + chip kualitas di tengah (referensi: FLAC · 16-bit · 44.1 kHz) -->
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
-                android:gravity="center_vertical">
-                <TextView android:id="@+id/npCur" android:layout_width="0dp" android:layout_height="wrap_content"
-                    android:layout_weight="1" android:textSize="11.5sp" android:textColor="@color/text_tertiary" android:text="0:00"/>
-                <TextView android:id="@+id/npQuality" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:textSize="10.5sp" android:textStyle="bold" android:textColor="@color/gold_text"
-                    android:background="@drawable/bg_chip_static" android:paddingLeft="10dp" android:paddingRight="10dp"
-                    android:paddingTop="4dp" android:paddingBottom="4dp" android:maxLines="1" android:ellipsize="end"/>
-                <TextView android:id="@+id/npDur" android:layout_width="0dp" android:layout_height="wrap_content"
-                    android:layout_weight="1" android:gravity="right" android:textSize="11.5sp"
-                    android:textColor="@color/text_tertiary" android:text="0:00"/>
-            </LinearLayout>
-
-            <!-- transport pil kapsul: prev / PLAY lebar / next (referensi Proposal 1) -->
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
-                android:gravity="center" android:layout_marginTop="18dp">
-                <ImageButton android:id="@+id/npPrev" android:layout_width="@dimen/music_np_pill"
-                    android:layout_height="@dimen/music_np_pill_h" android:src="@drawable/music_skip_prev"
-                    app:tint="@color/text_primary" android:background="@drawable/bg_music_pill"
-                    android:contentDescription="@string/music_cd_prev"/>
-                <ImageButton android:id="@+id/npToggle" android:layout_width="@dimen/music_np_play_w"
-                    android:layout_height="@dimen/music_np_pill_h" android:layout_marginLeft="14dp" android:layout_marginRight="14dp"
-                    android:src="@drawable/music_play" app:tint="@color/gold_ink"
-                    android:background="@drawable/bg_music_play_pill" android:contentDescription="@string/music_cd_play"/>
-                <ImageButton android:id="@+id/npNext" android:layout_width="@dimen/music_np_pill"
-                    android:layout_height="@dimen/music_np_pill_h" android:src="@drawable/music_skip_next"
-                    app:tint="@color/text_primary" android:background="@drawable/bg_music_pill"
-                    android:contentDescription="@string/music_cd_next"/>
-            </LinearLayout>
-
-            <!-- bar volume (referensi Proposal 1) — bisa disembunyikan dari menu titik tiga -->
-            <LinearLayout android:id="@+id/npVolumeRow" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="14dp">
-                <ImageView android:id="@+id/npVolLow" android:layout_width="22dp" android:layout_height="22dp"
-                    android:src="@drawable/ic_volume_low" app:tint="@color/text_secondary"
-                    android:contentDescription="@string/music_np_volume_cd"/>
-                <com.novera.app.util.WavySeekBar android:id="@+id/npVolSeek" android:layout_width="0dp"
+                <!-- v0.9.15: seekbar bergelembung (WavySeekBar) — progressDrawable dipasang di kode. -->
+                <com.novera.app.util.WavySeekBar android:id="@+id/npSeek" android:layout_width="match_parent"
                     android:layout_height="30dp"
-                    android:layout_weight="1" android:layout_marginLeft="10dp" android:layout_marginRight="10dp"
-                    android:thumb="@drawable/bg_dot_gold"
-                    android:thumbOffset="1dp" android:contentDescription="@string/music_np_volume_cd"/>
-                <ImageView android:id="@+id/npVolHigh" android:layout_width="22dp" android:layout_height="22dp"
-                    android:src="@drawable/ic_volume_high" app:tint="@color/text_secondary"
-                    android:contentDescription="@string/music_np_volume_cd"/>
-            </LinearLayout>
+                    android:layout_marginTop="16dp"
+                    android:thumb="@drawable/bg_dot_gold" android:thumbOffset="1dp"
+                    android:contentDescription="@string/music_cd_seek" android:max="100"/>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
+                    android:gravity="center_vertical">
+                    <TextView android:id="@+id/npCur" android:layout_width="0dp" android:layout_height="wrap_content"
+                        android:layout_weight="1" android:textSize="11.5sp" android:textColor="@color/text_tertiary" android:text="0:00"/>
+                    <TextView android:id="@+id/npQuality" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:textSize="10.5sp" android:textStyle="bold" android:textColor="@color/gold_text"
+                        android:background="@drawable/bg_chip_static" android:paddingLeft="10dp" android:paddingRight="10dp"
+                        android:paddingTop="4dp" android:paddingBottom="4dp" android:maxLines="1" android:ellipsize="end"/>
+                    <TextView android:id="@+id/npDur" android:layout_width="0dp" android:layout_height="wrap_content"
+                        android:layout_weight="1" android:gravity="right" android:textSize="11.5sp"
+                        android:textColor="@color/text_tertiary" android:text="0:00"/>
+                </LinearLayout>
 
-            <!-- bar ikon bawah: lirik · acak · ulang · antrean (referensi Proposal 1) -->
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
-                android:gravity="center" android:layout_marginTop="14dp">
-                <ImageButton android:id="@+id/btnNpLyrics" android:layout_width="@dimen/music_np_icon"
-                    android:layout_height="@dimen/music_np_icon" android:src="@drawable/music_note"
-                    app:tint="@color/text_secondary" android:background="@drawable/bg_music_ctrl"
-                    android:contentDescription="@string/music_np_btn_lyrics"/>
-                <ImageButton android:id="@+id/npShuffle" android:layout_width="@dimen/music_np_icon"
-                    android:layout_height="@dimen/music_np_icon" android:layout_marginLeft="16dp"
-                    android:src="@drawable/music_shuffle" app:tint="@color/text_secondary"
-                    android:background="@drawable/bg_music_ctrl" android:contentDescription="@string/music_cd_shuffle"/>
-                <ImageButton android:id="@+id/npRepeat" android:layout_width="@dimen/music_np_icon"
-                    android:layout_height="@dimen/music_np_icon" android:layout_marginLeft="16dp"
-                    android:src="@drawable/music_repeat" app:tint="@color/text_secondary"
-                    android:background="@drawable/bg_music_ctrl" android:contentDescription="@string/music_cd_repeat"/>
-                <ImageButton android:id="@+id/btnNpQueue" android:layout_width="@dimen/music_np_icon"
-                    android:layout_height="@dimen/music_np_icon" android:layout_marginLeft="16dp"
-                    android:src="@drawable/music_queue" app:tint="@color/text_secondary"
-                    android:background="@drawable/bg_music_ctrl" android:contentDescription="@string/music_cd_queue"/>
+                <!-- transport pil kapsul: prev / PLAY lebar / next -->
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
+                    android:gravity="center" android:layout_marginTop="18dp">
+                    <ImageButton android:id="@+id/npPrev" android:layout_width="@dimen/music_np_pill"
+                        android:layout_height="@dimen/music_np_pill_h" android:src="@drawable/music_skip_prev"
+                        app:tint="@color/text_primary" android:background="@drawable/bg_music_pill"
+                        android:contentDescription="@string/music_cd_prev"/>
+                    <ImageButton android:id="@+id/npToggle" android:layout_width="@dimen/music_np_play_w"
+                        android:layout_height="@dimen/music_np_pill_h" android:layout_marginLeft="14dp" android:layout_marginRight="14dp"
+                        android:src="@drawable/music_play" app:tint="@color/gold_ink"
+                        android:background="@drawable/bg_music_play_pill" android:contentDescription="@string/music_cd_play"/>
+                    <ImageButton android:id="@+id/npNext" android:layout_width="@dimen/music_np_pill"
+                        android:layout_height="@dimen/music_np_pill_h" android:src="@drawable/music_skip_next"
+                        app:tint="@color/text_primary" android:background="@drawable/bg_music_pill"
+                        android:contentDescription="@string/music_cd_next"/>
+                </LinearLayout>
+
+                <!-- bar volume nyata (STREAM_MUSIC) — bisa disembunyikan dari menu titik tiga -->
+                <LinearLayout android:id="@+id/npVolumeRow" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="14dp">
+                    <ImageView android:id="@+id/npVolLow" android:layout_width="22dp" android:layout_height="22dp"
+                        android:src="@drawable/ic_volume_low" app:tint="@color/text_secondary"
+                        android:contentDescription="@string/music_np_volume_cd"/>
+                    <com.novera.app.util.WavySeekBar android:id="@+id/npVolSeek" android:layout_width="0dp"
+                        android:layout_height="30dp"
+                        android:layout_weight="1" android:layout_marginLeft="10dp" android:layout_marginRight="10dp"
+                        android:thumb="@drawable/bg_dot_gold"
+                        android:thumbOffset="1dp" android:contentDescription="@string/music_np_volume_cd"/>
+                    <ImageView android:id="@+id/npVolHigh" android:layout_width="22dp" android:layout_height="22dp"
+                        android:src="@drawable/ic_volume_high" app:tint="@color/text_secondary"
+                        android:contentDescription="@string/music_np_volume_cd"/>
+                </LinearLayout>
+
+                <!-- bar ikon bawah: lirik · acak · ulang · antrean -->
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
+                    android:gravity="center" android:layout_marginTop="14dp">
+                    <ImageButton android:id="@+id/btnNpLyrics" android:layout_width="@dimen/music_np_icon"
+                        android:layout_height="@dimen/music_np_icon" android:src="@drawable/music_note"
+                        app:tint="@color/text_secondary" android:background="@drawable/bg_music_ctrl"
+                        android:contentDescription="@string/music_np_btn_lyrics"/>
+                    <ImageButton android:id="@+id/npShuffle" android:layout_width="@dimen/music_np_icon"
+                        android:layout_height="@dimen/music_np_icon" android:layout_marginLeft="16dp"
+                        android:src="@drawable/music_shuffle" app:tint="@color/text_secondary"
+                        android:background="@drawable/bg_music_ctrl" android:contentDescription="@string/music_cd_shuffle"/>
+                    <ImageButton android:id="@+id/npRepeat" android:layout_width="@dimen/music_np_icon"
+                        android:layout_height="@dimen/music_np_icon" android:layout_marginLeft="16dp"
+                        android:src="@drawable/music_repeat" app:tint="@color/text_secondary"
+                        android:background="@drawable/bg_music_ctrl" android:contentDescription="@string/music_cd_repeat"/>
+                    <ImageButton android:id="@+id/btnNpQueue" android:layout_width="@dimen/music_np_icon"
+                        android:layout_height="@dimen/music_np_icon" android:layout_marginLeft="16dp"
+                        android:src="@drawable/music_queue" app:tint="@color/text_secondary"
+                        android:background="@drawable/bg_music_ctrl" android:contentDescription="@string/music_cd_queue"/>
+                </LinearLayout>
             </LinearLayout>
-        </LinearLayout>
-    </ScrollView>
+        </ScrollView>
+
+        <!-- ============ AREA LIRIK TERINTEGRASI ============ -->
+        <androidx.core.widget.NestedScrollView android:id="@+id/lyricsScroll"
+            android:layout_width="match_parent" android:layout_height="match_parent"
+            android:fillViewport="true" android:scrollbars="none"
+            android:paddingLeft="24dp" android:paddingRight="24dp" android:paddingBottom="64dp"
+            android:visibility="gone">
+            <LinearLayout android:id="@+id/lyricsBox" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:orientation="vertical" android:paddingTop="10dp"/>
+        </androidx.core.widget.NestedScrollView>
+
+        <FrameLayout android:id="@+id/lyricsState" android:layout_width="match_parent"
+            android:layout_height="match_parent" android:visibility="gone"/>
+
+        <TextView android:id="@+id/lyricsHint" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center_horizontal" android:layout_marginBottom="14dp"
+            android:text="@string/m3_lyrics_hint" android:textSize="11sp" android:textColor="@color/text_tertiary"
+            android:visibility="gone"/>
+
+        <ImageButton android:id="@+id/btnNpTranslate" android:layout_width="46dp" android:layout_height="46dp"
+            android:layout_gravity="bottom|right" android:layout_marginRight="20dp" android:layout_marginBottom="44dp"
+            android:src="@drawable/ic_globe" app:tint="@color/gold_text"
+            android:background="@drawable/bg_m3_tile_gold" android:contentDescription="@string/m3_np_label_lyrics"
+            android:visibility="gone"/>
+    </FrameLayout>
 </LinearLayout>
