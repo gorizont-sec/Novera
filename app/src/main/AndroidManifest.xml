@@ -115,6 +115,9 @@
         </service>
 
         <!-- ===== MODUL NOVERA MUSIC (tambahan; tidak mengubah activity lama) ===== -->
+        <!-- v0.9.28: SHELL Material 3 Expressive (5 tab keep-alive) — pintu masuk baru
+             semua alur Music; MusicHubActivity lama kini hanya redirector ke layar ini. -->
+        <activity android:name=".ui.music.MusicHomeActivity" android:exported="false" />
         <activity android:name=".ui.music.MusicHubActivity" android:exported="false" />
         <activity android:name=".ui.music.MusicSongsActivity" android:exported="false" />
         <activity android:name=".ui.music.MusicAlbumsActivity" android:exported="false" />
