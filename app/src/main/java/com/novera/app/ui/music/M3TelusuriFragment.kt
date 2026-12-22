@@ -10,7 +10,6 @@ import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
-import android.widget.HorizontalScrollView
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.PopupMenu
@@ -24,6 +23,7 @@ import com.novera.app.R
 import com.novera.app.data.MusicMockData
 import com.novera.app.data.MusicTrack
 import com.novera.app.util.Ext
+import com.novera.app.util.MusicLogic
 import com.novera.app.util.MusicNet
 import com.novera.app.util.MusicPlayer
 import com.novera.app.util.MusicRepo
@@ -33,7 +33,8 @@ import com.novera.app.util.States
  * M3TelusuriFragment (v0.9.28) — TELUSURI Material 3 Expressive:
  *  - Pil pencarian dengan PEMILIH SUMBER DI DALAM PIL (Semua sumber + daftar provider
  *    TERINSTAL dari MusicRepo.searchProviders — bukan hardcoded).
- *  - Riwayat pencarian persisten (maks 8, bisa dibersihkan).
+ *  - Riwayat pencarian persisten (maks 8, bisa dibersihkan) + debounce 450 ms
+ *    ber-token (benar-benar dibatalkan, tidak menumpuk pencarian).
  *  - Eksplorasi jujur: Hot Songs (chart resmi Apple RSS via MusicNet.popular) dalam
  *    halaman berpindai + titik indikator; Hot Artists diturunkan dari data lagu
  *    populer (bukan data palsu). Skeleton shimmer saat memuat — BUKAN spinner ∞
@@ -91,18 +92,17 @@ class M3TelusuriFragment : Fragment() {
                 true
             } else false
         }
+        // SATU listener: segarkan tombol bersih + debounce ber-token (bisa dibatalkan).
         et.doAfterTextChanged { s ->
             query = s?.toString()?.trim() ?: ""
             findViewById<ImageButton>(R.id.btnNetClear).visibility =
                 if (query.isEmpty()) View.GONE else View.VISIBLE
-            if (query.isEmpty()) {
-                ui.removeCallbacksAndMessages(DEBOUNCE_TOKEN)
-                showExplore()
-            }
-        }
-        et.doAfterTextChanged { _ ->
             ui.removeCallbacksAndMessages(DEBOUNCE_TOKEN)
-            ui.postDelayed({ onQueryChanged(false) }, 450)
+            if (query.isEmpty()) {
+                showExplore()
+            } else {
+                ui.postDelayed({ onQueryChanged(false) }, DEBOUNCE_TOKEN, 450)
+            }
         }
         findViewById<ImageButton>(R.id.btnNetClear).setOnClickListener { et.setText("") }
 
@@ -187,8 +187,9 @@ class M3TelusuriFragment : Fragment() {
             })
             for (h in hist) {
                 row.addView(makeChip(h, false) {
-                    (findViewById(R.id.etNetQuery) as EditText).setText(h)
-                    (findViewById(R.id.etNetQuery) as EditText).setSelection(h.length)
+                    val et = findViewById<EditText>(R.id.etNetQuery)
+                    et.setText(h)
+                    et.setSelection(h.length)
                     onQueryChanged(true)
                 })
             }
@@ -305,6 +306,7 @@ class M3TelusuriFragment : Fragment() {
             return
         }
         if (submitted) {
+            ui.removeCallbacksAndMessages(DEBOUNCE_TOKEN)
             saveHistory(q)
             buildHistChips()
         }
@@ -360,7 +362,7 @@ class M3TelusuriFragment : Fragment() {
                         SimpleRow(R.drawable.music_album, a.title,
                             "${a.artist} · ${a.provider} · " +
                                 (if (a.year.isNotBlank()) "${a.year} · " else "") +
-                                MusicLogicCount.countLabel(a.trackCount))
+                                MusicLogic.countLabel(a.trackCount))
                     }
                     rv.adapter = M3SimpleAdapter(rows, onOpen = { pos -> openAlbum(netAlbums[pos]) })
                 }
@@ -403,21 +405,20 @@ class M3TelusuriFragment : Fragment() {
 
     private fun openAlbum(a: MusicNet.NetAlbum) {
         val act = requireActivity()
-        States.loading(act, getString(R.string.m3_loading))
         MusicNet.albumTracks(a) { tracks ->
             if (!isAdded || isDetached) return@albumTracks
             val list = tracks ?: return@albumTracks
             MusicSheets.listSheet(act, a.title,
                 "${a.artist} · ${a.provider}", listOf(
-                    MusicSheets.SheetItem(R.drawable.music_play, getString(R.string.m3_more_play)) {
+                    MusicSheets.SheetItem(R.drawable.music_play, getString(R.string.m3_more_play), onClick = {
                         if (list.isNotEmpty()) playNet(list[0], list)
-                    },
-                    MusicSheets.SheetItem(R.drawable.ic_download, getString(R.string.m3_more_download)) {
+                    }),
+                    MusicSheets.SheetItem(R.drawable.ic_download, getString(R.string.m3_more_download), onClick = {
                         Ext.demoToast(act, getString(R.string.m3_net_dl_start))
-                        MusicNet.downloadAlbum(act, list, a, { _, _ -> }, { ok, msg ->
+                        MusicNet.downloadAlbum(act, list, a, { _, _ -> }, { _, msg ->
                             Ext.demoToast(act, msg)
                         })
-                    }))
+                    })))
         }
     }
 
@@ -444,27 +445,27 @@ class M3TelusuriFragment : Fragment() {
         val act = requireActivity()
         MusicSheets.listSheet(act, t.title,
             t.netArtist ?: getString(R.string.music_unknown_artist), listOf(
-                MusicSheets.SheetItem(R.drawable.music_play, getString(R.string.m3_more_play)) {
+                MusicSheets.SheetItem(R.drawable.music_play, getString(R.string.m3_more_play), onClick = {
                     playNet(t, queue)
-                },
-                MusicSheets.SheetItem(R.drawable.ic_add, getString(R.string.m3_more_queue)) {
+                }),
+                MusicSheets.SheetItem(R.drawable.ic_add, getString(R.string.m3_more_queue), onClick = {
                     MusicPlayer.addToQueue(t)
                     Ext.demoToast(act, getString(R.string.m3_more_queue))
-                },
-                MusicSheets.SheetItem(R.drawable.ic_download, getString(R.string.m3_more_download)) {
+                }),
+                MusicSheets.SheetItem(R.drawable.ic_download, getString(R.string.m3_more_download), onClick = {
                     if (MusicNet.isDownloadable(t)) {
                         MusicSheets.downloadSheet(act, t)
                     } else {
                         Ext.demoToast(act, getString(R.string.m3_dl_preview_only))
                     }
-                },
-                MusicSheets.SheetItem(R.drawable.ic_send, getString(R.string.m3_more_share)) {
+                }),
+                MusicSheets.SheetItem(R.drawable.ic_send, getString(R.string.m3_more_share), onClick = {
                     val send = Intent(Intent.ACTION_SEND)
                     send.type = "text/plain"
                     send.putExtra(Intent.EXTRA_TEXT,
                         "${t.title} — ${t.netArtist ?: ""} (Novera Music)")
                     act.startActivity(Intent.createChooser(send, getString(R.string.m3_more_share)))
-                }))
+                })))
     }
 
     private companion object {
