@@ -12,8 +12,8 @@ android {
         applicationId = "com.novera.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 31
-        versionName = "0.9.30"
+        versionCode = 32
+        versionName = "0.9.31"
         vectorDrawables { useSupportLibrary = true }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -107,6 +107,9 @@ dependencies {
     implementation("androidx.media3:media3-ui:1.4.1")
 
     testImplementation("junit:junit:4.13.2")
+    // org.json ASLI untuk tes JVM (stub android.jar melempar "not mocked") —
+    // dipakai tes MusicYt (pilihan stream audio) dan parser lain di masa depan.
+    testImplementation("org.json:json:20231013")
     // Room in-memory + DataStore persistence diuji di JVM lewat Robolectric.
     testImplementation("org.robolectric:robolectric:4.12.2")
     testImplementation("androidx.test:core:1.5.0")
