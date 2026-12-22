@@ -11,6 +11,7 @@ import com.novera.app.R
 import com.novera.app.data.MusicAlbum
 import com.novera.app.data.MusicMockData
 import com.novera.app.data.MusicTrack
+import com.novera.app.util.Ext
 import com.novera.app.util.MusicCover
 import com.novera.app.util.MusicLogic
 import com.novera.app.util.MusicRepo
