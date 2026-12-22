@@ -3,6 +3,7 @@ package com.novera.app.ui.music
 import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.Intent
+import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.view.View
 import android.view.ViewGroup
@@ -49,7 +50,7 @@ object M3Motion {
             is NestedScrollView -> scroll.setOnScrollChangeListener { _, _, sy, _, _ ->
                 apply(title, sy)
             }
-            is android.widget.ScrollView -> scroll.setOnScrollChangeListener { _, _, sy, _ ->
+            is android.widget.ScrollView -> scroll.setOnScrollChangeListener { _, _, sy, _, _ ->
                 apply(title, sy)
             }
         }
@@ -179,13 +180,13 @@ object M3Motion {
         var bt = false; var wired = false; var usb = false
         for (d in devs) {
             when (d.type) {
-                AudioManager.DEVICE_TYPE_BLUETOOTH_A2DP,
-                AudioManager.DEVICE_TYPE_BLUETOOTH_SCO -> bt = true
-                AudioManager.DEVICE_TYPE_WIRED_HEADPHONES,
-                AudioManager.DEVICE_TYPE_WIRED_HEADSET -> wired = true
-                AudioManager.DEVICE_TYPE_USB_DEVICE,
-                AudioManager.DEVICE_TYPE_USB_HEADSET,
-                AudioManager.DEVICE_TYPE_USB_ACCESSORY -> usb = true
+                AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+                AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> bt = true
+                AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+                AudioDeviceInfo.TYPE_WIRED_HEADSET -> wired = true
+                AudioDeviceInfo.TYPE_USB_DEVICE,
+                AudioDeviceInfo.TYPE_USB_HEADSET,
+                AudioDeviceInfo.TYPE_USB_ACCESSORY -> usb = true
             }
         }
         return when {

@@ -121,7 +121,8 @@ class M3TelusuriFragment : Fragment() {
         super.onPause()
     }
 
-    private fun findViewById(id: Int): View = requireView().findViewById(id)
+    @Suppress("UNCHECKED_CAST")
+    private fun <T : View> findViewById(id: Int): T = requireView().findViewById(id) as T
 
     // ================= sumber =================
 

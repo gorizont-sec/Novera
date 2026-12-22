@@ -122,7 +122,8 @@ class M3KoleksiFragment : Fragment() {
         render()
     }
 
-    private fun findViewById(id: Int): View = requireView().findViewById(id)
+    @Suppress("UNCHECKED_CAST")
+    private fun <T : View> findViewById(id: Int): T = requireView().findViewById(id) as T
 
     // ================= chip =================
 

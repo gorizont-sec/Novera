@@ -19,6 +19,7 @@ import com.novera.app.util.Jelly
 import com.novera.app.util.MusicLogic
 import com.novera.app.util.MusicLyrics
 import com.novera.app.util.MusicPlayer
+import com.novera.app.util.States
 
 /**
  * L. NOW PLAYING — layar inti Music (REDESIGN v0.9.11 + Motion FX v0.9.12 + v0.9.28):

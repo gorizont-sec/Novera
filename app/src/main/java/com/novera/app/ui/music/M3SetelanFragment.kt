@@ -69,7 +69,8 @@ class M3SetelanFragment : Fragment() {
         buildAll()
     }
 
-    private fun findViewById(id: Int): View = requireView().findViewById(id)
+    @Suppress("UNCHECKED_CAST")
+    private fun <T : View> findViewById(id: Int): T = requireView().findViewById(id) as T
 
     // ================= builder dasar =================
 
@@ -92,7 +93,7 @@ class M3SetelanFragment : Fragment() {
         }
         box.addView(label)
         val card = com.google.android.material.card.MaterialCardView(ctx).apply {
-            radius = (24 * d).toInt()
+            radius = 24f * d
             strokeWidth = (1 * d).toInt()
             strokeColor = ctx.getColor(R.color.border)
             setCardBackgroundColor(ctx.getColor(R.color.surface))
