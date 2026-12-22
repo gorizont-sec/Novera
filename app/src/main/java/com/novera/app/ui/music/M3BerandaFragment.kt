@@ -7,7 +7,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.fragment.app.Fragment
@@ -246,8 +245,6 @@ class M3BerandaFragment : Fragment() {
     // ================= daftar =================
 
     private fun renderLists() {
-        val act = activity ?: return
-
         // Putar cepat
         val quick = MusicMockData.tracks.filter { !it.unsupported }.take(12)
         M3Motion.stopShimmer(findViewById(R.id.shimmerQuick))
@@ -293,7 +290,7 @@ class M3BerandaFragment : Fragment() {
             if (!isAdded || isDetached) return@popular
             M3Motion.stopShimmer(shimmer)
             shimmer.visibility = View.GONE
-            val state = findViewById<FrameLayoutView>(R.id.hotState)
+            val state = findViewById<android.widget.FrameLayout>(R.id.hotState)
             val rv = findViewById<RecyclerView>(R.id.rvHot)
             val list = res ?: emptyList()
             if (res == null) {
@@ -348,7 +345,4 @@ class M3BerandaFragment : Fragment() {
             onOpenArtist = { Ext.go(a, MusicArtistDetailActivity::class.java, "arid" to t.artistId) }
         )
     }
-
-    /** Alias tipe supaya findViewById generik tetap ringkas di callback async. */
-    private typealias FrameLayoutView = android.widget.FrameLayout
 }

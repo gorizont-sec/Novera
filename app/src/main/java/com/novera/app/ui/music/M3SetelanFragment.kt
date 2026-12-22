@@ -22,7 +22,6 @@ import com.novera.app.util.Dialogs
 import com.novera.app.util.Ext
 import com.novera.app.util.MusicLogic
 import com.novera.app.util.MusicPrefs
-import com.novera.app.util.MusicPlayer
 
 /**
  * M3SetelanFragment (v0.9.28) — SETELAN Material 3 Expressive dengan SEMUA
@@ -357,23 +356,23 @@ class M3SetelanFragment : Fragment() {
     private fun showExcluded() {
         val act = requireActivity()
         val items = MusicMockData.excludedFolders.map { p ->
-            MusicSheets.SheetItem(R.drawable.ic_folder, p) {
+            MusicSheets.SheetItem(R.drawable.ic_folder, p, onClick = {
                 Dialogs.confirm(act, getString(R.string.m3_set_excluded), p,
                     getString(R.string.m3_repo_uninstall_pos)) {
                     MusicPrefs.removeExcludedFolder(p)
                     buildAll()
                 }
-            }
+            })
         }.toMutableList()
         items.add(MusicSheets.SheetItem(R.drawable.ic_add,
-            getString(R.string.m3_set_excluded_add)) {
-            Dialogs.formSheet(act, getString(R.string.m3_set_excluded_add),
-                listOf(Triple("/storage/emulated/0/Music/…", "", false))) { values ->
-                val p = values.getOrNull(0)?.trim() ?: ""
-                if (p.isNotBlank()) MusicMockData.addExcludedFolder(p)
-                buildAll()
-            }
-        })
+            getString(R.string.m3_set_excluded_add), onClick = {
+                Dialogs.formSheet(act, getString(R.string.m3_set_excluded_add),
+                    listOf(Triple("/storage/emulated/0/Music/…", "", false))) { values ->
+                    val p = values.getOrNull(0)?.trim() ?: ""
+                    if (p.isNotBlank()) MusicMockData.addExcludedFolder(p)
+                    buildAll()
+                }
+            }))
         MusicSheets.listSheet(act, getString(R.string.m3_set_excluded), "", items)
     }
 
@@ -423,28 +422,24 @@ class M3SetelanFragment : Fragment() {
             rowView.visibility = if (show) View.VISIBLE else View.GONE
             if (show) perGroup[group] = (perGroup[group] ?: 0) + 1
         }
-        for ((group, n) in perGroup) {
-            val box = group.parent as? ViewGroup ?: continue
-            val label = if (box.childCount > 0) box.getChildAt(0) else null
-            group.visibility = if (n > 0) View.VISIBLE else View.GONE
-            label?.visibility = group.visibility
-            box.visibility = View.VISIBLE
-        }
         if (q.isNotBlank()) {
-            // grup yang tak punya baris cocok disembunyikan bersama labelnya
-            val allBoxes = ArrayList<ViewGroup>()
-            for ((_, _, group) in filtered) if (!allBoxes.contains(group)) allBoxes.add(group)
+            val seen = HashSet<ViewGroup>()
             for ((_, _, group) in filtered) {
                 val box = group.parent as? ViewGroup ?: continue
-                if (!perGroup.containsKey(group)) {
-                    box.visibility = View.GONE
+                if (seen.add(box)) {
+                    val n = perGroup[group] ?: 0
+                    box.visibility = if (n > 0) View.VISIBLE else View.GONE
+                    if (box.childCount > 0) box.getChildAt(0).visibility = box.visibility
                 }
             }
         } else {
             val seen = HashSet<ViewGroup>()
             for ((_, _, group) in filtered) {
                 val box = group.parent as? ViewGroup ?: continue
-                if (seen.add(box)) box.visibility = View.VISIBLE
+                if (seen.add(box)) {
+                    box.visibility = View.VISIBLE
+                    if (box.childCount > 0) box.getChildAt(0).visibility = View.VISIBLE
+                }
             }
         }
     }
