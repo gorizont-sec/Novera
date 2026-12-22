@@ -51,8 +51,9 @@ runCatching {
         val (rcApply, outApply) = runCmd(listOf("git", "apply", "--whitespace=nowarn", "--exclude=app/build.gradle.kts", patchFile.absolutePath))
         check(rcApply == 0) { "git apply gagal: ${outApply.take(600)}" }
         bootstrapMarker.writeText("applied")
-        val (rcAdd, outAdd) = runCmd(listOf("git", "add", "-A", "--", ":(exclude)*.log", ":(exclude).gradle", ":(exclude).kotlin"))
+        val (rcAdd, outAdd) = runCmd(listOf("git", "add", "-A"))
         check(rcAdd == 0) { "git add gagal: ${outAdd.take(600)}" }
+        runCmd(listOf("git", "reset", "-q", "--", "*.log", ".kotlin"))
         val (rcCommit, outCommit) = runCmd(listOf(
             "git", "-c", "user.name=github-actions[bot]", "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
             "commit", "-m", "v0.9.31: ekstensi YouTube Music + perbaikan lagu internet penuh, versionCode 32"
