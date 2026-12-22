@@ -174,7 +174,7 @@ class M3BerandaFragment : Fragment() {
         if (tracks.isEmpty()) return
         MusicPlayer.shuffle = true
         val t = tracks[java.util.Random().nextInt(tracks.size)]
-        Ext.demoToast(requireContext(), getString(R.string.music_cd_shuffle) + ": ON")
+        Ext.toast(requireContext(), getString(R.string.music_cd_shuffle) + ": ON")
         playDemo(t)
     }
 
@@ -333,7 +333,7 @@ class M3BerandaFragment : Fragment() {
     /** Putar lagu internet: pratinjau -> cocokkan versi penuh (pola MusicNetActivity). */
     private fun playNet(t: MusicTrack, queue: List<MusicTrack>) {
         val a = activity ?: return
-        if (!t.netFull) Ext.demoToast(a, getString(R.string.music_net_upgrading))
+        if (!t.netFull) Ext.toast(a, getString(R.string.music_net_upgrading))
         MusicNet.withFullStream(t) { first ->
             if (!isAdded || isDetached) return@withFullStream
             MusicPlayer.play(first, queue)

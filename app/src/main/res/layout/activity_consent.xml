@@ -50,7 +50,7 @@
                     <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:layout_marginTop="10dp" android:textSize="12.5sp" android:lineSpacingExtra="3dp"
                         android:textColor="@color/text_secondary"
-                        android:text="• Gunakan Novera secara pribadi dan sah untuk karya tulismu sendiri.\n• Konten yang kamu tulis adalah milikmu; prototype tidak mengunggah naskah ke server.\n• Layanan cloud mengikuti ketentuan penyedia saat integrasi nyata aktif.\n• Penyalahgunaan dapat membekukan akses fitur cloud."/>
+                        android:text="• Gunakan Novera secara pribadi dan sah untuk karya tulismu sendiri.\n• Konten yang kamu tulis adalah milikmu; Novera tidak mengunggah naskah ke server.\n• Layanan cloud mengikuti ketentuan penyedia saat integrasi nyata aktif.\n• Penyalahgunaan dapat membekukan akses fitur cloud."/>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -73,7 +73,7 @@
                     <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:layout_marginTop="10dp" android:textSize="12.5sp" android:lineSpacingExtra="3dp"
                         android:textColor="@color/text_secondary"
-                        android:text="• Naskah, karakter, dan worldbuilding tersimpan di perangkat (offline-first).\n• Data cloud hanya diunggah setelah backup diaktifkan.\n• Prototype tidak mengumpulkan data pribadi.\n• Kamu dapat mengekspor atau menghapus seluruh data kapan saja."/>
+                        android:text="• Naskah, karakter, dan worldbuilding tersimpan di perangkat (offline-first).\n• Data cloud hanya diunggah setelah backup diaktifkan.\n• Novera tidak mengumpulkan data pribadi.\n• Kamu dapat mengekspor atau menghapus seluruh data kapan saja."/>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

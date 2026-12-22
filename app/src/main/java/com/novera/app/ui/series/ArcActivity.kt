@@ -134,7 +134,7 @@ class ArcActivity : AppCompatActivity() {
                 val ch = loose[which - 1]
                 ch.arcId = aid
                 world.update(ch)
-                Ext.demoToast(this, "Bab dipindahkan ke Arc")
+                Ext.toast(this, "Bab dipindahkan ke Arc")
                 renderChapters(vid)
             }
         }
@@ -159,7 +159,7 @@ class ArcActivity : AppCompatActivity() {
                     a.goal = values[1]; a.period = values[2]
                     world.update(a)
                 }
-                Ext.demoToast(this, "Arc diperbarui")
+                Ext.toast(this, "Arc diperbarui")
                 recreate()
             }; true
         }
@@ -167,7 +167,7 @@ class ArcActivity : AppCompatActivity() {
             Dialogs.confirm(this, "Hapus Arc?",
                 "Arc \u201c$title\u201d akan dihapus sebagai pengelompokan. Bab di dalamnya TIDAK ikut terhapus — mereka berpindah ke daftar \u201cBab tanpa Arc\u201d.") {
                 world.deleteArc(aid)
-                Ext.demoToast(this, "Arc dihapus — Bab aman")
+                Ext.toast(this, "Arc dihapus — Bab aman")
                 finish()
             }; true
         }

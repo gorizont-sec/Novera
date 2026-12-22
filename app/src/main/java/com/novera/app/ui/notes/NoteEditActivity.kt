@@ -44,7 +44,7 @@ class NoteEditActivity : AppCompatActivity() {
             pinned = !pinned
             pinnedState = pinned
             ivPin.setColorFilter(getColor(if (pinned) R.color.gold_text else R.color.text_secondary))
-            Ext.demoToast(this, if (pinned) "Catatan disematkan" else "Sematan dilepas")
+            Ext.toast(this, if (pinned) "Catatan disematkan" else "Sematan dilepas")
         }
         findViewById<View>(R.id.btnLink).setOnClickListener {
             Dialogs.info(this, "Hubungkan catatan",

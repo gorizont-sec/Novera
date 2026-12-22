@@ -427,7 +427,7 @@
     <string name="music_repo_toast_on">%1$s terpasang — kembali di pencarian &amp; sheet unduhan.</string>
     <string name="music_repo_toast_off">%1$s dilepas — hilang dari pencarian &amp; sheet unduhan.</string>
     <string name="music_repo_soon_toast">%1$s belum tersedia — masuk di rilis berikutnya.</string>
-    <string name="music_repo_note">Berfungsi penuh: Audius, Internet Archive &amp; Wikimedia Commons (unduhan lagu penuh legal), MusicBrainz (metadata global), Radio Browser (siaran langsung), Apple Music &amp; Deezer (metadata + preview 30 dtk). Tanpa API key, HTTPS saja.</string>
+    <string name="music_repo_note">Berfungsi penuh: Audius, Internet Archive <string name="music_repo_note">Berfungsi penuh: Audius, Internet Archive &amp; Wikimedia Commons (unduhan lagu penuh legal), MusicBrainz (metadata global), Radio Browser (siaran langsung), Apple Music &amp; Deezer (metadata + preview 30 dtk). Tanpa API key, HTTPS saja.</string>amp; Wikimedia Commons (unduhan lagu penuh legal), MusicBrainz (metadata global), Radio Browser (siaran langsung), YouTube Music (streaming penuh via Piped), Apple Music <string name="music_repo_note">Berfungsi penuh: Audius, Internet Archive &amp; Wikimedia Commons (unduhan lagu penuh legal), MusicBrainz (metadata global), Radio Browser (siaran langsung), Apple Music &amp; Deezer (metadata + preview 30 dtk). Tanpa API key, HTTPS saja.</string>amp; Deezer (metadata + preview 30 dtk). Tanpa API key, HTTPS saja.</string>
 
     <!-- ===== v0.9.11: provider Internet Archive ===== -->
     <string name="music_ia_not_found">Tidak menemukan versi lagu ini di Internet Archive.</string>

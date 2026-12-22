@@ -44,7 +44,7 @@ class MusicFolderDetailActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnShuffle).setOnClickListener {
             MusicPlayer.shuffle = true
             tracks.firstOrNull()?.let { MusicSheets.playTrackDemo(this, it, tracks) }
-            Ext.demoToast(this, getString(R.string.music_act_shuffle))
+            Ext.toast(this, getString(R.string.music_act_shuffle))
         }
         findViewById<View>(R.id.btnOverflow).setOnClickListener { v ->
             val pm = PopupMenu(this, v)
@@ -81,8 +81,8 @@ class MusicFolderDetailActivity : AppCompatActivity() {
             onMore = { t ->
                 MusicSheets.trackActions(this, t,
                     onPlay = { MusicSheets.playTrackDemo(this, t, tracks) },
-                    onPlayNext = { MusicPlayer.playNextInQueue(t); Ext.demoToast(this, getString(R.string.music_act_play_next)) },
-                    onAddQueue = { MusicPlayer.addToQueue(t); Ext.demoToast(this, getString(R.string.music_act_add_queue)) },
+                    onPlayNext = { MusicPlayer.playNextInQueue(t); Ext.toast(this, getString(R.string.music_act_play_next)) },
+                    onAddQueue = { MusicPlayer.addToQueue(t); Ext.toast(this, getString(R.string.music_act_add_queue)) },
                     onAddPlaylist = { Ext.go(this, MusicPickerActivity::class.java, "mode" to MusicPickerActivity.MODE_ADD_TO_PLAYLIST, "tid" to t.id) },
                     onDetails = { MusicSheets.trackDetails(this, t) },
                     onOpenAlbum = { t.albumId?.let { a -> Ext.go(this, MusicAlbumDetailActivity::class.java, "aid" to a) } },

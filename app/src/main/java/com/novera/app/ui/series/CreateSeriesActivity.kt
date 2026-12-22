@@ -66,7 +66,7 @@ class CreateSeriesActivity : AppCompatActivity() {
             preview.variant = coverVariant; preview.title = etTitle.text.toString().ifBlank { "Pratinjau" }
             preview.invalidate()
         }
-        findViewById<Button>(R.id.btnUpload).setOnClickListener { Dialogs.coverPickerDemo(this) }
+        findViewById<Button>(R.id.btnUpload).setOnClickListener { Dialogs.coverPickerInfo(this) }
         etTitle.setOnTextChangedListener { preview.title = it.ifBlank { "Pratinjau" }; preview.invalidate() }
 
         findViewById<Button>(R.id.btnCancel).setOnClickListener { finish() }
@@ -87,7 +87,7 @@ class CreateSeriesActivity : AppCompatActivity() {
                     s.tags = tags; s.genre = genres.toList(); s.cover = coverVariant
                     w.update(s)
                 }
-                Ext.demoToast(this, "Metadata Series diperbarui")
+                Ext.toast(this, "Metadata Series diperbarui")
             } else {
                 w.createSeries(
                     title = title, genres = genres.toList(), tags = tags,
@@ -95,7 +95,7 @@ class CreateSeriesActivity : AppCompatActivity() {
                     status = statusKey(spStatus.selectedItemPosition),
                     language = spLang.selectedItem.toString(), cover = coverVariant
                 )
-                Ext.demoToast(this, "Series dibuat")
+                Ext.toast(this, "Series dibuat")
             }
             finish()
         }

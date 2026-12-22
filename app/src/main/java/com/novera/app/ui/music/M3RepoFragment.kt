@@ -132,12 +132,12 @@ class M3RepoFragment : Fragment() {
                 e.name + "\n\n" + getString(R.string.m3_repo_uninstall_body),
                 getString(R.string.m3_repo_uninstall_pos)) {
                 MusicRepo.setInstalled(ctx, e.id, false)
-                Ext.demoToast(act, e.name + " · " + getString(R.string.m3_repo_install))
+                Ext.toast(act, e.name + " · " + getString(R.string.m3_repo_install))
                 render()
             }
         } else {
             MusicRepo.setInstalled(ctx, e.id, true)
-            Ext.demoToast(act, e.name + " · " + getString(R.string.m3_repo_installed))
+            Ext.toast(act, e.name + " · " + getString(R.string.m3_repo_installed))
             render()
         }
     }
@@ -148,7 +148,7 @@ class M3RepoFragment : Fragment() {
             listOf(Triple(getString(R.string.m3_repo_url_hint),
                 MusicRepo.repoUrl(ctx), false))) { values ->
             MusicRepo.setRepoUrl(ctx, values.getOrNull(0) ?: "")
-            Ext.demoToast(ctx, getString(R.string.m3_repo_url_saved))
+            Ext.toast(ctx, getString(R.string.m3_repo_url_saved))
             render()
         }
     }

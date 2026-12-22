@@ -77,7 +77,7 @@ object MusicSheets {
                 setOnClickListener {
                     sheet.dismiss()
                     if (it2.enabled) it2.onClick?.invoke()
-                    else com.novera.app.util.Ext.demoToast(activity, activity.getString(R.string.music_coming_soon))
+                    else com.novera.app.util.Ext.toast(activity, activity.getString(R.string.music_coming_soon))
                 }
             }
             row.addView(ImageView(activity).apply {
@@ -120,7 +120,7 @@ object MusicSheets {
             bindRow(fav, 0) {
                 sheet.dismiss()
                 com.novera.app.util.MusicUserStore.setFavorite(track, !track.favorite)
-                com.novera.app.util.Ext.demoToast(activity, if (track.favorite)
+                com.novera.app.util.Ext.toast(activity, if (track.favorite)
                     activity.getString(R.string.music_act_favorite_add) else activity.getString(R.string.music_act_favorite_remove))
             }
             if (com.novera.app.util.MusicAvailability.isMissing(track)) {
@@ -275,7 +275,7 @@ object MusicSheets {
                     setTextColor(activity.getColor(R.color.text_secondary))
                     setOnClickListener {
                         MusicPlayer.SleepTimer.start(m, false)
-                        com.novera.app.util.Ext.demoToast(activity, activity.getString(R.string.music_sleep_started, m))
+                        com.novera.app.util.Ext.toast(activity, activity.getString(R.string.music_sleep_started, m))
                         render()
                     }
                 }
@@ -314,10 +314,10 @@ object MusicSheets {
                 val m = et.text.toString().toIntOrNull()
                 if (m != null && m in 1..600) {
                     MusicPlayer.SleepTimer.start(m, stopAndEnd)
-                    com.novera.app.util.Ext.demoToast(activity, activity.getString(R.string.music_sleep_started, m))
+                    com.novera.app.util.Ext.toast(activity, activity.getString(R.string.music_sleep_started, m))
                     render()
                 } else {
-                    com.novera.app.util.Ext.demoToast(activity, "Masukkan menit 1–600")
+                    com.novera.app.util.Ext.toast(activity, "Masukkan menit 1–600")
                 }
             }
             sheet.setOnDismissListener { MusicPlayer.removeListener(l) }
@@ -371,7 +371,7 @@ object MusicSheets {
     /** Aksi pemutaran demo yang sama untuk semua layar (dengan dialog format tidak didukung). */
     fun playTrackDemo(activity: Activity, track: MusicTrack, queue: List<MusicTrack>? = null, fromWriting: Boolean = false) {
         if (MusicFlags.demoPlaybackError && MusicFlags.demoContent) {
-            com.novera.app.util.Ext.demoToast(activity, activity.getString(R.string.music_playback_error_title))
+            com.novera.app.util.Ext.toast(activity, activity.getString(R.string.music_playback_error_title))
             MusicPlayer.play(track, queue ?: listOf(track))
             return
         }
@@ -582,7 +582,7 @@ object MusicSheets {
         }, LinearLayout.LayoutParams(16.dp(activity), 16.dp(activity)))
         row.setOnClickListener {
             if (enabled) onClick?.invoke()
-            else disabledMsg?.let { m -> com.novera.app.util.Ext.demoToast(activity, m) }
+            else disabledMsg?.let { m -> com.novera.app.util.Ext.toast(activity, m) }
         }
         return row
     }
@@ -674,7 +674,7 @@ object MusicSheets {
                 activity.getString(R.string.music_np_btn_dynbar) + ": " + if (dynOn) "ON" else "OFF",
                 action = {
                     com.novera.app.data.MusicMockData.prefDynamicBar = !dynOn
-                    Ext.demoToast(activity, activity.getString(R.string.music_np_btn_dynbar) + ": " +
+                    Ext.toast(activity, activity.getString(R.string.music_np_btn_dynbar) + ": " +
                         if (!dynOn) "ON" else "OFF")
                     com.novera.app.util.MusicPlayer.refreshUi()
                 }),
@@ -732,7 +732,7 @@ object MusicSheets {
         com.novera.app.util.MusicLyrics.load(t) { doc ->
             val body = doc?.lines?.joinToString("\n") { it.text.trim() }?.trim() ?: ""
             if (body.isEmpty()) {
-                Ext.demoToast(activity, activity.getString(R.string.music_share_no_lyrics))
+                Ext.toast(activity, activity.getString(R.string.music_share_no_lyrics))
             } else {
                 val artist = t.netArtist
                     ?: MusicMockData.artist(t.artistId)?.name
@@ -758,7 +758,7 @@ object MusicSheets {
                 addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
             })
         } catch (e: Exception) {
-            Ext.demoToast(activity, activity.getString(R.string.music_menu_external_none))
+            Ext.toast(activity, activity.getString(R.string.music_menu_external_none))
         }
     }
 
@@ -907,7 +907,7 @@ object MusicSheets {
                     val src = selected ?: return@setOnClickListener
                     sheet.dismiss()
                     com.novera.app.util.MusicNetSources.downloadFromSource(activity, track, src, q.id) { _, msg ->
-                        Ext.demoToast(activity, msg)
+                        Ext.toast(activity, msg)
                     }
                 }
                 qualWrap.addView(qRow, LinearLayout.LayoutParams(
@@ -954,7 +954,7 @@ object MusicSheets {
                         paintSources()
                         paintQualities()
                     } else {
-                        Ext.demoToast(activity, activity.getString(R.string.music_dl_preview_only, ext.name))
+                        Ext.toast(activity, activity.getString(R.string.music_dl_preview_only, ext.name))
                     }
                 }
                 rowLl!!.addView(ch, LinearLayout.LayoutParams(

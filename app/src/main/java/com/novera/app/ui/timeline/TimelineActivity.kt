@@ -54,7 +54,7 @@ class TimelineActivity : AppCompatActivity() {
 
     private fun filterSheet() {
         Dialogs.info(this, "Filter Timeline",
-            "Filter berdasarkan Volume, Season, Arc, karakter, dan lokasi akan aktif pada tahap implementasi. Prototype menyediakan filter periode di baris atas.")
+            "Filter berdasarkan Volume, Season, Arc, karakter, dan lokasi akan aktif pada tahap implementasi. Filter periode tersedia di baris atas.")
     }
 
     private fun render() {
@@ -91,7 +91,7 @@ class TimelineActivity : AppCompatActivity() {
         )) { values ->
             val name = values[0].ifBlank { "Event baru" }
             world.addTimelineEvent(values[1].ifBlank { "Periode belum diatur" }, name, values[2])
-            Ext.demoToast(this, "Event ditambahkan")
+            Ext.toast(this, "Event ditambahkan")
             filter = "Semua"; buildChips(); render()
         }
     }

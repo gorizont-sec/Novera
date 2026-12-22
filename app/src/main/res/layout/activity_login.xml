@@ -21,7 +21,7 @@
             android:textSize="12.5sp" android:textColor="@color/text_tertiary"/>
 
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="Prototype — tidak ada autentikasi sungguhan" android:textSize="11.5sp"
+            android:text="Mode lokal — profil tersimpan di perangkat" android:textSize="11.5sp"
             android:textStyle="bold" android:textColor="@color/cyan" android:gravity="center"
             android:background="@drawable/bg_badge_demo"
             android:paddingTop="7dp" android:paddingBottom="7dp"/>

@@ -84,7 +84,7 @@ class MusicRepoActivity : AppCompatActivity() {
             .setView(box)
             .setPositiveButton(R.string.music_act_save) { _, _ ->
                 MusicRepo.setRepoUrl(this, box.text.toString())
-                Ext.demoToast(this, getString(R.string.music_repo_link_saved))
+                Ext.toast(this, getString(R.string.music_repo_link_saved))
             }
             .setNegativeButton(R.string.music_act_cancel, null)
             .show()
@@ -114,7 +114,7 @@ class MusicRepoActivity : AppCompatActivity() {
                     h.action.alpha = 1f
                     h.action.setOnClickListener {
                         MusicRepo.setInstalled(this@MusicRepoActivity, ext.id, false)
-                        Ext.demoToast(this@MusicRepoActivity,
+                        Ext.toast(this@MusicRepoActivity,
                             getString(R.string.music_repo_toast_off, ext.name))
                         refresh()
                     }
@@ -125,7 +125,7 @@ class MusicRepoActivity : AppCompatActivity() {
                     h.action.setBackgroundResource(R.drawable.bg_pill_soft)
                     h.action.alpha = 0.5f
                     h.action.setOnClickListener {
-                        Ext.demoToast(this@MusicRepoActivity,
+                        Ext.toast(this@MusicRepoActivity,
                             getString(R.string.music_repo_soon_toast, ext.name))
                     }
                 }
@@ -136,7 +136,7 @@ class MusicRepoActivity : AppCompatActivity() {
                     h.action.alpha = 1f
                     h.action.setOnClickListener {
                         MusicRepo.setInstalled(this@MusicRepoActivity, ext.id, true)
-                        Ext.demoToast(this@MusicRepoActivity,
+                        Ext.toast(this@MusicRepoActivity,
                             getString(R.string.music_repo_toast_on, ext.name))
                         refresh()
                     }

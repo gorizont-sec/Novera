@@ -56,7 +56,7 @@ class EditCharacterActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnSubmit).setOnClickListener {
             val name = findViewById<EditText>(R.id.etName).text.toString().trim()
             if (name.isEmpty()) {
-                Ext.demoToast(this, "Nama karakter wajib diisi")
+                Ext.toast(this, "Nama karakter wajib diisi")
                 return@setOnClickListener
             }
             if (chid == null) {
@@ -76,7 +76,7 @@ class EditCharacterActivity : AppCompatActivity() {
                     notes = findViewById<EditText>(R.id.etNotes).text.toString().trim(),
                     portrait = world.characters.size % 5
                 )
-                Ext.demoToast(this, "Karakter dibuat")
+                Ext.toast(this, "Karakter dibuat")
             } else {
                 world.character(chid!!)?.let { c ->
                     c.name = name
@@ -94,7 +94,7 @@ class EditCharacterActivity : AppCompatActivity() {
                     c.notes = findViewById<EditText>(R.id.etNotes).text.toString().trim()
                     world.update(c)
                 }
-                Ext.demoToast(this, "Profil karakter diperbarui")
+                Ext.toast(this, "Profil karakter diperbarui")
             }
             finish()
         }

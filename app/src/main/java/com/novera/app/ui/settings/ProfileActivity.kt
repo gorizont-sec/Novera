@@ -40,11 +40,11 @@ class ProfileActivity : SimpleSettingsActivity() {
             Dialogs.formSheet(this, "Edit Profil", listOf(
                 Triple("Nama tampilan", u.name, false)
             )) { values ->
-                if (values[0].isNotBlank()) Ext.demoToast(this, "Profil diperbarui")
+                if (values[0].isNotBlank()) Ext.toast(this, "Profil diperbarui")
             }
         }
         rowLink(content, "Kelola akun Google", "Belum terhubung — tersedia setelah Google Sign-In diaktifkan") {
-            Ext.demoToast(this, "Kelola akun Google")
+            Ext.toast(this, "Kelola akun Google")
         }
         label(content, "PENYIMPANAN AKUN")
         rowLink(content, "Backup & Cloud", "Status penyimpanan akun") {
@@ -52,11 +52,11 @@ class ProfileActivity : SimpleSettingsActivity() {
         }
         rowLink(content, "Keluar akun", "Konfirmasi sebelum keluar", ) {
             Dialogs.logout(this) {
-                Ext.demoToast(this, "Keluar")
+                Ext.toast(this, "Keluar")
                 Ext.go(this, com.novera.app.ui.auth.LoginActivity::class.java)
                 finishAffinity()
             }
         }
-        noteBox(content, "Kata sandi tidak pernah ditampilkan di layar profil. Tidak ada password yang diminta, disimpan, atau ditransmisikan pada prototype ini.")
+        noteBox(content, "Kata sandi tidak pernah ditampilkan di layar profil. Tidak ada password yang diminta, disimpan, atau ditransmisikan ke mana pun.")
     }
 }

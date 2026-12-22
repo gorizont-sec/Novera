@@ -78,7 +78,7 @@ class ImportExportActivity : AppCompatActivity() {
                 t.setBackgroundResource(R.drawable.bg_chip)
                 t.setTextColor(getColor(if (idx == fmtIdx && !planned) R.color.gold_text else R.color.text_secondary))
                 t.setOnClickListener {
-                    if (planned) Ext.demoToast(this, "EPUB direncanakan — menunggu konfirmasi engineering")
+                    if (planned) Ext.toast(this, "EPUB direncanakan — menunggu konfirmasi engineering")
                     else { fmtIdx = idx; renderChips(); renderScope() }
                 }
                 chips.addView(t, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { rightMargin = (8 * dip).toInt() })
@@ -112,7 +112,7 @@ class ImportExportActivity : AppCompatActivity() {
         }
 
         findViewById<View>(R.id.btnImport).setOnClickListener {
-            Ext.demoToast(this, "Pemilih file perangkat (SAF) aktif pada tahap implementasi")
+            Ext.toast(this, "Pemilih file perangkat (SAF) aktif pada tahap implementasi")
             findViewById<TextView>(R.id.tvImportFile).text = "naskah-impor.docx (contoh)"
         }
     }

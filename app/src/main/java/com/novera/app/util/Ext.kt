@@ -64,8 +64,8 @@ object Ext {
         ctx.startActivity(i)
     }
 
-    /** Toast biasa untuk aksi nyata. Tidak menambah label "(Demo)". */
-    fun demoToast(ctx: Context, msg: String) =
+    /** Toast pendek dengan pesan netral (tanpa label tambahan apa pun). */
+    fun toast(ctx: Context, msg: String) =
         Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
 }
 

@@ -70,7 +70,7 @@ object FaqCatalog {
         Item(
             "Privasi",
             "Apakah Novera mengirim data ke internet?",
-            "Tidak. Prototype ini tidak mengunggah naskah. Pemeriksaan pembaruan hanya menghubungi GitHub Releases."
+            "Tidak. Novera tidak mengunggah naskah. Pemeriksaan pembaruan hanya menghubungi GitHub Releases."
         ),
         Item(
             "Privasi",

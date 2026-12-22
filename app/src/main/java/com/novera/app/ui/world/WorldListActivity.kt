@@ -57,7 +57,7 @@ class WorldListActivity : AppCompatActivity() {
                 Dialogs.confirm(this, "Hapus entri?",
                     "Entri \u201c${e.name}\u201d akan dihapus dari kategori ${e.cat} (data sementara, tidak tersimpan permanen). " +
                         "Entri lain yang berelasi tidak ikut terhapus.") {
-                    world.deleteWorldEntry(e.id); Ext.demoToast(this, "Entri dihapus"); render()
+                    world.deleteWorldEntry(e.id); Ext.toast(this, "Entri dihapus"); render()
                 }
             })
     }
@@ -69,7 +69,7 @@ class WorldListActivity : AppCompatActivity() {
             Triple("Catatan (opsional)", "", true)
         )) { values ->
             world.addWorldEntry(cat, values[0].ifBlank { "Entri baru" }, values[1], values[2])
-            Ext.demoToast(this, "Entri ditambahkan")
+            Ext.toast(this, "Entri ditambahkan")
             render()
         }
     }
@@ -82,7 +82,7 @@ class WorldListActivity : AppCompatActivity() {
         )) { values ->
             e.name = values[0].ifBlank { e.name }; e.desc = values[1]; e.notes = values[2]
             world.update(e)
-            Ext.demoToast(this, "Entri diperbarui")
+            Ext.toast(this, "Entri diperbarui")
             render()
         }
     }

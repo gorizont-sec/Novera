@@ -73,7 +73,7 @@ class MusicNowPlayingActivity : AppCompatActivity() {
         findViewById<ImageButton>(R.id.npPrev).setOnClickListener { MusicPlayer.prev() }
         findViewById<ImageButton>(R.id.npShuffle).setOnClickListener {
             MusicPlayer.shuffle = !MusicPlayer.shuffle
-            Ext.demoToast(this, getString(R.string.music_cd_shuffle) + ": " +
+            Ext.toast(this, getString(R.string.music_cd_shuffle) + ": " +
                 if (MusicPlayer.shuffle) "ON" else "OFF")
             render()
         }
@@ -89,7 +89,7 @@ class MusicNowPlayingActivity : AppCompatActivity() {
             val c = MusicPlayer.current ?: return@setOnClickListener
             // M5: favorit juga ditulis ke Room (bertahan setelah restart).
             com.novera.app.util.MusicUserStore.setFavorite(c, !c.favorite)
-            Ext.demoToast(this, getString(if (c.favorite) R.string.music_act_favorite_add
+            Ext.toast(this, getString(if (c.favorite) R.string.music_act_favorite_add
             else R.string.music_act_favorite_remove))
             render()
         }
@@ -100,7 +100,7 @@ class MusicNowPlayingActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnNpLyrics).setOnClickListener { toggleLyrics() }
         // Tombol terjemahan: JUJUR — belum ada sumber terjemahan.
         findViewById<View>(R.id.btnNpTranslate).setOnClickListener {
-            Ext.demoToast(this, getString(R.string.m3_lyrics_unavailable))
+            Ext.toast(this, getString(R.string.m3_lyrics_unavailable))
         }
         // Gulir manual pengguna menahan auto-scroll beberapa saat.
         findViewById<NestedScrollView>(R.id.lyricsScroll).setOnTouchListener { _, ev ->

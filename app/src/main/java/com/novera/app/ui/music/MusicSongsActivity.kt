@@ -106,8 +106,8 @@ class MusicSongsActivity : AppCompatActivity() {
     private fun trackMenu(t: com.novera.app.data.MusicTrack, all: List<com.novera.app.data.MusicTrack>) {
         MusicSheets.trackActions(this, t,
             onPlay = { MusicSheets.playTrackDemo(this, t, all) },
-            onPlayNext = { MusicPlayer.playNextInQueue(t); Ext.demoToast(this, getString(R.string.music_act_play_next)) },
-            onAddQueue = { MusicPlayer.addToQueue(t); Ext.demoToast(this, getString(R.string.music_act_add_queue)) },
+            onPlayNext = { MusicPlayer.playNextInQueue(t); Ext.toast(this, getString(R.string.music_act_play_next)) },
+            onAddQueue = { MusicPlayer.addToQueue(t); Ext.toast(this, getString(R.string.music_act_add_queue)) },
             onAddPlaylist = { Ext.go(this, MusicPickerActivity::class.java, "mode" to MusicPickerActivity.MODE_ADD_TO_PLAYLIST, "tid" to t.id) },
             onDetails = { MusicSheets.trackDetails(this, t) },
             onOpenAlbum = { t.albumId?.let { a -> Ext.go(this, MusicAlbumDetailActivity::class.java, "aid" to a) } },

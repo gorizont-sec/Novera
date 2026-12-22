@@ -141,7 +141,7 @@ class MusicWritingAmbienceActivity : AppCompatActivity() {
                     MusicMockData.prefWritingSessionMin = m
                     MusicPlayer.WritingSession.reset()
                     buildSessionChips(); render()
-                } else Ext.demoToast(this, "Masukkan menit 1–600")
+                } else Ext.toast(this, "Masukkan menit 1–600")
             }
             .setNegativeButton(R.string.music_act_cancel, null)
             .show()
@@ -251,8 +251,8 @@ class MusicWritingAmbienceActivity : AppCompatActivity() {
                         MusicMockData.lastWritingTrackId = t.id
                         MusicSheets.playTrackDemo(this, t, list, fromWriting = true)
                     },
-                    onPlayNext = { MusicPlayer.playNextInQueue(t); Ext.demoToast(this, getString(R.string.music_act_play_next)) },
-                    onAddQueue = { MusicPlayer.addToQueue(t); Ext.demoToast(this, getString(R.string.music_act_add_queue)) },
+                    onPlayNext = { MusicPlayer.playNextInQueue(t); Ext.toast(this, getString(R.string.music_act_play_next)) },
+                    onAddQueue = { MusicPlayer.addToQueue(t); Ext.toast(this, getString(R.string.music_act_add_queue)) },
                     onAddPlaylist = { Ext.go(this, MusicPickerActivity::class.java, "mode" to MusicPickerActivity.MODE_ADD_TO_PLAYLIST, "tid" to t.id) },
                     onDetails = { MusicSheets.trackDetails(this, t) },
                     onOpenAlbum = { t.albumId?.let { a -> Ext.go(this, MusicAlbumDetailActivity::class.java, "aid" to a) } },

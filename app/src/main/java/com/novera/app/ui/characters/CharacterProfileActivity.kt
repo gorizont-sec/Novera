@@ -134,7 +134,7 @@ class CharacterProfileActivity : AppCompatActivity() {
                     c.versions.add(com.novera.app.data.CharVersion(id,
                         values[0].ifBlank { "Versi ${c.versions.size + 1}" },
                         values[1].toIntOrNull() ?: c.age, values[2], ""))
-                    Ext.demoToast(this@CharacterProfileActivity, "Versi penampilan ditambahkan")
+                    Ext.toast(this@CharacterProfileActivity, "Versi penampilan ditambahkan")
                     render(c)
                 }
             }

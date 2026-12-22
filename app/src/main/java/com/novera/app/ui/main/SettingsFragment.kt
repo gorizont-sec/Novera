@@ -121,7 +121,7 @@ class SettingsFragment : Fragment() {
         }
         v.findViewById<View>(R.id.rowLogout).setOnClickListener {
             Dialogs.logout(requireContext()) {
-                Ext.demoToast(requireContext(), "Keluar")
+                Ext.toast(requireContext(), "Keluar")
                 Ext.go(requireContext(), com.novera.app.ui.auth.LoginActivity::class.java)
                 requireActivity().finishAffinity()
             }

@@ -32,7 +32,7 @@ class CreateSeasonActivity : AppCompatActivity() {
             }
             world.createSeason(vid, etNo.text.toString().toIntOrNull() ?: 1, title,
                 findViewById<EditText>(R.id.etSummary).text.toString().trim(), "draft")
-            Ext.demoToast(this, "Season dibuat")
+            Ext.toast(this, "Season dibuat")
             finish()
         }
     }

@@ -25,7 +25,7 @@ class NotificationsActivity : SimpleSettingsActivity() {
             setTextColor(getColor(R.color.gold_text)); minHeight = dp(40); gravity = android.view.Gravity.CENTER_VERTICAL
             setOnClickListener {
                 world.activity.forEach { it.unread = false }
-                Ext.demoToast(this@NotificationsActivity, "Semua dibaca")
+                Ext.toast(this@NotificationsActivity, "Semua dibaca")
                 renderList()
             }
         }, android.widget.LinearLayout.LayoutParams(

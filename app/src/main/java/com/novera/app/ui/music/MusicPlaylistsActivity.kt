@@ -67,7 +67,7 @@ class MusicPlaylistsActivity : AppCompatActivity() {
             onEdit = { Ext.go(this, MusicPlaylistEditActivity::class.java, "pid" to pl.id) },
             onToWriting = {
                 MusicMockData.lastWritingPlaylistId = pl.id
-                Ext.demoToast(this, getString(R.string.music_act_to_writing))
+                Ext.toast(this, getString(R.string.music_act_to_writing))
             },
             onDelete = {
                 com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
@@ -77,7 +77,7 @@ class MusicPlaylistsActivity : AppCompatActivity() {
                     .setPositiveButton(R.string.music_act_delete) { _, _ ->
                         com.novera.app.util.MusicUserStore.deletePlaylist(pl.id)
                         if (MusicMockData.lastWritingPlaylistId == pl.id) MusicMockData.lastWritingPlaylistId = null
-                        Ext.demoToast(this, getString(R.string.music_pl_deleted))
+                        Ext.toast(this, getString(R.string.music_pl_deleted))
                         render()
                     }
                     .show()

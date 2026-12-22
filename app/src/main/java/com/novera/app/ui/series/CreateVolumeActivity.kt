@@ -70,7 +70,7 @@ class CreateVolumeActivity : AppCompatActivity() {
             preview.variant = coverVariant; preview.title = etTitle.text.toString().ifBlank { "Pratinjau" }
             preview.invalidate()
         }
-        findViewById<android.widget.Button>(R.id.btnUpload).setOnClickListener { Dialogs.coverPickerDemo(this) }
+        findViewById<android.widget.Button>(R.id.btnUpload).setOnClickListener { Dialogs.coverPickerInfo(this) }
         etTitle.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) { dirty = true }
@@ -92,11 +92,11 @@ class CreateVolumeActivity : AppCompatActivity() {
                     v.status = statusKey(spStatus.selectedItemPosition); v.cover = coverVariant
                     world.update(v)
                 }
-                Ext.demoToast(this, "Volume diperbarui")
+                Ext.toast(this, "Volume diperbarui")
             } else {
                 world.createVolume(sid, no, title, etSyn.text.toString().trim(),
                     statusKey(spStatus.selectedItemPosition), coverVariant)
-                Ext.demoToast(this, "Volume dibuat")
+                Ext.toast(this, "Volume dibuat")
             }
             finish()
         }

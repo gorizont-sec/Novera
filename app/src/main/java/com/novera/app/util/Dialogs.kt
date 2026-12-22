@@ -35,7 +35,7 @@ object Dialogs {
     }
 
     /** Simulasi tombol Google — BUKAN OAuth. Integrasi Google Sign-In di tahap engineering. */
-    fun googleDemo(ctx: android.content.Context, onProceed: () -> Unit) {
+    fun googleSignInInfo(ctx: android.content.Context, onProceed: () -> Unit) {
         MaterialAlertDialogBuilder(ctx)
             .setTitle("Masuk dengan Google")
             .setMessage("Google Sign-In belum aktif di perangkat ini: tidak ada OAuth, dan tidak ada kredensial yang diminta atau disimpan. Kamu bisa memakai Novera secara lokal.\n\nLanjutkan?")
@@ -46,15 +46,15 @@ object Dialogs {
 
     fun forgotPassword(ctx: android.content.Context) {
         info(ctx, "Lupa kata sandi",
-            "Alur reset kata sandi (email verifikasi, tautan reset) akan diimplementasikan pada tahap engineering. Pada prototype ini hanya desain alurnya.")
+            "Alur reset kata sandi (email verifikasi, tautan reset) akan diimplementasikan pada tahap engineering. Alurnya akan hadir di pembaruan berikutnya.")
     }
 
-    fun coverPickerDemo(ctx: android.content.Context) {
+    fun coverPickerInfo(ctx: android.content.Context) {
         info(ctx, "Unggah gambar",
             "Unggah gambar dari perangkat belum tersedia. Sementara, pilih salah satu gaya sampul bawaan Novera.")
     }
 
-    /** Dokumen ToS/Privacy versi demo. */
+    /** Dokumen ToS/Privacy (ditampilkan di layar pengaturan). */
     fun doc(ctx: android.content.Context, title: String, body: String) {
         val d = ctx.resources.displayMetrics.density
         val tv = TextView(ctx).apply {

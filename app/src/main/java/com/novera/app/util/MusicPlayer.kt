@@ -547,10 +547,47 @@ object MusicPlayer {
     }
 
     // ---------- engine MediaPlayer nyata ----------
+
+    /**
+     * v0.9.31: kait persiapan lagu internet SEBELUM diputar (diisi MusicNet.bindContext).
+     * Sebelumnya hanya tap pertama yang di-upgrade (M3Telusuri.playNet) — lagu berikutnya
+     * lewat auto-next/prev/jumpTo langsung di-start dengan data mentah: preview Apple/
+     * Deezer tetap 30 detik dan lagu YouTube Music belum ber-URL (tidak bunyi).
+     * Kait ini menyatukan semuanya: preview → versi penuh Audius, URL CDN Audius & YT
+     * di-segarkan. cb dipanggil di thread utama dengan lagu siap (atau asli bila gagal).
+     */
+    var prepareTrack: ((MusicTrack, cb: (MusicTrack) -> Unit) -> Unit)? = null
+
+    /** Id lagu yang sedang disiapkan — mencegah rekursi tak berujung saat hasil kait
+     *  sama dengan lagu asli (gagal jaringan). Id dihapus setelah cb, jadi pemutaran
+     *  BERIKUTNYA dari lagu yang sama tetap melewati kait (URL segar). */
+    private val preparing = HashSet<String>()
+
     private fun engineStart() {
         engineRelease()
         val t = current
         if (!realTrack(t)) return
+        // v0.9.31: lagu internet disiapkan dulu, baru engine jalan dengan URL final.
+        val hook = prepareTrack
+        if (hook != null && t!!.netProvider != null && !preparing.contains(t.id)) {
+            preparing.add(t.id)
+            hook(t) { up ->
+                handler.post {
+                    val cur = current
+                    if (cur == null || cur.id != t.id) {
+                        preparing.remove(t.id)
+                        return@post  // pengguna pindah lagu
+                    }
+                    if (up != t) {
+                        queue = queue.toMutableList().also { it[index] = up }
+                        publishQueue()
+                    }
+                    engineStart()          // putaran kedua: id masih di `preparing` → langsung main
+                    preparing.remove(t.id) // pemutaran berikutnya lewat kait lagi (URL segar)
+                }
+            }
+            return
+        }
         // M6: ExoPlayer di service adalah engine utama; MediaPlayer hanya cadangan
         // sebelum koneksi MediaController siap.
         if (MusicSession.connected) {

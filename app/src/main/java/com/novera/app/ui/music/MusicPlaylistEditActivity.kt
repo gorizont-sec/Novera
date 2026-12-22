@@ -55,11 +55,11 @@ class MusicPlaylistEditActivity : AppCompatActivity() {
                     // M5: perubahan nama/deskripsi ditulis ke Room.
                     com.novera.app.util.MusicUserStore.updatePlaylist(pl)
                 }
-                Ext.demoToast(this, getString(R.string.music_pl_saved))
+                Ext.toast(this, getString(R.string.music_pl_saved))
             } else {
                 com.novera.app.util.MusicUserStore.createPlaylist(
                     name, desc, getString(R.string.music_pl_updated_today))
-                Ext.demoToast(this, getString(R.string.music_pl_created))
+                Ext.toast(this, getString(R.string.music_pl_created))
             }
             finish()
         }

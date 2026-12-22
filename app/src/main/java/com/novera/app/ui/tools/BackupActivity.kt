@@ -69,13 +69,13 @@ class BackupActivity : AppCompatActivity() {
                 }
             } else {
                 BackupState.connected = false
-                Ext.demoToast(this, "Drive diputus")
+                Ext.toast(this, "Drive diputus")
                 renderState()
             }
         }
 
         findViewById<View>(R.id.btnBackupNow).setOnClickListener {
-            Ext.demoToast(this, "Backup berjalan…")
+            Ext.toast(this, "Backup berjalan…")
             btnConnect.postDelayed({
                 val entry = com.novera.app.data.BackupEntry("Hari ini · ${android.text.format.DateFormat.format("HH.mm", System.currentTimeMillis())}",
                     "4,3 MB", "Manual")
@@ -84,7 +84,7 @@ class BackupActivity : AppCompatActivity() {
                 BackupState.size = "4,3 MB"
                 renderState()
                 renderHistory()
-                Ext.demoToast(this, "Backup selesai — 4,3 MB")
+                Ext.toast(this, "Backup selesai — 4,3 MB")
             }, 1200)
         }
 
@@ -99,7 +99,7 @@ class BackupActivity : AppCompatActivity() {
             Dialogs.confirm(this, "Restore dari backup?",
                 "Data lokal akan ditimpa dengan backup \u201c${e.whenStr}\u201d (${e.size}). Tindakan ini dapat memengaruhi data yang belum dibackup.",
                 "Restore", danger = true) {
-                Ext.demoToast(this, "Restore selesai")
+                Ext.toast(this, "Restore selesai")
             }
         }
     }

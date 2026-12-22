@@ -13,7 +13,8 @@ import com.novera.app.R
  *   Audius (lagu penuh legal), Internet Archive (lagu penuh legal — lihat MusicArchive),
  *   Wikimedia Commons (lagu penuh legal — lihat MusicCommons),
  *   MusicBrainz (metadata global; versi penuh dicocokkan via Audius),
- *   Radio Browser (siaran langsung stasiun radio — lihat MusicRadio).
+ *   Radio Browser (siaran langsung stasiun radio — lihat MusicRadio),
+ *   YouTube Music (streaming lagu penuh via Piped publik — lihat MusicYt).
  *   Entri lain tampil jujur sebagai "Segera" (belum ada backend-nya).
  * - Status Terinstal tersimpan di SharedPreferences "music_repo" (Set id provider).
  *   Default: semua provider yang punya backend langsung terinstal — perilaku aplikasi
@@ -42,6 +43,8 @@ object MusicRepo {
     const val SRC_COMMON = "Wikimedia Commons"
     const val SRC_MB = "MusicBrainz"
     const val SRC_RADIO = "Radio Browser"
+    // v0.9.31: YouTube Music — streaming penuh via Piped publik (MusicYt)
+    const val SRC_YT = "YouTube Music"
 
     /** Satu ekstensi di layar Repo. */
     data class Ext(
@@ -85,7 +88,7 @@ object MusicRepo {
         else -> emptyList()  // Apple/Deezer/MB: preview/metadata saja; Radio: langsung, tidak diunduh
     }
 
-    /** Katalog resmi Novera (15 entri — 7 berfungsi penuh, 8 diumumkan jujur). */
+    /** Katalog resmi Novera (15 entri — 8 berfungsi penuh, 7 diumumkan jujur). */
     fun catalog(): List<Ext> = listOf(
         Ext(SRC_AUDIUS, "Audius", "v1.1.0",
             "Streaming & unduhan lagu PENUH gratis/legal dari musisi independen.",
@@ -109,6 +112,10 @@ object MusicRepo {
         Ext(SRC_RADIO, "Radio Browser", "v1.0.0",
             "Ribu stasiun radio dunia — putar siaran langsung tanpa unduhan.",
             KIND_METADATA, soon = false, icon = R.drawable.ic_globe),
+        // ---- v0.9.31: YouTube Music berfungsi penuh (streaming via Piped publik) ----
+        Ext(SRC_YT, "YouTube Music", "v2.4.9",
+            "Streaming lagu PENUH dari katalog YouTube Music (jaringan Piped publik) — putar langsung, tanpa unduhan.",
+            KIND_METADATA, soon = false, icon = R.drawable.ic_target),
         Ext("spotify", "Spotify Web", "v1.10.6",
             "Metadata katalog Spotify — menyusul di rilis berikutnya.",
             KIND_METADATA, soon = true, icon = R.drawable.ic_grid),
@@ -121,9 +128,6 @@ object MusicRepo {
         Ext("qobuz", "Qobuz", "v1.2.29",
             "Unduhan lossless hi-res — menyusul di rilis berikutnya.",
             KIND_DOWNLOAD, soon = true, icon = R.drawable.ic_star),
-        Ext("youtube", "YouTube Music", "v2.4.9",
-            "Metadata & unduhan audio — menyusul di rilis berikutnya.",
-            KIND_DOWNLOAD, soon = true, icon = R.drawable.ic_target),
         Ext("jiosaavn", "JioSaavn", "v1.0.10",
             "Pencarian & unduhan AAC — menyusul di rilis berikutnya.",
             KIND_DOWNLOAD, soon = true, icon = R.drawable.ic_sun),
@@ -144,6 +148,9 @@ object MusicRepo {
      */
     private val AUTO_INSTALL_0927 = setOf(SRC_COMMON, SRC_MB, SRC_RADIO)
     private const val KEY_MIGRATED_0927 = "migrated_0927"
+    /** v0.9.31: YouTube Music mulai berfungsi — auto-terinstal sekali untuk pengguna lama. */
+    private val AUTO_INSTALL_0931 = setOf(SRC_YT)
+    private const val KEY_MIGRATED_0931 = "migrated_0931"
 
     fun installedIds(ctx: Context): Set<String> {
         val p = ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -151,10 +158,20 @@ object MusicRepo {
         // ids "soon" tidak pernah sah terinstal (tidak ada backend-nya)
         val valid = catalog().filter { !it.soon }.map { it.id }.toSet()
         var cur = saved.intersect(valid)
+        val edit = p.edit()
+        var changed = false
         if (!p.getBoolean(KEY_MIGRATED_0927, false) && !cur.containsAll(AUTO_INSTALL_0927)) {
             cur = cur + AUTO_INSTALL_0927
-            p.edit().putBoolean(KEY_MIGRATED_0927, true).putStringSet(KEY_INSTALLED, cur).apply()
+            edit.putBoolean(KEY_MIGRATED_0927, true)
+            changed = true
         }
+        if (!p.getBoolean(KEY_MIGRATED_0931, false)) {
+            cur = cur + AUTO_INSTALL_0931
+            edit.putBoolean(KEY_MIGRATED_0931, true)
+            changed = true
+        }
+        // tulis hanya saat migrasi benar-benar terjadi (jangan I/O tiap pembacaan)
+        if (changed) edit.putStringSet(KEY_INSTALLED, cur).apply()
         return cur
     }
 
@@ -189,11 +206,11 @@ object MusicRepo {
         catalog().filter { !it.soon && it.kind == KIND_METADATA && qualityOptionsFor(it.id).isEmpty() }
             .filter { isInstalled(ctx, it.id) }
 
-    /** Nama provider pencarian yang masih terinstal (dipakai MusicNetActivity).
-     *  v0.9.27: Internet Archive kini juga bisa dicari; + Commons, MusicBrainz, Radio. */
+    /** Nama provider pencarian yang masih terinstal (dipakai Telusuri M3).
+     *  v0.9.27: +Commons, MusicBrainz, Radio, Archive; v0.9.31: +YouTube Music. */
     fun searchProviders(ctx: Context): List<String> {
         val ok = installedIds(ctx)
         return listOf(SRC_APPLE, SRC_DEEZER, SRC_AUDIUS, SRC_COMMON, SRC_MB,
-            SRC_RADIO, SRC_ARCHIVE).filter { ok.contains(it) }
+            SRC_RADIO, SRC_YT, SRC_ARCHIVE).filter { ok.contains(it) }
     }
 }

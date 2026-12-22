@@ -52,7 +52,7 @@ class VolumeCharactersActivity : AppCompatActivity() {
                     .setNegativeButton(R.string.btn_batal, null)
                     .setPositiveButton("Hapus dari Volume") { _, _ ->
                         world.removeFromRoster(vid, chId)
-                        Ext.demoToast(this, "Dihapus dari Volume — profil utama tetap aman")
+                        Ext.toast(this, "Dihapus dari Volume — profil utama tetap aman")
                         render()
                     }
                     .show()
@@ -64,7 +64,7 @@ class VolumeCharactersActivity : AppCompatActivity() {
         val inRoster = world.volChars.filter { it.volId == vid }.map { it.chId }.toSet()
         val candidates = world.characters.filter { it.seriesId == (world.volume(vid)?.seriesId ?: "s1") && it.id !in inRoster }
         if (candidates.isEmpty()) {
-            Ext.demoToast(this, "Semua karakter Library sudah ada di roster ini")
+            Ext.toast(this, "Semua karakter Library sudah ada di roster ini")
             return
         }
         val names = candidates.map { "${it.name} · ${it.role}" }.toTypedArray()
@@ -73,7 +73,7 @@ class VolumeCharactersActivity : AppCompatActivity() {
             .setItems(names) { _, which ->
                 val c = candidates[which]
                 world.addToRoster(vid, c.id)
-                Ext.demoToast(this, "${c.name} ditambahkan ke Volume")
+                Ext.toast(this, "${c.name} ditambahkan ke Volume")
                 render()
             }
             .setNegativeButton(R.string.btn_batal, null)

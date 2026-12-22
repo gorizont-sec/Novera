@@ -21,12 +21,12 @@ class StorageActivity : SimpleSettingsActivity() {
             "Total" to "18,7 MB")
         label(content, "KEBERSIHAN")
         rowLink(content, "Bersihkan cache", "Tidak menyentuh naskah") {
-            Ext.demoToast(this, "Cache dibersihkan")
+            Ext.toast(this, "Cache dibersihkan")
         }
         rowLink(content, "Hapus semua data", "Konfirmasi ganda — tidak dapat dibatalkan") {
             Dialogs.confirm(this, "Hapus semua data?",
                 "Seluruh Series, Bab, karakter, worldbuilding, dan catatan di perangkat akan dihapus. Tindakan ini tidak dapat dibatalkan.") {
-                Ext.demoToast(this, "Data dihapus")
+                Ext.toast(this, "Data dihapus")
             }
         }
         noteBox(content, "Angka penggunaan ruang adalah contoh. Pembacaan nyata (StatFs/StorageManager) diaktifkan pada tahap implementasi.")

@@ -98,7 +98,8 @@
     <string name="m3_repo_uninstall_pos">Lepas</string>
     <string name="m3_repo_uninstall_title">Lepas sumber ini?</string>
     <string name="m3_repo_uninstall_body">Sumber yang dilepas hilang dari pemilih sumber pencarian dan sheet unduhan.</string>
-    <string name="m3_repo_footer">Transparansi sumber: Audius, Internet Archive, dan Wikimedia Commons memutar serta mengunduh lagu PENUH yang legal. Apple Music, Deezer, dan MusicBrainz memberi metadata + preview 30 detik. Radio Browser menyiar langsung. Tanpa API key — semuanya memakai API publik resmi.</string>
+    <string name="m3_repo_footer">Transparansi sumber: Audius, Internet Archive, dan Wikimedia Commons memutar serta mengunduh lagu PENUH yang legal. YouTube Music memutar lagu penuh lewat jaringan Piped publik (streaming saja, tanpa unduhan). Apple Music, Deezer, dan MusicBrainz memberi metadata + preview 30 detik. Radio Browser menyiar langsung. Tanpa API key — semuanya memakai API publik.</string>
+    <string name="m3_dl_stream_only">%1$s diputar langsung sebagai stream — unduhan tidak tersedia untuk sumber ini.</string>
 
     <string name="m3_set_search_hint">Telusuri setelan</string>
     <string name="m3_set_back_editor">Kembali ke Novera Editor</string>

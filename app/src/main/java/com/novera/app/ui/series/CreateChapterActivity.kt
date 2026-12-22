@@ -102,7 +102,7 @@ class CreateChapterActivity : AppCompatActivity() {
                     }
                     world.update(c)
                 }
-                Ext.demoToast(this, "Bab diperbarui")
+                Ext.toast(this, "Bab diperbarui")
                 finish()
             } else {
                 val no = if (kind == ChKind.BAB) (etNo.text.toString().toIntOrNull() ?: world.nextNo(vid)) else null
@@ -111,7 +111,7 @@ class CreateChapterActivity : AppCompatActivity() {
                     title = title, synopsis = findViewById<EditText>(R.id.etSyn).text.toString().trim(),
                     status = statusKey(spStatus.selectedItemPosition)
                 )
-                Ext.demoToast(this, "Bab dibuat — lanjut menulis")
+                Ext.toast(this, "Bab dibuat — lanjut menulis")
                 Ext.go(this, EditorActivity::class.java, "cid" to chapter.id)
                 finish()
             }

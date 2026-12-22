@@ -319,7 +319,7 @@ class MusicHomeActivity : AppCompatActivity() {
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             minHeight = dp(44)
             includeFontPadding = false
-            setOnClickListener { Ext.demoToast(this@MusicHomeActivity, getString(R.string.music_set_pick_folder_note)) }
+            setOnClickListener { Ext.toast(this@MusicHomeActivity, getString(R.string.music_set_pick_folder_note)) }
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)).apply { topMargin = dp(8) })
         stateBox.addView(box, ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))

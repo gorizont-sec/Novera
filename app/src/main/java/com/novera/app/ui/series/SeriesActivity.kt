@@ -91,13 +91,13 @@ class SeriesActivity : AppCompatActivity() {
         pm.menu.add("Edit metadata").setOnMenuItemClickListener {
             Ext.go(this, CreateSeriesActivity::class.java, "editId" to sid); true
         }
-        pm.menu.add("Arsipkan").setOnMenuItemClickListener { Ext.demoToast(this, "Series diarsipkan"); true }
-        pm.menu.add("Ekspor").setOnMenuItemClickListener { Ext.demoToast(this, "Ekspor $title"); true }
+        pm.menu.add("Arsipkan").setOnMenuItemClickListener { Ext.toast(this, "Series diarsipkan"); true }
+        pm.menu.add("Ekspor").setOnMenuItemClickListener { Ext.toast(this, "Ekspor $title"); true }
         pm.menu.add("Hapus…").setOnMenuItemClickListener {
             Dialogs.confirm(this, "Hapus Series?",
                 "Seluruh Volume, Season, Arc, Bab, dan dokumen di dalam \u201c$title\u201d akan ikut dihapus dari perangkat. Tindakan ini tidak dapat dibatalkan.") {
                 world.deleteSeries(sid)
-                Ext.demoToast(this, "Series dihapus dari perangkat")
+                Ext.toast(this, "Series dihapus dari perangkat")
                 finish()
             }; true
         }

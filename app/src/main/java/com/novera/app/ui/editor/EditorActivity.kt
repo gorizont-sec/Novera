@@ -156,13 +156,13 @@ class EditorActivity : AppCompatActivity() {
 
     // ---------- format dasar (prototype; rich-text lengkap di tahap implementasi) ----------
     private fun fmtUndoRedo(redo: Boolean) {
-        Ext.demoToast(this, if (redo) "Redo" else "Undo")
+        Ext.toast(this, if (redo) "Redo" else "Undo")
     }
 
     private fun toggleSpan(style: CharacterStyle) {
         val body = findViewById<EditText>(R.id.etBody)
         val start = body.selectionStart; val end = body.selectionEnd
-        if (start < 0 || end <= start) { Ext.demoToast(this, "Pilih teks dulu untuk format"); return }
+        if (start < 0 || end <= start) { Ext.toast(this, "Pilih teks dulu untuk format"); return }
         body.text.setSpan(style, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
     }
 
@@ -239,7 +239,7 @@ class EditorActivity : AppCompatActivity() {
         sizeRow.addView(TextView(this).apply { text = "  17sp  "; textSize = 14f; setTextColor(getColor(R.color.gold_text)); setTypeface(typeface, android.graphics.Typeface.BOLD) })
         sizeRow.addView(TextView(this).apply { text = "A+"; textSize = 14f; setTextColor(getColor(R.color.text_secondary)) })
         sizeRow.setOnClickListener {
-            Ext.demoToast(this, "Ukuran font: pengaturan lengkap ada di Pengaturan → Editor")
+            Ext.toast(this, "Ukuran font: pengaturan lengkap ada di Pengaturan → Editor")
         }
         box.addView(sizeRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dip(6) })
         box.addView(TextView(this).apply {
@@ -279,7 +279,7 @@ class EditorActivity : AppCompatActivity() {
         findViewById<View>(R.id.edTools).visibility = show
         findViewById<View>(R.id.edFoot).visibility = show
         findViewById<View>(R.id.fcExit).visibility = if (on) View.VISIBLE else View.GONE
-        Ext.demoToast(this, if (on) "Mode fokus aktif" else "Keluar mode fokus")
+        Ext.toast(this, if (on) "Mode fokus aktif" else "Keluar mode fokus")
     }
 
     // ---------- menu lebih ----------
@@ -331,7 +331,7 @@ class EditorActivity : AppCompatActivity() {
         }
         item("Catatan Bab", R.drawable.ic_note) { notesSheet(ch) }
         item("Detail Arc & karakter terkait", R.drawable.ic_users) { relatedSheet(ch) }
-        item("Riwayat versi", R.drawable.ic_clock) { Ext.demoToast(this, "Riwayat versi dokumen") }
+        item("Riwayat versi", R.drawable.ic_clock) { Ext.toast(this, "Riwayat versi dokumen") }
         item("Tipografi editor", R.drawable.ic_type) { typoSheet() }
         item("Keluar editor", R.drawable.ic_logout, danger = true) { confirmExit() }
         sheet.setContentView(box); sheet.show()
@@ -393,7 +393,7 @@ class EditorActivity : AppCompatActivity() {
                 ch.notes = et.text.toString()
                 world.update(ch)
                 sheet.dismiss()
-                Ext.demoToast(this@EditorActivity, "Catatan Bab tersimpan")
+                Ext.toast(this@EditorActivity, "Catatan Bab tersimpan")
             }
         }
         box.addView(btn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dip(14) })

@@ -156,7 +156,7 @@ class TreeAdapter(
             h.tw.visibility = if (n.type == "chapter") View.INVISIBLE else View.GONE
             when (n.type) {
                 "chapter" -> h.itemView.setOnClickListener { v -> openChapter(v, n) }
-                else -> h.itemView.setOnClickListener { Ext.demoToast(ctx, n.title) }
+                else -> h.itemView.setOnClickListener { Ext.toast(ctx, n.title) }
             }
         }
         h.more.setOnClickListener { v -> showMenu(v, n) }
@@ -197,11 +197,11 @@ class TreeAdapter(
                             upd.arcId = target
                             world.update(upd)
                         }
-                        Ext.demoToast(ctx, "Bab dipindahkan")
+                        Ext.toast(ctx, "Bab dipindahkan")
                         refresh(); onStructureChanged()
                     }; true
                 }
-                pm.menu.add("Duplikasi").setOnMenuItemClickListener { Ext.demoToast(ctx, "Duplikasi Bab"); true }
+                pm.menu.add("Duplikasi").setOnMenuItemClickListener { Ext.toast(ctx, "Duplikasi Bab"); true }
                 pm.menu.add("Hapus…").setOnMenuItemClickListener {
                     Dialogs.confirm(ctx, "Hapus ${chapterLabel(c.no, c.kind)}?",
                         "Dokumen \u201c${c.title}\u201d dipindahkan ke Tempat Sampah. Naskahnya tetap tersimpan dan bisa kamu pulihkan dari menu Tempat Sampah.") {
@@ -226,7 +226,7 @@ class TreeAdapter(
                 pm.menu.add("Hapus Arc…").setOnMenuItemClickListener {
                     Dialogs.confirm(ctx, "Hapus Arc?",
                         "Arc \u201c${a.title}\u201d akan dihapus sebagai pengelompokan. Bab di dalamnya TIDAK ikut terhapus — mereka berpindah ke daftar \u201cBab tanpa Arc\u201d.") {
-                        Ext.demoToast(ctx, "Arc dihapus — Bab aman")
+                        Ext.toast(ctx, "Arc dihapus — Bab aman")
                         refresh(); onStructureChanged()
                     }; true
                 }

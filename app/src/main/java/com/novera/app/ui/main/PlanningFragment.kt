@@ -37,7 +37,7 @@ class PlanningFragment : Fragment() {
         }
         v.findViewById<View>(R.id.btnHideTarget).setOnClickListener {
             v.findViewById<View>(R.id.cardTarget).visibility = View.GONE
-            Ext.demoToast(requireContext(), "Target disembunyikan — tidak ada paksaan produktivitas")
+            Ext.toast(requireContext(), "Target disembunyikan — tidak ada paksaan produktivitas")
         }
 
         if (sid == null) {

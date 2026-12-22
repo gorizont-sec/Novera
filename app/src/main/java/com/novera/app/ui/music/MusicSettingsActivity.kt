@@ -21,8 +21,8 @@ class MusicSettingsActivity : SimpleSettingsActivity() {
         rowLink(content, getString(R.string.music_set_scan_again),
             getString(R.string.music_set_scan_last) + ": " + getString(R.string.music_set_scan_last_val)) {
             MusicFlags.scan = MusicFlags.Scan.RUNNING
-            MusicSheets.scanSheet(this, onDone = { Ext.demoToast(this, getString(R.string.music_scan_done)) },
-                onFail = { Ext.demoToast(this, getString(R.string.music_scan_failed_title)) })
+            MusicSheets.scanSheet(this, onDone = { Ext.toast(this, getString(R.string.music_scan_done)) },
+                onFail = { Ext.toast(this, getString(R.string.music_scan_failed_title)) })
         }
         card(content,
             getString(R.string.music_set_scan_count) to com.novera.app.util.MusicLogic.countLabel(d.tracks.size)
@@ -32,7 +32,7 @@ class MusicSettingsActivity : SimpleSettingsActivity() {
             else d.excludedFolders.joinToString(", ")) { excludeSheet() }
         rowLink(content, getString(R.string.music_set_pick_folder),
             getString(R.string.music_set_pick_folder_note)) {
-            Ext.demoToast(this, getString(R.string.music_set_pick_folder_note))
+            Ext.toast(this, getString(R.string.music_set_pick_folder_note))
         }
 
         label(content, getString(R.string.music_set_group_playback))
@@ -47,7 +47,7 @@ class MusicSettingsActivity : SimpleSettingsActivity() {
         }
         rowLink(content, getString(R.string.music_set_repeat), repeatLabel(d.prefRepeatIdx)) {
             d.prefRepeatIdx = (d.prefRepeatIdx + 1) % 3
-            Ext.demoToast(this, repeatLabel(d.prefRepeatIdx))
+            Ext.toast(this, repeatLabel(d.prefRepeatIdx))
         }
         rowSwitch(content, getString(R.string.music_set_remember_queue), "", d.prefRememberQueue) {
             d.prefRememberQueue = it
@@ -88,7 +88,7 @@ class MusicSettingsActivity : SimpleSettingsActivity() {
             Ext.go(this, MusicPermissionActivity::class.java)
         }
         rowLink(content, getString(R.string.music_set_perm_manage), getString(R.string.music_set_perm_manage_note)) {
-            Ext.demoToast(this, getString(R.string.music_set_perm_manage_note))
+            Ext.toast(this, getString(R.string.music_set_perm_manage_note))
         }
         noteBox(content, getString(R.string.music_set_privacy_note))
 
@@ -117,7 +117,7 @@ class MusicSettingsActivity : SimpleSettingsActivity() {
             MusicFlags.demoUnsupported = false
             MusicFlags.permission = MusicFlags.Permission.GRANTED
             MusicFlags.scan = MusicFlags.Scan.DONE
-            Ext.demoToast(this, getString(R.string.music_act_scan_again))
+            Ext.toast(this, getString(R.string.music_act_scan_again))
         }
 
         label(content, getString(R.string.music_set_group_about))
@@ -144,7 +144,7 @@ class MusicSettingsActivity : SimpleSettingsActivity() {
         val items = MusicMockData.folders.map { f ->
             MusicSheets.SheetItem(R.drawable.music_folder, f.path, onClick = {
                 MusicMockData.addExcludedFolder(f.path)
-                Ext.demoToast(this, getString(R.string.music_set_excluded))
+                Ext.toast(this, getString(R.string.music_set_excluded))
             })
         }
         MusicSheets.listSheet(this, getString(R.string.music_set_excluded),

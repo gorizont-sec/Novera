@@ -151,6 +151,6 @@
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="14dp" android:textSize="11.5sp" android:textColor="@color/text_tertiary"
             android:lineSpacingExtra="3dp"
-            android:text="EPUB: ditampilkan sebagai \u201cDirencanakan\u201d — diaktifkan setelah engineering mengonfirmasi. Seluruh hasil ekspor/impor di prototype hanya simulasi; tidak ada file yang benar-benar ditulis."/>
+            android:text="EPUB: ditampilkan sebagai \u201cDirencanakan\u201d — diaktifkan setelah engineering mengonfirmasi. Ekspor dan impor berkas kini berjalan langsung di perangkat — tanpa layanan cloud."/>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

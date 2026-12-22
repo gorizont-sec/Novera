@@ -96,6 +96,8 @@ object MusicNet {
     const val PROV_MB = MusicRepo.SRC_MB               // MusicBrainz (metadata → Audius)
     const val PROV_RADIO = MusicRepo.SRC_RADIO         // Radio Browser (siaran langsung)
     const val PROV_IA = MusicRepo.SRC_ARCHIVE          // Internet Archive (kini bisa dicari)
+    // v0.9.31: YouTube Music — streaming lagu penuh via Piped publik (lihat MusicYt)
+    const val PROV_YT = MusicRepo.SRC_YT
     const val MODE_SONG = 0
     const val MODE_ALBUM = 1
 
@@ -115,16 +117,20 @@ object MusicNet {
 
     private var appContext: Context? = null
 
-    /** Ikat konteks aplikasi (dipanggil NoveraApp.onCreate) — untuk cache lirik di disk. */
+    /** Ikat konteks aplikasi (dipanggil NoveraApp.onCreate) — untuk cache lirik di disk.
+     *  v0.9.31: sekaligus memasang kait persiapan pemutar (withFullStream) supaya
+     *  SEMUA jalur pemutaran (auto-next/prev/jump) meng-upgrade preview & menyegarkan
+     *  URL stream Audius/YouTube Music, bukan hanya tap pertama di Telusuri/Beranda. */
     fun bindContext(ctx: Context) {
         appContext = ctx.applicationContext
+        MusicPlayer.prepareTrack = { t, cb -> withFullStream(t, cb) }
     }
 
     // ---------- pencarian & daftar populer ----------
 
-    /** Pencarian multi-provider (r1.9, v0.9.27): Apple + Deezer + Audius + Commons +
-     *  MusicBrainz + Radio + Internet Archive paralel lalu digabung.
-     *  mode: MODE_SONG / MODE_ALBUM; provider: "all" atau salah satu PROV_*.
+    /** Pencarian multi-provider (r1.9, v0.9.27, v0.9.31): Apple + Deezer + Audius +
+     *  Commons + MusicBrainz + Radio + Internet Archive + YouTube Music paralel lalu
+     *  digabung. mode: MODE_SONG / MODE_ALBUM; provider: "all" atau salah satu PROV_*.
      *  Sumber baru hanya di mode LAGU (mereka tidak punya pencarian album).
      *  cb(NetSearch) di thread utama; sumber yang gagal diabaikan (daftar tetap digabung). */
     fun search(q: String, mode: Int, provider: String, cb: (NetSearch) -> Unit) {
@@ -141,7 +147,8 @@ object MusicNet {
             val doMbz = mode == MODE_SONG && (provider == "all" || provider == PROV_MB)
             val doRadio = mode == MODE_SONG && (provider == "all" || provider == PROV_RADIO)
             val doIa = mode == MODE_SONG && (provider == "all" || provider == PROV_IA)
-            val jobs = listOf(doApple, doDeezer, doAudius, doCommon, doMbz, doRadio, doIa).count { it }
+            val doYt = mode == MODE_SONG && (provider == "all" || provider == PROV_YT)
+            val jobs = listOf(doApple, doDeezer, doAudius, doCommon, doMbz, doRadio, doIa, doYt).count { it }
             val latch = CountDownLatch(if (jobs == 0) 1 else jobs)
             if (doApple) Thread {
                 try { appleSearch(term, mode, tracks, albums) } catch (t: Exception) { } finally { latch.countDown() }
@@ -163,6 +170,9 @@ object MusicNet {
             }.start()
             if (doIa) Thread {
                 try { tracks.addAll(iaSearch(term)) } catch (t: Exception) { } finally { latch.countDown() }
+            }.start()
+            if (doYt) Thread {
+                try { tracks.addAll(MusicYt.searchSync(term)) } catch (t: Exception) { } finally { latch.countDown() }
             }.start()
             latch.await(12, TimeUnit.SECONDS)
             val tr = MusicSearchRank.rank(tracks.toList().distinctBy {
@@ -332,6 +342,15 @@ object MusicNet {
      *  mendapat versi PENUH; lagu Audius URL CDN-nya diikuti ulang agar tetap segar.
      *  cb(MusicTrack) di thread utama — selalu terpanggil (fallback = lagu asli). */
     fun withFullStream(t: MusicTrack, cb: (MusicTrack) -> Unit) {
+        // v0.9.31: YouTube Music — URL stream di-segarkan lewat MusicYt (cache TTL 10
+        // menit di sana; replay dekat langsung pakai URL lama). Gagal → cadangan Audius.
+        if (t.netProvider == PROV_YT) {
+            exec.execute {
+                val u = try { refreshYt(t) } catch (x: Exception) { t }
+                main.post { cb(u) }
+            }
+            return
+        }
         if (t.streamUrl == null) { main.post { cb(t) }; return }
         if (t.netFull) {  // sudah penuh: cukup segarkan URL CDN (bisa kedaluwarsa)
             exec.execute { val u = try { refreshAudius(t) } catch (x: Exception) { t }; main.post { cb(u) } }
@@ -370,6 +389,19 @@ object MusicNet {
         if (origin.isNullOrBlank()) return t
         val fresh = resolveStream(AUDIUS_API + "/tracks/" + origin + "/stream") ?: return t
         return t.copy(streamUrl = fresh)
+    }
+
+    /** Segarkan URL stream YouTube Music (v0.9.31) — cache TTL ada di MusicYt.
+     *  Resolve gagal → URL lama dipakai dulu (mungkin masih hidup); kalau tidak ada
+     *  URL lama sama sekali, cari cadangan versi penuh di Audius. */
+    private fun refreshYt(t: MusicTrack): MusicTrack {
+        val id = t.netOriginId ?: t.id.removePrefix(ID_PREFIX + "yt:")
+        val url = if (id.isNotBlank()) MusicYt.streamSync(id) else null
+        return when {
+            url != null -> t.copy(streamUrl = url)
+            t.streamUrl != null -> t
+            else -> try { fullSync(t) } catch (x: Exception) { t }
+        }
     }
 
     /** Cari lagu yang sama di Audius → salinan MusicTrack dengan stream penuh.
@@ -910,9 +942,12 @@ object MusicNet {
     /**
      * Hanya lagu PENUH yang sah boleh diunduh. Preview 30 detik (Apple/Deezer) dan
      * stream tanpa hak simpan ditolak; tombol unduh dinonaktifkan di UI.
+     * v0.9.31: Radio Browser & YouTube Music streaming SAJA (siaran/hak sumber) —
+     * lagunya penuh tapi tidak untuk disimpan, sejalan dengan ToS sumbernya.
      */
     fun isDownloadable(t: MusicTrack): Boolean =
-        t.netFull && !t.streamUrl.isNullOrBlank() && !t.unsupported
+        t.netFull && !t.streamUrl.isNullOrBlank() && !t.unsupported &&
+            t.netProvider != MusicRepo.SRC_RADIO && t.netProvider != MusicRepo.SRC_YT
 
     private const val REQ_WRITE = 4401
 

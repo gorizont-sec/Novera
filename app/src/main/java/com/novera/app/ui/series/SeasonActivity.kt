@@ -57,7 +57,7 @@ class SeasonActivity : AppCompatActivity() {
                     volumeId = v.id, seasonId = seid, number = no,
                     title = values[1].ifBlank { "Arc ${no.toString().padStart(2, '0')}" }
                 )
-                Ext.demoToast(this, "Arc dibuat")
+                Ext.toast(this, "Arc dibuat")
                 renderAll()
             }
         }
@@ -110,13 +110,13 @@ class SeasonActivity : AppCompatActivity() {
     private fun menu(v: View, title: String) {
         val pm = PopupMenu(this, v)
         pm.menu.add("Sembunyikan Season").setOnMenuItemClickListener {
-            Ext.demoToast(this, "Season disembunyikan — proyek bisa ditulis tanpa Season"); true
+            Ext.toast(this, "Season disembunyikan — proyek bisa ditulis tanpa Season"); true
         }
         pm.menu.add("Hapus Season…").setOnMenuItemClickListener {
             Dialogs.confirm(this, "Hapus Season?",
                 "Season \u201c$title\u201d beserta struktur Arc-nya akan dihapus. Bab tetap aman dan berpindah ke daftar Bab langsung Volume.") {
                 world.deleteSeason(seid)
-                Ext.demoToast(this, "Season dihapus — Bab tetap aman")
+                Ext.toast(this, "Season dihapus — Bab tetap aman")
                 finish()
             }; true
         }

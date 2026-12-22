@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Satu halaman Hot Songs (Telusuri): wadah vertikal 4 baris lagu, diisi adapter. -->
+<!-- Satu halaman Hot Songs (Telusuri): wadah vertikal maks 4 baris lagu, diisi adapter.
+     wrap_content (bukan tinggi tetap): baris mengikuti skala font perangkat sehingga
+     baris ke-4 tidak pernah terpotong. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/hotPage"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
+    android:layout_height="wrap_content"
     android:orientation="vertical"
     tools:parentTag="android.widget.LinearLayout">
 </LinearLayout>

@@ -269,7 +269,7 @@ class M3SetelanFragment : Fragment() {
         rowLink(rows, getString(R.string.m3_set_repeat),
             "", repeatLabel()) {
             MusicMockData.prefRepeatIdx = (MusicMockData.prefRepeatIdx + 1) % 3
-            Ext.demoToast(requireContext(), repeatLabel())
+            Ext.toast(requireContext(), repeatLabel())
             buildAll()
         }
         rowSwitch(rows, getString(R.string.m3_set_queue),

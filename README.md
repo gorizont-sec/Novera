@@ -2,9 +2,20 @@
 
 > *Build worlds. Write stories.* · Android native (Kotlin + XML) · `com.novera.app` · minSdk 24 / targetSdk 34
 
-**Versi saat ini: `0.9.30` (`versionCode 31`)** — nilai ini dibaca dari `versionName` di
+**Versi saat ini: `0.9.31` (`versionCode 32`)** — nilai ini dibaca dari `versionName` di
 [`app/build.gradle.kts`](app/build.gradle.kts). Layar **Tentang Novera** menampilkan
 `"Versi ${BuildConfig.VERSION_NAME}"`, jadi nomor versi tidak pernah di-hardcode lagi.
+
+**v0.9.31 = YouTube Music berfungsi + lagu internet selalu versi terbaik**: ekstensi
+**YouTube Music** kini benar-benar berfungsi di Repo Sumber (streaming lagu PENUH dari
+katalog YouTube Music via jaringan Piped publik — streaming saja, tanpa unduhan, tanpa
+API key). Semua jalur pemutaran internet (auto-next, previous, loncat antrean) kini
+melewati persiapan terpusat: preview 30 detik otomatis di-upgrade ke versi penuh dan
+URL stream Audius/YouTube Music selalu segar — lagu internet di antrean tidak pernah
+"mati" lagi. Unduhan Radio Browser & YouTube Music dimatikan secara jujur (streaming
+saja). Halaman Hot Songs tidak lagi terpotong di skala font besar, dan sisa tulisan
+Demo/Prototype/Simulasi dibersihkan dari seluruh UI (sisa terakhir: login, backup,
+consent, ToS, FAQ, Timeline, Privacy, Profil). Lihat RELEASE_NOTES_v0.9.31.md.
 
 **v0.9.30 = Telusuri & Koleksi**: toast aksi nyata (tanpa "Demo"), Hot Artists di atas
 Hot Songs dengan baris tidak terpotong, satu loading penuh layar, scroll Koleksi tidak

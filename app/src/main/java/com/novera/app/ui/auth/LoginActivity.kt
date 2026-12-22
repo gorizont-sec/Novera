@@ -43,7 +43,7 @@ class LoginActivity : AppCompatActivity() {
         }
         findViewById<TextView>(R.id.btnForgot).setOnClickListener { Dialogs.forgotPassword(this) }
         findViewById<Button>(R.id.btnGoogle).setOnClickListener {
-            Dialogs.googleDemo(this) { ConsentActivity.start(this) }
+            Dialogs.googleSignInInfo(this) { ConsentActivity.start(this) }
         }
         findViewById<TextView>(R.id.linkTos).setOnClickListener { showDoc(R.string.doc_tos_title, R.string.doc_tos) }
         findViewById<TextView>(R.id.linkPrivacy).setOnClickListener { showDoc(R.string.doc_privacy_title, R.string.doc_privacy) }

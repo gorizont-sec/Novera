@@ -476,6 +476,11 @@ class M3TelusuriFragment : Fragment() {
                 MusicSheets.SheetItem(R.drawable.ic_download, getString(R.string.m3_more_download), onClick = {
                     if (MusicNet.isDownloadable(t)) {
                         MusicSheets.downloadSheet(act, t)
+                    } else if (t.netProvider == MusicRepo.SRC_YT || t.netProvider == MusicRepo.SRC_RADIO) {
+                        // v0.9.31: pesan jujur untuk sumber streaming (YT Music / Radio)
+                        Toast.makeText(act, getString(R.string.m3_dl_stream_only,
+                            t.netProvider ?: getString(R.string.m3_search_source_all)),
+                            Toast.LENGTH_SHORT).show()
                     } else {
                         Toast.makeText(act, getString(R.string.m3_dl_preview_only), Toast.LENGTH_SHORT).show()
                     }

@@ -52,7 +52,7 @@ class AboutActivity : SimpleSettingsActivity() {
 
         label(content, "DUKUNGAN")
         rowLink(content, "Hubungi dukungan", "Belum tersedia — kanal dukungan dibuka saat rilis") {
-            Ext.demoToast(this, "Kanal dukungan")
+            Ext.toast(this, "Kanal dukungan")
         }
         label(content, "LEGAL")
         rowLink(content, "Terms of Service", "Baca dokumen") {

@@ -38,7 +38,7 @@ class MusicPlaylistDetailActivity : AppCompatActivity() {
             MusicPlayer.shuffle = true
             val tracks = MusicMockData.tracksOfPlaylist(pid)
             tracks.firstOrNull()?.let { MusicSheets.playTrackDemo(this, it, tracks) }
-            Ext.demoToast(this, getString(R.string.music_act_shuffle))
+            Ext.toast(this, getString(R.string.music_act_shuffle))
         }
         findViewById<View>(R.id.btnOverflow).setOnClickListener { v -> overflow(v) }
     }
@@ -63,7 +63,7 @@ class MusicPlaylistDetailActivity : AppCompatActivity() {
         }
         pm.menu.add(getString(R.string.music_act_to_writing)).setOnMenuItemClickListener {
             MusicMockData.lastWritingPlaylistId = pid
-            Ext.demoToast(this, getString(R.string.music_act_to_writing)); true
+            Ext.toast(this, getString(R.string.music_act_to_writing)); true
         }
         pm.menu.add(getString(R.string.music_act_play_all)).setOnMenuItemClickListener {
             tracks.firstOrNull()?.let { MusicSheets.playTrackDemo(this, it, tracks) }; true
@@ -84,7 +84,7 @@ class MusicPlaylistDetailActivity : AppCompatActivity() {
                 // M5: hapus playlist di Room; lagu asli tidak disentuh.
                 com.novera.app.util.MusicUserStore.deletePlaylist(pl.id)
                 if (MusicMockData.lastWritingPlaylistId == pid) MusicMockData.lastWritingPlaylistId = null
-                Ext.demoToast(this, getString(R.string.music_pl_deleted))
+                Ext.toast(this, getString(R.string.music_pl_deleted))
                 finish()
             }
             .show()
@@ -131,8 +131,8 @@ class MusicPlaylistDetailActivity : AppCompatActivity() {
             onMore = { t ->
                 MusicSheets.trackActions(this, t,
                     onPlay = { MusicSheets.playTrackDemo(this, t, tracks) },
-                    onPlayNext = { MusicPlayer.playNextInQueue(t); Ext.demoToast(this, getString(R.string.music_act_play_next)) },
-                    onAddQueue = { MusicPlayer.addToQueue(t); Ext.demoToast(this, getString(R.string.music_act_add_queue)) },
+                    onPlayNext = { MusicPlayer.playNextInQueue(t); Ext.toast(this, getString(R.string.music_act_play_next)) },
+                    onAddQueue = { MusicPlayer.addToQueue(t); Ext.toast(this, getString(R.string.music_act_add_queue)) },
                     onAddPlaylist = {
                         // di dalam playlist: aksi "Tambahkan ke Playlist" lain lewat picker
                         Ext.go(this, MusicPickerActivity::class.java, "mode" to MusicPickerActivity.MODE_ADD_TO_PLAYLIST, "tid" to t.id)
@@ -152,7 +152,7 @@ class MusicPlaylistDetailActivity : AppCompatActivity() {
             .setPositiveButton(R.string.music_act_delete) { _, _ ->
                 // M5: hanya tautan playlist yang dihapus (file tetap di perangkat).
                 com.novera.app.util.MusicUserStore.removeTrack(pid, t.id)
-                Ext.demoToast(this, getString(R.string.music_pl_track_removed))
+                Ext.toast(this, getString(R.string.music_pl_track_removed))
                 render()
             }
             .show()

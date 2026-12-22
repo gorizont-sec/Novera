@@ -92,7 +92,7 @@ class VolumeActivity : AppCompatActivity() {
                     setOnClickListener {
                         v.useSeason = false
                         world.update(v)
-                        Ext.demoToast(this@VolumeActivity, "Volume kini tanpa Season — Bab langsung")
+                        Ext.toast(this@VolumeActivity, "Volume kini tanpa Season — Bab langsung")
                         renderSeasons(v)
                     }
                 }
@@ -117,7 +117,7 @@ class VolumeActivity : AppCompatActivity() {
             findViewById<View>(R.id.btnSeasonAction).setOnClickListener {
                 v.useSeason = true
                 world.update(v)
-                Ext.demoToast(this, "Mode Season diaktifkan")
+                Ext.toast(this, "Mode Season diaktifkan")
                 renderSeasons(v)
             }
             val dir = world.looseChapters(vid)
@@ -170,7 +170,7 @@ class VolumeActivity : AppCompatActivity() {
             Dialogs.confirm(this, "Hapus Volume?",
                 "Volume \u201c${vol.title}\u201d beserta Season, Arc, dan Bab di dalamnya akan dihapus dari perangkat. Tindakan ini tidak dapat dibatalkan.") {
                 world.deleteVolume(vid)
-                Ext.demoToast(this, "Volume dihapus dari perangkat")
+                Ext.toast(this, "Volume dihapus dari perangkat")
                 finish()
             }; true
         }

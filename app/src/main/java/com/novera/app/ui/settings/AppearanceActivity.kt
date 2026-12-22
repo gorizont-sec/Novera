@@ -50,7 +50,7 @@ class AppearanceActivity : AppCompatActivity() {
                 (application as NoveraApp).saveTheme("system"); render()
             }
             fill(R.id.rowLang, "Bahasa UI", "Indonesia aktif · struktur siap lokalisasi (EN menyusul)", false) {
-                Ext.demoToast(this, "Lokalisasi Inggris disiapkan pada tahap implementasi")
+                Ext.toast(this, "Lokalisasi Inggris disiapkan pada tahap implementasi")
             }
         }
         render()

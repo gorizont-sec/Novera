@@ -78,7 +78,7 @@ class MusicPickerActivity : AppCompatActivity() {
                 rv.adapter = TrackAdapter(list,
                     onOpen = { t ->
                         pid?.let { p -> com.novera.app.util.MusicUserStore.addTracks(p, listOf(t)) }
-                        Ext.demoToast(this, getString(R.string.music_pl_added_toast, t.title))
+                        Ext.toast(this, getString(R.string.music_pl_added_toast, t.title))
                         finish()
                     })
             }
@@ -93,7 +93,7 @@ class MusicPickerActivity : AppCompatActivity() {
                     onOpen = { pl ->
                         val tracks = aid?.let { MusicMockData.tracksOfAlbum(it) } ?: emptyList()
                         com.novera.app.util.MusicUserStore.addTracks(pl.id, tracks)
-                        Ext.demoToast(this, getString(R.string.music_pl_added_toast, pl.name))
+                        Ext.toast(this, getString(R.string.music_pl_added_toast, pl.name))
                         finish()
                     },
                     onMore = null)
@@ -112,7 +112,7 @@ class MusicPickerActivity : AppCompatActivity() {
                         MusicMockData.lastWritingPlaylistId = null
                         MusicMockData.lastWritingTrackId = t.id
                         MusicPlayer.play(t, list)
-                        Ext.demoToast(this, getString(R.string.music_act_use_this_song))
+                        Ext.toast(this, getString(R.string.music_act_use_this_song))
                         finish()
                     })
             }
@@ -129,7 +129,7 @@ class MusicPickerActivity : AppCompatActivity() {
                         MusicMockData.lastWritingPlaylistId = pl.id
                         val q = MusicMockData.tracksOfPlaylist(pl.id)
                         q.firstOrNull()?.let { MusicPlayer.play(it, q) }
-                        Ext.demoToast(this, getString(R.string.music_act_use_this_playlist))
+                        Ext.toast(this, getString(R.string.music_act_use_this_playlist))
                         finish()
                     },
                     onMore = null)
