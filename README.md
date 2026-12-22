@@ -2,9 +2,20 @@
 
 > *Build worlds. Write stories.* · Android native (Kotlin + XML) · `com.novera.app` · minSdk 24 / targetSdk 34
 
-**Versi saat ini: `0.9.27` (`versionCode 28`)** — nilai ini dibaca dari `versionName` di
+**Versi saat ini: `0.9.28` (`versionCode 29`)** — nilai ini dibaca dari `versionName` di
 [`app/build.gradle.kts`](app/build.gradle.kts). Layar **Tentang Novera** menampilkan
 `"Versi ${BuildConfig.VERSION_NAME}"`, jadi nomor versi tidak pernah di-hardcode lagi.
+
+**v0.9.28 = Rombakan Music ke Material 3 Expressive (Kotlin + XML)**: shell 5 tab
+`MusicHomeActivity` (Beranda/Koleksi/Repo/Telusuri/Setelan) dengan pil indikator gold
+yang meluncur elastis + fragment keep-alive; mini-player mengambang yang membuka
+Sedang Memutar via shared-element; Beranda editorial (sapaan waktu, Lanjutkan
+mendengarkan, pintasan 2x2, chart "Sedang ramai" + skeleton shimmer); Koleksi
+terpadu 6 kategori; Telusuri dengan pemilih sumber di dalam pil dan pengganti
+spinner ∞ (shimmer + tombol Coba lagi); Repo dengan badge versi & status
+Terinstal/Pasang/Segera; Setelan lengkap & persisten (termasuk AMOLED Hitam Murni);
+mode Lirik sinkron ber-highlight gold di Now Playing. Identitas Dark Navy + Warm
+Gold dan semua fitur lama dipertahankan. Lihat RELEASE_NOTES_v0.9.28.md.
 
 **v0.9.27 = Ekstensi musik baru di Repo Sumber (12 → 15, berfungsi 4 → 7)**:
 **Wikimedia Commons** (unduh lagu penuh legal — OGG/FLAC/WAV domain publik & CC, format
@@ -16,8 +27,8 @@ kini membuka chip sumber sesuai asal lagu. Semua tanpa API key, HTTPS saja. Dyna
 M3 Expressive, dan semua fitur lama tidak diubah. Lihat RELEASE_NOTES_v0.9.27.md.
 (Fitur v0.9.26: `RELEASE_NOTES_v0.9.26.md`.)
 
-Angka aktual: **168 berkas Kotlin, 41 berkas tes (273 tes JVM), 107 layout,
-161 drawable, 60 activity (21 layar Music), 1 MediaSessionService, 1 update download
+Angka aktual: **177 berkas Kotlin, 42 berkas tes (273 tes JVM), 122 layout,
+182 drawable, 61 activity (22 layar Music), 1 MediaSessionService, 1 update download
 service, 1 FileProvider.**
 Build, tes JVM, lint, dan 5 audit statis terverifikasi di VM. Uji perangkat belum dijalankan —
 lihat [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
@@ -97,7 +108,7 @@ python3 tools/static_audit.py .      # resource, atribut/enum/induk style ala AA
 python3 tools/member_scan.py .       # anggota yang tidak ada pada model data
 python3 tools/unresolved_scan.py .   # parameter konstruktor yang dipakai di metode, variabel tak dideklarasikan
 python3 tools/check_room_safety.py . # BLOCKING: no destructive migration, exportSchema, allowBackup=false
-python3 tools/check_ui_contract.py . # BLOCKING: FAB inline R6, 21 layar Music, batas wiring UI M1
+python3 tools/check_ui_contract.py . # BLOCKING: FAB inline R6, 22 layar Music, batas wiring UI M1
 ```
 Heuristik tanpa compiler; dijalankan otomatis (informatif) di awal CI. **Bukan pengganti build Gradle.**
 
@@ -114,16 +125,16 @@ Heuristik tanpa compiler; dijalankan otomatis (informatif) di awal CI. **Bukan p
 │   ├── build.gradle.kts  proguard-rules.pro
 │   └── src/
 │       ├── main/
-│       │   ├── AndroidManifest.xml    # 59 <activity>, allowBackup=false, cleartext ditolak
-│       │   ├── java/com/novera/app/   # 168 file Kotlin
+│       │   ├── AndroidManifest.xml    # 61 <activity>, allowBackup=false, cleartext ditolak
+│       │   ├── java/com/novera/app/   # 177 file Kotlin
 │       │   │   ├── NoveraApp.kt       # tema DayNight, container DI lazy, MusicOverlay, MotionFx
 │       │   │   ├── data/              # model, mock, db/ (Room v3: + kolom catatan di trash_entry), prefs/ (DataStore), repository/, di/
 │       │   │   ├── media/             # NoveraMediaService (Media3 MediaSessionService)
 │       │   │   ├── util/              # Ext, States, WordCountEngine, LanguageEngine, StatsReport, Music*, Motion* (MotionCurves/Jelly/ElasticScroll/CollapseHeader/MotionFx), QueueDiff, IntentExtras, Dialogs, AppUpdate, NoveraFileProvider
 │       │   │   └── ui/                # adapters, auth, characters, discover, editor, history, main,
 │       │   │                          # notes, series, settings, stats, timeline, tools, trash, world, music
-│       │   └── res/                   # 107 layout, 161 drawable, anim, menu, mipmap, color, values, xml
-│       ├── test/                      # 41 berkas tes JVM (273 tes; Room/DataStore via Robolectric)
+│       │   └── res/                   # 122 layout, 182 drawable, anim, menu, mipmap, color, values, xml
+│       ├── test/                      # 42 berkas tes JVM (273 tes; Room/DataStore via Robolectric)
 │       └── androidTest/               # LibraryFlowTest (Espresso, manual)
 ├── docs/                              # handoff PDF, master prompt, SCREEN_MAP, DATA_MODEL, TEST_PLAN
 ├── gradle/wrapper/gradle-wrapper.properties           # Gradle 8.7 (JAR dibuat workflow)
@@ -132,7 +143,7 @@ Heuristik tanpa compiler; dijalankan otomatis (informatif) di awal CI. **Bukan p
 └── ENGINEERING_HANDOFF.md  README.md  .gitignore
 ```
 
-Komponen: **59 Activity** terdaftar di Manifest + **4 Fragment** (Home, Library, Planning, Settings)
+Komponen: **61 Activity** terdaftar di Manifest + **9 Fragment** Music M3 (Beranda, Koleksi, Repo, Telusuri, Setelan) + **4 Fragment** novel (Home, Library, Planning, Settings)
 + 1 base class abstrak (`SimpleSettingsActivity`, induk 6 layar pengaturan).
 
 ## Dokumen acuan

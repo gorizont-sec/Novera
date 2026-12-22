@@ -8,7 +8,8 @@ Melindungi keputusan owner:
      Menu FAB dan menu titik tiga Editor memakai BottomSheetDialog dengan
      pegangan (handle) berukuran TETAP; View polos tanpa LayoutParams membuat
      sheet tampil kosong di perangkat pengguna.
-  2. 21 layar Music tetap ada (v0.9.11 menambah MusicRepoActivity); foundation
+  2. 22 layar Music tetap ada (v0.9.11 menambah MusicRepoActivity, v0.9.28
+     menambah MusicHomeActivity sebagai shell M3 Expressive); foundation
      M1 tidak boleh menghapus/menambah layar tanpa keputusan milestone.
   3. Batas lapisan (M2/M3): layar boleh memakai `data.NovelStore` dan
      `util.MusicPrefs` (jembatan resmi), TETAPI tidak boleh mengimpor repository,
@@ -103,12 +104,15 @@ for path in music_files:
     if re.search(r"^class\s+\w+Activity\b", text, flags=re.M):
         music_activities.append(os.path.basename(path))
 # v0.9.11 (keputusan rilis eksplisit): +1 layar — MusicRepoActivity ("Repo Sumber").
-if len(music_activities) == 21:
-    ok("21 layar Music tetap ada (v0.9.11 menambah MusicRepoActivity)")
+# v0.9.28 (keputusan rilis eksplisit): +1 layar — MusicHomeActivity (shell M3
+#  Expressive 5 tab). MusicHubActivity DIPERTAHANKAN sebagai redirector tipis agar
+#  semua pintu masuk lama tetap berfungsi.
+if len(music_activities) == 22:
+    ok("22 layar Music tetap ada (v0.9.11 + MusicRepoActivity, v0.9.28 + MusicHomeActivity)")
 else:
     fail(
         "jumlah layar Music berubah: "
-        f"{len(music_activities)} (diharapkan 21). "
+        f"{len(music_activities)} (diharapkan 22). "
         "Perbarui guard ini hanya dengan keputusan milestone yang eksplisit."
     )
 
