@@ -2,17 +2,22 @@ package com.novera.app.ui.music
 
 import android.content.Intent
 import android.content.SharedPreferences
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
-import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.PopupMenu
+import android.widget.PopupWindow
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.widget.doAfterTextChanged
@@ -21,26 +26,31 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.PagerSnapHelper
 import androidx.recyclerview.widget.RecyclerView
 import com.novera.app.R
-import com.novera.app.data.MusicMockData
 import com.novera.app.data.MusicTrack
-import com.novera.app.util.Ext
+import com.novera.app.util.Jelly
 import com.novera.app.util.MusicLogic
 import com.novera.app.util.MusicLyrics
 import com.novera.app.util.MusicNet
+import com.novera.app.util.MusicPlaylists
 import com.novera.app.util.MusicPlayer
 import com.novera.app.util.MusicRepo
 import com.novera.app.util.States
 
 /**
- * M3TelusuriFragment (v0.9.28) — TELUSURI Material 3 Expressive:
- *  - Pil pencarian dengan PEMILIH SUMBER DI DALAM PIL (Semua sumber + daftar provider
- *    TERINSTAL dari MusicRepo.searchProviders — bukan hardcoded).
- *  - Riwayat pencarian persisten (maks 8, bisa dibersihkan) + debounce 450 ms
- *    ber-token (benar-benar dibatalkan, tidak menumpuk pencarian).
- *  - Eksplorasi jujur: Hot Songs (chart resmi Apple RSS via MusicNet.popular) dalam
- *    halaman berpindai + titik indikator; Hot Artists diturunkan dari data lagu
- *    populer (bukan data palsu). Skeleton shimmer saat memuat — BUKAN spinner ∞
- *    (perbaikan bug layar kosong + spinner tak berujung di layar internet lama).
+ * M3TelusuriFragment (v0.9.32) — TELUSURI Material 3 Expressive:
+ *  - PEMILIH SUMBER ikon teleskop di dalam pil (menggantikan pil teks "Semua
+ *    sumber"): target sentuh 44dp, tekan kenyal (jelly) + haptic ringan, dropdown
+ *    Dark Navy + Warm Gold dengan animasi fade + scale, item terpilih dicentang
+ *    emas, placeholder dinamis per sumber ("Cari di Apple…" / "Cari musik, artis,
+ *    album…"), dan reload memakai skeleton shimmer — bukan spinner.
+ *  - Riwayat pencarian pindah ke PANEL saat pil FOKUS (bukan chip statis):
+ *    baris ikon jam, hapus per item, tombol Bersihkan — persisten (maks 8).
+ *  - Loading 100% skeleton shimmer Dark Navy per seksi (TANPA
+ *    CircularProgressIndicator/overlay "Memuat…"): eksplorasi (lingkaran artis,
+ *    kartu playlist, baris lagu) dan hasil pencarian (thumb bulat utk filter
+ *    Artis), crossfade ke hasil tanpa layout shift.
+ *  - Eksplorasi jujur: Hot Artists + Hot Songs (chart resmi Apple RSS via
+ *    MusicNet.popular) + Playlist Pilihan (kurasi resmi Deezer via MusicPlaylists).
  *  - Hasil: chip Lagu/Album/Artis; unduh via sheet kualitas; mainkan dengan alur
  *    upgrade pratinjau -> versi penuh yang sudah teruji.
  */
@@ -55,6 +65,9 @@ class M3TelusuriFragment : Fragment() {
     private var provider = "all"
     private var query = ""
     private var hotLoaded = false
+    private var plsLoaded = false
+    private var songsPending = false
+    private var plsPending = false
 
     private var netTracks: List<MusicTrack> = emptyList()
     private var netAlbums: List<MusicNet.NetAlbum> = emptyList()
@@ -86,10 +99,17 @@ class M3TelusuriFragment : Fragment() {
         })
         findViewById<RecyclerView>(R.id.rvHotArtists).layoutManager =
             LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
+        findViewById<RecyclerView>(R.id.rvHotPls).layoutManager =
+            LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
 
-        val chip = findViewById<TextView>(R.id.chipSource)
-        chip.setOnClickListener { pickSource(chip) }
-        updateSourceChip()
+        // v0.9.32: tombol sumber ikon teleskop — kenyal + haptic, lalu dropdown
+        val btnSource = findViewById<View>(R.id.btnSource)
+        btnSource.setOnClickListener {
+            btnSource.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            M3Motion.pop(btnSource)
+            pickSource(btnSource)
+        }
+        updateSourceButton()
 
         val et = findViewById<EditText>(R.id.etNetQuery)
         et.setOnEditorActionListener { _, action, _ ->
@@ -98,21 +118,36 @@ class M3TelusuriFragment : Fragment() {
                 true
             } else false
         }
-        // SATU listener: segarkan tombol bersih + debounce ber-token (bisa dibatalkan).
+        // SATU listener: segarkan tombol bersih + panel/skeleton + debounce ber-token.
         et.doAfterTextChanged { s ->
             query = s?.toString()?.trim() ?: ""
             findViewById<ImageButton>(R.id.btnNetClear).visibility =
                 if (query.isEmpty()) View.GONE else View.VISIBLE
             ui.removeCallbacks(debounceRunnable)
             if (query.isEmpty()) {
-                showExplore()
+                if (et.hasFocus()) showHistPanel() else showExplore()
             } else {
+                hideHistPanel()
                 ui.postDelayed(debounceRunnable, 450)
             }
         }
+        // v0.9.32: riwayat tampil saat pil FOKUS dengan query kosong.
+        et.setOnFocusChangeListener { _, focus ->
+            if (focus && query.isEmpty()) {
+                showHistPanel()
+            } else if (query.isEmpty()) {
+                showExplore()
+            } else {
+                hideHistPanel()
+            }
+        }
         findViewById<ImageButton>(R.id.btnNetClear).setOnClickListener { et.setText("") }
+        findViewById<TextView>(R.id.btnHistClear).setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            prefs?.edit()?.putString("net_history", "")?.apply()
+            showHistPanel()
+        }
 
-        buildHistChips()
         M3Motion.collapseHeader(findViewById(R.id.m3Title), findViewById(R.id.exploreScroll))
         showExplore()
     }
@@ -130,29 +165,87 @@ class M3TelusuriFragment : Fragment() {
     @Suppress("UNCHECKED_CAST")
     private fun <T : View> findViewById(id: Int): T = requireView().findViewById(id) as T
 
-    // ================= sumber =================
+    // ================= sumber (v0.9.32: teleskop + dropdown navy-gold) =================
 
-    private fun updateSourceChip() {
-        findViewById<TextView>(R.id.chipSource).text =
-            if (provider == "all") getString(R.string.m3_search_source_all) else "$provider \u25BE"
+    /** Placeholder dinamis + contentDescription mengikuti sumber terpilih. */
+    private fun updateSourceButton() {
+        val name = if (provider == "all") getString(R.string.m3_search_source_all) else provider
+        findViewById<View>(R.id.btnSource).contentDescription =
+            getString(R.string.m3_source_pick_fmt, name)
+        findViewById<EditText>(R.id.etNetQuery).hint =
+            if (provider == "all") getString(R.string.m3_search_hint_all)
+            else getString(R.string.m3_search_hint_fmt, name)
     }
 
+    /** Dropdown sumber: Dark Navy + Warm Gold, fade + scale, item terpilih dicentang. */
     private fun pickSource(anchor: View) {
-        val pm = PopupMenu(requireContext(), anchor)
-        val providers = MusicRepo.searchProviders(requireContext())
-        pm.menu.add(0, 0, 0, getString(R.string.m3_search_source_all))
-        providers.forEachIndexed { i, name -> pm.menu.add(0, i + 1, i + 1, name) }
-        pm.setOnMenuItemClickListener { item: MenuItem ->
-            provider = if (item.itemId == 0) "all" else providers[item.itemId - 1]
-            prefs?.edit()?.putString("net_provider", provider)?.apply()
-            updateSourceChip()
-            if (query.isBlank()) loadPopular() else onQueryChanged(true)
-            true
+        val ctx = requireContext()
+        val providers = MusicRepo.searchProviders(ctx)
+        val names = ArrayList<String>()
+        names.add(getString(R.string.m3_search_source_all))
+        names.addAll(providers)
+        val selected = if (provider == "all") 0 else providers.indexOf(provider) + 1
+
+        val d = ctx.resources.displayMetrics.density
+        fun dp(x: Int) = (x * d).toInt()
+
+        val box = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_m3_dropdown)
+            setPadding(dp(4), dp(6), dp(4), dp(6))
         }
-        pm.show()
+        val gold = ctx.getColor(R.color.gold_text)
+        val normal = ctx.getColor(R.color.text_primary)
+        names.forEachIndexed { i, name ->
+            val row = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(14), 0, dp(10), 0)
+                minHeight = dp(44)
+                setBackgroundResource(R.drawable.bg_m3_state_row)
+                isClickable = true
+                isFocusable = true
+            }
+            val tv = TextView(ctx).apply {
+                text = name
+                textSize = 14f
+                setTextColor(if (i == selected) gold else normal)
+                typeface = android.graphics.Typeface.create(typeface,
+                    if (i == selected) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            row.addView(tv)
+            val check = ImageView(ctx).apply {
+                setImageResource(R.drawable.ic_check)
+                setColorFilter(gold)
+                visibility = if (i == selected) View.VISIBLE else View.GONE
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                layoutParams = LinearLayout.LayoutParams(dp(18), dp(18))
+            }
+            row.addView(check)
+            row.setOnClickListener {
+                provider = if (i == 0) "all" else providers[i - 1]
+                prefs?.edit()?.putString("net_provider", provider)?.apply()
+                updateSourceButton()
+                if (query.isBlank()) loadPopular() else onQueryChanged(true)
+                pw.dismiss()
+            }
+            box.addView(row)
+        }
+
+        val scroll = ScrollView(ctx).apply {
+            overScrollMode = View.OVER_SCROLL_NEVER
+            addView(box)
+        }
+        val pw = PopupWindow(scroll, dp(268),
+            if (names.size > 7) dp(340) else ViewGroup.LayoutParams.WRAP_CONTENT, true)
+        pw.animationStyle = R.style.M3SourcePopup
+        pw.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        pw.elevation = dp(10).toFloat()
+        pw.showAsDropDown(anchor, 0, dp(6))
     }
 
-    // ================= riwayat =================
+    // ================= riwayat (v0.9.32: panel saat pil fokus) =================
 
     private fun history(): MutableList<String> {
         val raw = prefs?.getString("net_history", "") ?: ""
@@ -168,11 +261,98 @@ class M3TelusuriFragment : Fragment() {
         prefs?.edit()?.putString("net_history", list.joinToString("\u0001"))?.apply()
     }
 
+    private fun showHistPanel() {
+        if (!isAdded) return
+        findViewById<View>(R.id.exploreScroll).visibility = View.GONE
+        findViewById<View>(R.id.rvResults).visibility = View.GONE
+        findViewById<View>(R.id.resultsState).visibility = View.GONE
+        showExploreSkeleton(false)
+        showResultsSkeleton(false)
+        val list = findViewById<LinearLayout>(R.id.histList)
+        list.removeAllViews()
+        val hist = history()
+        if (hist.isEmpty()) {
+            val empty = TextView(requireContext()).apply {
+                text = getString(R.string.m3_hist_empty)
+                textSize = 12f
+                setTextColor(requireContext().getColor(R.color.text_tertiary))
+                val d = resources.displayMetrics.density
+                setPadding((14 * d).toInt(), (8 * d).toInt(), (14 * d).toInt(), (8 * d).toInt())
+            }
+            list.addView(empty)
+        } else {
+            for (h in hist) list.addView(histRow(h))
+        }
+        findViewById<View>(R.id.historyPanel).visibility = View.VISIBLE
+    }
+
+    private fun hideHistPanel() {
+        if (!isAdded) return
+        findViewById<View>(R.id.historyPanel).visibility = View.GONE
+    }
+
+    /** Baris riwayat: ikon jam + teks + tombol hapus (target 40dp). */
+    private fun histRow(q: String): View {
+        val ctx = requireContext()
+        val d = ctx.resources.displayMetrics.density
+        fun dp(x: Int) = (x * d).toInt()
+        val row = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), 0, dp(6), 0)
+            minHeight = dp(44)
+            setBackgroundResource(R.drawable.bg_m3_state_row)
+            isClickable = true
+            isFocusable = true
+        }
+        row.addView(ImageView(ctx).apply {
+            setImageResource(R.drawable.ic_clock)
+            setColorFilter(ctx.getColor(R.color.text_tertiary))
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            layoutParams = LinearLayout.LayoutParams(dp(16), dp(16))
+        })
+        row.addView(TextView(ctx).apply {
+            text = q
+            textSize = 13f
+            setTextColor(ctx.getColor(R.color.text_primary))
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                .apply { marginStart = dp(10) }
+        })
+        row.addView(ImageView(ctx).apply {
+            setImageResource(R.drawable.ic_close)
+            setColorFilter(ctx.getColor(R.color.text_tertiary))
+            contentDescription = getString(R.string.m3_hist_remove)
+            setOnClickListener {
+                performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                val l = history()
+                l.remove(q)
+                prefs?.edit()?.putString("net_history", l.joinToString("\u0001"))?.apply()
+                showHistPanel()
+            }
+            layoutParams = LinearLayout.LayoutParams(dp(40), dp(40))
+        })
+        row.setOnClickListener {
+            row.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            val et = findViewById<EditText>(R.id.etNetQuery)
+            et.setText(q)
+            et.setSelection(q.length)
+            saveHistory(q)
+            onQueryChanged(true)
+        }
+        return row
+    }
+
+    // ================= chip filter hasil =================
+
+    /** Riwayat KINI di panel fokus (v0.9.32) — chip statis "Bersihkan|riwayat" dihapus. */
     private fun buildHistChips() {
         val row = findViewById<LinearLayout>(R.id.histRow)
         row.removeAllViews()
+        val scroll = findViewById<View>(R.id.histScroll)
         if (query.isNotBlank()) {
-            // chip filter hasil
+            scroll.visibility = View.VISIBLE
             val groups = listOf(
                 getString(R.string.m3_res_group_songs) to netTracks.size,
                 getString(R.string.m3_res_group_albums) to netAlbums.size,
@@ -184,22 +364,8 @@ class M3TelusuriFragment : Fragment() {
                     buildResults()
                 })
             }
-            return
-        }
-        val hist = history()
-        if (hist.isNotEmpty()) {
-            row.addView(makeChip(getString(R.string.m3_search_clear), false) {
-                prefs?.edit()?.putString("net_history", "")?.apply()
-                buildHistChips()
-            })
-            for (h in hist) {
-                row.addView(makeChip(h, false) {
-                    val et = findViewById<EditText>(R.id.etNetQuery)
-                    et.setText(h)
-                    et.setSelection(h.length)
-                    onQueryChanged(true)
-                })
-            }
+        } else {
+            scroll.visibility = View.GONE
         }
     }
 
@@ -221,32 +387,65 @@ class M3TelusuriFragment : Fragment() {
         return tv
     }
 
-    // ================= eksplorasi (Hot) =================
+    // ================= eksplorasi (Hot + Playlist) =================
 
     private fun showExplore() {
+        hideHistPanel()
+        showExploreSkeleton(false)
+        showResultsSkeleton(false)
         buildHistChips()
-        setLoading(false)
         findViewById<View>(R.id.rvResults).visibility = View.GONE
         findViewById<View>(R.id.resultsState).visibility = View.GONE
         findViewById<View>(R.id.exploreScroll).visibility = View.VISIBLE
-        if (!hotLoaded) loadPopular()
+        if (!hotLoaded && !songsPending) loadPopular()
     }
 
-    /** Satu overlay penuh layar — dipakai eksplorasi dan pencarian. */
-    private fun setLoading(on: Boolean) {
-        val overlay = findViewById<View>(R.id.loadingOverlay)
-        overlay.visibility = if (on) View.VISIBLE else View.GONE
+    // ---------- skeleton shimmer (TANPA spinner / "Memuat…") ----------
+
+    private fun showExploreSkeleton(on: Boolean) {
+        val sk = findViewById<View>(R.id.exploreSkeleton)
+        if (on) {
+            sk.visibility = View.VISIBLE
+            M3Motion.shimmer(sk)
+        } else {
+            M3Motion.stopShimmer(sk)
+            sk.visibility = View.GONE
+        }
     }
 
+    private fun showResultsSkeleton(on: Boolean) {
+        val sk = findViewById<View>(R.id.resultsSkeleton)
+        if (on) {
+            // thumb bulat utk filter Artis, kotak membulat utk lainnya
+            val out = ArrayList<View>()
+            sk.findViewsWithTag(out, "sk_thumb")
+            for (t in out) t.setBackgroundResource(
+                if (resultFilter == 2) R.drawable.bg_m3_shimmer_oval else R.drawable.bg_m3_shimmer)
+            sk.visibility = View.VISIBLE
+            M3Motion.shimmer(sk)
+        } else {
+            M3Motion.stopShimmer(sk)
+            sk.visibility = View.GONE
+        }
+    }
+
+    private fun syncExploreSkeleton() {
+        showExploreSkeleton(songsPending || plsPending)
+    }
+
+    /** Eksplorasi: Hot Songs (Apple RSS) + Hot Artists + Playlist Pilihan (Deezer). */
     private fun loadPopular() {
         if (!isAdded) return
-        setLoading(true)
+        songsPending = true
+        syncExploreSkeleton()
         findViewById<View>(R.id.exploreBody).visibility = View.GONE
         findViewById<View>(R.id.exploreState).visibility = View.GONE
+        loadPlaylists()
         MusicNet.popular { res ->
             if (!isAdded || isDetached) return@popular
             if (query.isNotBlank()) return@popular // pengguna sudah mengetik
-            setLoading(false)
+            songsPending = false
+            syncExploreSkeleton()
             hotLoaded = true
             val state = findViewById<ViewGroup>(R.id.exploreState)
             val body = findViewById<View>(R.id.exploreBody)
@@ -265,6 +464,7 @@ class M3TelusuriFragment : Fragment() {
                     getString(R.string.m3_net_error_body)))
             } else {
                 state.visibility = View.GONE
+                fadeIn(body)
                 body.visibility = View.VISIBLE
                 val pages = list.chunked(4)
                 findViewById<RecyclerView>(R.id.rvHotPages).adapter =
@@ -281,6 +481,28 @@ class M3TelusuriFragment : Fragment() {
                         et.setSelection(name.length)
                         onQueryChanged(true)
                     }
+            }
+        }
+    }
+
+    /** Playlist Pilihan (v0.9.32): kurasi resmi Deezer — seksi sembunyi bila gagal. */
+    private fun loadPlaylists() {
+        if (!isAdded || plsLoaded) return
+        plsPending = true
+        syncExploreSkeleton()
+        MusicPlaylists.fetch { res ->
+            if (!isAdded || isDetached) return@fetch
+            plsPending = false
+            plsLoaded = !res.isNullOrEmpty()
+            syncExploreSkeleton()
+            val rv = findViewById<RecyclerView>(R.id.rvHotPls)
+            val section = findViewById<View>(R.id.plSection)
+            if (res.isNullOrEmpty()) {
+                section.visibility = View.GONE
+                rv.adapter = null
+            } else {
+                section.visibility = View.VISIBLE
+                rv.adapter = M3PlCardAdapter(res.take(12)) { p -> openPlaylist(p) }
             }
         }
     }
@@ -331,10 +553,11 @@ class M3TelusuriFragment : Fragment() {
         val q = query
         findViewById<View>(R.id.exploreScroll).visibility = View.GONE
         findViewById<View>(R.id.rvResults).visibility = View.GONE
-        // Skeleton shimmer, bukan spinner "∞" di layar kosong.
+        hideHistPanel()
+        // Skeleton shimmer (pil + chip tetap terlihat, query tidak hilang) — bukan spinner.
         val state = findViewById<ViewGroup>(R.id.resultsState)
         state.visibility = View.GONE
-        setLoading(true)
+        showResultsSkeleton(true)
 
         // mode lagu
         MusicNet.search(q, MusicNet.MODE_SONG, provider) { res ->
@@ -345,7 +568,7 @@ class M3TelusuriFragment : Fragment() {
                 if (!isAdded || isDetached || query != q) return@search
                 netAlbums = res2.albums
                 netArtists = netTracks.mapNotNull { it.netArtist }.distinct().take(10)
-                setLoading(false)
+                showResultsSkeleton(false)
                 state.visibility = View.GONE
                 if (netTracks.isEmpty() && netAlbums.isEmpty()) {
                     findViewById<View>(R.id.rvResults).visibility = View.GONE
@@ -357,9 +580,21 @@ class M3TelusuriFragment : Fragment() {
                     resultFilter = 0
                     buildHistChips()
                     buildResults()
+                    fadeIn(findViewById(R.id.rvResults))
                 }
             }
         }
+    }
+
+    /** Crossfade halus ke konten baru (tanpa layout shift — skeleton sudah memakan tempat). */
+    private fun fadeIn(v: View) {
+        if (Jelly.reducedMotion(v.context)) {
+            v.alpha = 1f
+            return
+        }
+        v.animate().cancel()
+        v.alpha = 0f
+        v.animate().alpha(1f).setDuration(180).start()
     }
 
     private fun buildResults() {
@@ -418,6 +653,38 @@ class M3TelusuriFragment : Fragment() {
         States.show(state, States.empty(requireContext(), R.drawable.ic_search,
             getString(R.string.m3_search_empty_title),
             getString(R.string.m3_search_empty_body)))
+    }
+
+    // ================= playlist pilihan =================
+
+    private fun openPlaylist(p: MusicPlaylists.NetPlaylist) {
+        val act = requireActivity()
+        Toast.makeText(act, getString(R.string.m3_pl_opening), Toast.LENGTH_SHORT).show()
+        MusicPlaylists.tracks(p) { tracks ->
+            if (!isAdded || isDetached) return@tracks
+            if (tracks.isNullOrEmpty()) {
+                Toast.makeText(act, getString(R.string.m3_net_error_title), Toast.LENGTH_SHORT).show()
+                return@tracks
+            }
+            val album = MusicNet.NetAlbum(
+                id = "net:dzpl:" + p.id.removePrefix("pl:"),
+                provider = MusicRepo.SRC_DEEZER,
+                title = p.title,
+                artist = p.curator,
+                artUrl = p.artUrl,
+                trackCount = tracks.size,
+                year = "")
+            MusicSheets.listSheet(act, p.title, getString(R.string.m3_pl_sel_sub), listOf(
+                MusicSheets.SheetItem(R.drawable.music_play, getString(R.string.m3_more_play), onClick = {
+                    if (tracks.isNotEmpty()) playNet(tracks[0], tracks)
+                }),
+                MusicSheets.SheetItem(R.drawable.ic_download, getString(R.string.m3_more_download), onClick = {
+                    Toast.makeText(act, getString(R.string.m3_net_dl_start), Toast.LENGTH_SHORT).show()
+                    MusicNet.downloadAlbum(act, tracks, album, { _, _ -> }, { _, msg ->
+                        Toast.makeText(act, msg, Toast.LENGTH_SHORT).show()
+                    })
+                })))
+        }
     }
 
     private fun openAlbum(a: MusicNet.NetAlbum) {
