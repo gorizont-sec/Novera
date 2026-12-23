@@ -14,13 +14,15 @@ import com.novera.app.data.MusicTrack
 import com.novera.app.util.Ext
 import com.novera.app.util.MusicCover
 import com.novera.app.util.MusicLogic
+import com.novera.app.util.MusicNet
+import com.novera.app.util.MusicPlaylists
 import com.novera.app.util.MusicRepo
 
 /**
- * M3Adapters (v0.9.28) — adapter Material 3 Expressive untuk 5 layar shell Music:
- * baris lagu (dengan badge kualitas jujur), kartu sampul (carousel & grid), artis
- * (baris + lingkaran), baris serbaguna, hasil pencarian lokal, ekstensi Repo, dan
- * halaman Hot Songs berpindai (PagerSnapHelper).
+ * M3Adapters (v0.9.28, v0.9.32) — adapter Material 3 Expressive untuk 5 layar shell
+ * Music: baris lagu (dengan badge kualitas jujur), kartu sampul (carousel & grid),
+ * artis (baris + lingkaran), baris serbaguna, hasil pencarian lokal, ekstensi Repo,
+ * halaman Hot Songs berpindai (PagerSnapHelper), dan kartu playlist pilihan.
  *
  * Semua adapter tampilan murni (tanpa state global) dan memakai MusicArt/MusicCover
  * yang sudah menangani sampul lokal & internet.
@@ -297,7 +299,8 @@ class M3ArtistCircleAdapter(
         val item = items[position]
         bindArtistAvatar(h.art, h.avatar, item)
         h.name.text = item.name
-        h.itemView.setOnClickListener { onPick(item.name) }
+        // v0.9.32: tekan kenyal (jelly) saat kartu artis dipilih
+        h.itemView.setOnClickListener { M3Motion.pop(h.itemView); onPick(item.name) }
     }
 }
 
@@ -487,5 +490,41 @@ class M3HotPageAdapter(
             M3Rows.bindTrackRow(row, t, onOpen, onMore)
             h.box.addView(row)
         }
+    }
+}
+
+// ================= kartu playlist pilihan (Telusuri v0.9.32) =================
+
+/** Kartu playlist kurasi resmi Deezer (carousel horizontal Telusuri).
+ *  Sampul 156dp membulat 18dp, judul tebal + kurator di bawah. */
+class M3PlCardAdapter(
+    private val items: List<MusicPlaylists.NetPlaylist>,
+    private val onOpen: (MusicPlaylists.NetPlaylist) -> Unit
+) : RecyclerView.Adapter<M3PlCardAdapter.VH>() {
+
+    class VH(v: View) : RecyclerView.ViewHolder(v) {
+        val art: ImageView = v.findViewById(R.id.plArt)
+        val title: TextView = v.findViewById(R.id.plTitle)
+        val sub: TextView = v.findViewById(R.id.plSub)
+    }
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
+        val v = LayoutInflater.from(parent.context)
+            .inflate(R.layout.item_m3_pl_card, parent, false)
+        val ctx = parent.context
+        fun dp(x: Int) = (x * ctx.resources.displayMetrics.density).toInt()
+        v.layoutParams = RecyclerView.LayoutParams(dp(168), ViewGroup.LayoutParams.WRAP_CONTENT)
+        return VH(v)
+    }
+
+    override fun getItemCount(): Int = items.size
+
+    override fun onBindViewHolder(h: VH, position: Int) {
+        val p = items[position]
+        // Sampul internet lewat MusicNet (cache + pola tag aman untuk item didaur ulang)
+        MusicNet.artFromUrl(p.artUrl.ifBlank { null }, h.art)
+        h.title.text = p.title
+        h.sub.text = p.curator
+        h.itemView.setOnClickListener { onOpen(p) }
     }
 }

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Strings layar Music M3 Expressive (v0.9.28). Semua kunci berprefiks m3_ agar
-     tidak pernah bentrok dengan strings_music.xml lama. -->
+<!-- Strings layar Music M3 Expressive (v0.9.28, v0.9.32). Semua kunci berprefiks
+     m3_ agar tidak pernah bentrok dengan strings_music.xml lama. -->
 <resources>
     <string name="m3_tab_home">Beranda</string>
     <string name="m3_tab_collection">Koleksi</string>
@@ -60,11 +60,17 @@
     <string name="m3_pl_manage">Kelola &amp; buat playlist</string>
     <string name="m3_play_folder">Putar</string>
 
-    <string name="m3_telusuri_sub">Cari musik dari internet — lagu penuh legal, radio, dan preview resmi</string>
     <string name="m3_search_hint">Cari musik dari internet…</string>
+    <string name="m3_search_hint_all">Cari musik, artis, album…</string>
+    <string name="m3_search_hint_fmt">Cari di %1$s…</string>
     <string name="m3_search_source_all">Semua sumber</string>
+    <string name="m3_source_pick">Pilih sumber pencarian</string>
+    <string name="m3_source_pick_fmt">Sumber: %1$s — ketuk untuk ganti</string>
     <string name="m3_search_history">Riwayat pencarian</string>
     <string name="m3_search_clear">Bersihkan</string>
+    <string name="m3_hist_panel">Riwayat pencarian</string>
+    <string name="m3_hist_empty">Belum ada riwayat pencarian</string>
+    <string name="m3_hist_remove">Hapus dari riwayat</string>
     <string name="m3_res_group_songs">Lagu</string>
     <string name="m3_res_group_albums">Album</string>
     <string name="m3_res_group_artists">Artis</string>
@@ -72,6 +78,9 @@
     <string name="m3_res_group_download">Unduhan</string>
     <string name="m3_hot_songs">Hot Songs</string>
     <string name="m3_hot_artists">Hot Artists</string>
+    <string name="m3_section_playlists">Playlist Pilihan</string>
+    <string name="m3_pl_sel_sub">Playlist kurasi resmi · Deezer</string>
+    <string name="m3_pl_opening">Membuka playlist…</string>
     <string name="m3_loading">Memuat…</string>
     <string name="m3_net_error_title">Koneksi internet bermasalah</string>
     <string name="m3_net_error_body">Periksa koneksi lalu coba lagi. Sumber yang aktif mengikuti Repo.</string>
