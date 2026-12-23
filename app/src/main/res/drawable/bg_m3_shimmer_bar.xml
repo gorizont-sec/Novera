@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Skeleton shimmer bentuk bar kecil (radius 6dp) untuk bar judul/subjudul. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="0"
+        android:startColor="@color/surface_2"
+        android:centerColor="@color/border_strong"
+        android:endColor="@color/surface_2"/>
+    <corners android:radius="6dp"/>
+</shape>

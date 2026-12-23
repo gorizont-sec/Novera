@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TELUSURI M3 Expressive: pil pencarian + pemilih sumber, riwayat, eksplorasi
-     (Hot Artists di atas, Hot Songs di bawah) dan hasil terkelompok.
-     Satu overlay loading penuh menutup seluruh layar selama data dimuat. -->
+<!-- TELUSURI M3 Expressive (v0.9.32): pil pencarian + tombol ikon teleskop pemilih
+     sumber (target 44dp), panel riwayat saat pil FOKUS (bukan chip statis),
+     skeleton shimmer per seksi — TANPA spinner/memuat — Hot Artists besar (108dp),
+     Playlist Pilihan (kartu 156dp) dan Hot Songs berpindai + titik emas. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -15,7 +16,7 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <!-- header collapsing -->
+        <!-- header collapsing: judul besar saja (subtitle panjang dihapus v0.9.32) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -24,42 +25,29 @@
             android:paddingStart="20dp"
             android:paddingTop="18dp"
             android:paddingEnd="20dp"
-            android:paddingBottom="10dp">
+            android:paddingBottom="12dp">
 
-            <LinearLayout
+            <TextView
+                android:id="@+id/m3Title"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/m3Title"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="serif"
-                    android:singleLine="true"
-                    android:text="@string/m3_tab_search"
-                    android:textColor="@color/text_primary"
-                    android:textSize="26sp"
-                    android:textStyle="bold"/>
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
-                    android:text="@string/m3_telusuri_sub"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="12sp"/>
-            </LinearLayout>
+                android:fontFamily="serif"
+                android:singleLine="true"
+                android:text="@string/m3_tab_search"
+                android:textColor="@color/text_primary"
+                android:textSize="26sp"
+                android:textStyle="bold"/>
 
             <ImageView
                 android:layout_width="22dp"
                 android:layout_height="22dp"
+                android:importantForAccessibility="no"
                 android:src="@drawable/ic_globe"
                 app:tint="@color/gold_text"/>
         </LinearLayout>
 
-        <!-- pil pencarian + pemilih sumber -->
+        <!-- pil pencarian: [teleskop chevron | query | bersihkan] -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -69,35 +57,48 @@
             android:gravity="center_vertical"
             android:minHeight="48dp"
             android:orientation="horizontal"
-            android:paddingStart="10dp"
+            android:paddingStart="6dp"
             android:paddingEnd="8dp">
 
-            <TextView
-                android:id="@+id/chipSource"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_m3_chip"
+            <!-- v0.9.32: tombol IKON (teleskop + chevron) menggantikan pil teks
+                 "Semua sumber". Target sentuh 44dp, tekan kenyal + haptic di kode. -->
+            <LinearLayout
+                android:id="@+id/btnSource"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
                 android:clickable="true"
+                android:contentDescription="@string/m3_source_pick"
                 android:focusable="true"
-                android:foreground="?android:attr/selectableItemBackground"
-                android:paddingStart="12dp"
-                android:paddingTop="7dp"
-                android:paddingEnd="12dp"
-                android:paddingBottom="7dp"
-                android:singleLine="true"
-                android:text="@string/m3_search_source_all"
-                android:textColor="@color/gold_text"
-                android:textSize="12sp"
-                android:textStyle="bold"/>
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/icSource"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_telescope"
+                    app:tint="@color/gold_text"/>
+
+                <ImageView
+                    android:id="@+id/icSourceChev"
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:layout_marginStart="2dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_chevron_down"
+                    app:tint="@color/text_tertiary"/>
+            </LinearLayout>
 
             <EditText
                 android:id="@+id/etNetQuery"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
+                android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:background="@null"
-                android:hint="@string/m3_search_hint"
+                android:hint="@string/m3_search_hint_all"
                 android:imeOptions="actionSearch"
                 android:inputType="text"
                 android:maxLines="1"
@@ -114,11 +115,11 @@
                 android:contentDescription="@string/m3_search_clear"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_close"
-                app:tint="@color/text_secondary"
-                android:visibility="gone"/>
+                android:visibility="gone"
+                app:tint="@color/text_secondary"/>
         </LinearLayout>
 
-        <!-- riwayat / chip filter hasil -->
+        <!-- chip filter hasil saat pencarian (Lagu/Album/Artis) -->
         <HorizontalScrollView
             android:id="@+id/histScroll"
             android:layout_width="match_parent"
@@ -127,7 +128,8 @@
             android:clipToPadding="false"
             android:paddingStart="20dp"
             android:paddingEnd="20dp"
-            android:scrollbars="none">
+            android:scrollbars="none"
+            android:visibility="gone">
 
             <LinearLayout
                 android:id="@+id/histRow"
@@ -188,6 +190,32 @@
                             android:layout_marginTop="8dp"
                             android:clipToPadding="false"/>
 
+                        <!-- v0.9.32: Playlist Pilihan (kurasi resmi Deezer, tanpa API key) -->
+                        <LinearLayout
+                            android:id="@+id/plSection"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:visibility="gone">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="18dp"
+                                android:text="@string/m3_section_playlists"
+                                android:textAllCaps="true"
+                                android:textColor="@color/gold_text"
+                                android:textSize="12sp"
+                                android:textStyle="bold"/>
+
+                            <androidx.recyclerview.widget.RecyclerView
+                                android:id="@+id/rvHotPls"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:clipToPadding="false"/>
+                        </LinearLayout>
+
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
@@ -235,32 +263,565 @@
                 android:paddingStart="20dp"
                 android:paddingEnd="20dp"
                 android:visibility="gone"/>
+
+            <!-- ===================== SKELETON SHIMMER (tanpa spinner) ===================== -->
+            <!-- Eksplorasi: lingkaran artis 104dp + kartu playlist 156dp + baris lagu 48dp -->
+            <LinearLayout
+                android:id="@+id/exploreSkeleton"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:paddingStart="20dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="20dp"
+                android:visibility="gone">
+
+                <View
+                    android:layout_width="80dp"
+                    android:layout_height="12dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/bg_m3_shimmer_bar"/>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_horizontal"
+                        android:orientation="vertical">
+
+                        <View
+                            android:layout_width="104dp"
+                            android:layout_height="104dp"
+                            android:background="@drawable/bg_m3_shimmer_oval"/>
+
+                        <View
+                            android:layout_width="72dp"
+                            android:layout_height="10dp"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_m3_shimmer_bar"/>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="16dp"
+                        android:gravity="center_horizontal"
+                        android:orientation="vertical">
+
+                        <View
+                            android:layout_width="104dp"
+                            android:layout_height="104dp"
+                            android:background="@drawable/bg_m3_shimmer_oval"/>
+
+                        <View
+                            android:layout_width="72dp"
+                            android:layout_height="10dp"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_m3_shimmer_bar"/>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="16dp"
+                        android:gravity="center_horizontal"
+                        android:orientation="vertical">
+
+                        <View
+                            android:layout_width="104dp"
+                            android:layout_height="104dp"
+                            android:background="@drawable/bg_m3_shimmer_oval"/>
+
+                        <View
+                            android:layout_width="72dp"
+                            android:layout_height="10dp"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_m3_shimmer_bar"/>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="16dp"
+                        android:gravity="center_horizontal"
+                        android:orientation="vertical">
+
+                        <View
+                            android:layout_width="104dp"
+                            android:layout_height="104dp"
+                            android:background="@drawable/bg_m3_shimmer_oval"/>
+
+                        <View
+                            android:layout_width="72dp"
+                            android:layout_height="10dp"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_m3_shimmer_bar"/>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <View
+                    android:layout_width="120dp"
+                    android:layout_height="12dp"
+                    android:layout_marginTop="22dp"
+                    android:background="@drawable/bg_m3_shimmer_bar"/>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <View
+                            android:layout_width="156dp"
+                            android:layout_height="156dp"
+                            android:background="@drawable/bg_m3_shimmer"/>
+
+                        <View
+                            android:layout_width="110dp"
+                            android:layout_height="12dp"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_m3_shimmer_bar"/>
+
+                        <View
+                            android:layout_width="76dp"
+                            android:layout_height="10dp"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_m3_shimmer_bar"/>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="14dp"
+                        android:orientation="vertical">
+
+                        <View
+                            android:layout_width="156dp"
+                            android:layout_height="156dp"
+                            android:background="@drawable/bg_m3_shimmer"/>
+
+                        <View
+                            android:layout_width="110dp"
+                            android:layout_height="12dp"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_m3_shimmer_bar"/>
+
+                        <View
+                            android:layout_width="76dp"
+                            android:layout_height="10dp"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_m3_shimmer_bar"/>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <View
+                    android:layout_width="90dp"
+                    android:layout_height="12dp"
+                    android:layout_marginTop="22dp"
+                    android:background="@drawable/bg_m3_shimmer_bar"/>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_m3_shimmer"/>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <View
+                            android:layout_width="200dp"
+                            android:layout_height="12dp"
+                            android:background="@drawable/bg_m3_shimmer_bar"/>
+
+                        <View
+                            android:layout_width="120dp"
+                            android:layout_height="10dp"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_m3_shimmer_bar"/>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_m3_shimmer"/>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <View
+                            android:layout_width="180dp"
+                            android:layout_height="12dp"
+                            android:background="@drawable/bg_m3_shimmer_bar"/>
+
+                        <View
+                            android:layout_width="100dp"
+                            android:layout_height="10dp"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_m3_shimmer_bar"/>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_m3_shimmer"/>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <View
+                            android:layout_width="210dp"
+                            android:layout_height="12dp"
+                            android:background="@drawable/bg_m3_shimmer_bar"/>
+
+                        <View
+                            android:layout_width="130dp"
+                            android:layout_height="10dp"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_m3_shimmer_bar"/>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_m3_shimmer"/>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <View
+                            android:layout_width="170dp"
+                            android:layout_height="12dp"
+                            android:background="@drawable/bg_m3_shimmer_bar"/>
+
+                        <View
+                            android:layout_width="110dp"
+                            android:layout_height="10dp"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_m3_shimmer_bar"/>
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Hasil pencarian: 6 baris (thumb 48dp; membulat jadi lingkaran utk filter Artis) -->
+            <LinearLayout
+                android:id="@+id/resultsSkeleton"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:paddingStart="20dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="20dp"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_m3_shimmer"
+                        android:tag="sk_thumb"/>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <View
+                            android:layout_width="210dp"
+                            android:layout_height="12dp"
+                            android:background="@drawable/bg_m3_shimmer_bar"/>
+
+                        <View
+                            android:layout_width="120dp"
+                            android:layout_height="10dp"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_m3_shimmer_bar"/>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_m3_shimmer"
+                        android:tag="sk_thumb"/>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <View
+                            android:layout_width="180dp"
+                            android:layout_height="12dp"
+                            android:background="@drawable/bg_m3_shimmer_bar"/>
+
+                        <View
+                            android:layout_width="90dp"
+                            android:layout_height="10dp"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_m3_shimmer_bar"/>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_m3_shimmer"
+                        android:tag="sk_thumb"/>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <View
+                            android:layout_width="230dp"
+                            android:layout_height="12dp"
+                            android:background="@drawable/bg_m3_shimmer_bar"/>
+
+                        <View
+                            android:layout_width="140dp"
+                            android:layout_height="10dp"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_m3_shimmer_bar"/>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_m3_shimmer"
+                        android:tag="sk_thumb"/>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <View
+                            android:layout_width="170dp"
+                            android:layout_height="12dp"
+                            android:background="@drawable/bg_m3_shimmer_bar"/>
+
+                        <View
+                            android:layout_width="100dp"
+                            android:layout_height="10dp"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_m3_shimmer_bar"/>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_m3_shimmer"
+                        android:tag="sk_thumb"/>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <View
+                            android:layout_width="200dp"
+                            android:layout_height="12dp"
+                            android:background="@drawable/bg_m3_shimmer_bar"/>
+
+                        <View
+                            android:layout_width="110dp"
+                            android:layout_height="10dp"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_m3_shimmer_bar"/>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_m3_shimmer"
+                        android:tag="sk_thumb"/>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <View
+                            android:layout_width="160dp"
+                            android:layout_height="12dp"
+                            android:background="@drawable/bg_m3_shimmer_bar"/>
+
+                        <View
+                            android:layout_width="130dp"
+                            android:layout_height="10dp"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_m3_shimmer_bar"/>
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- ===================== PANEL RIWAYAT (pil fokus) ===================== -->
+            <LinearLayout
+                android:id="@+id/historyPanel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="4dp"
+                android:layout_marginEnd="16dp"
+                android:background="@drawable/bg_m3_dropdown"
+                android:orientation="vertical"
+                android:padding="6dp"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="10dp"
+                    android:paddingTop="6dp"
+                    android:paddingEnd="4dp"
+                    android:paddingBottom="6dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/m3_hist_panel"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp"
+                        android:textStyle="bold"/>
+
+                    <TextView
+                        android:id="@+id/btnHistClear"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="?android:attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:padding="8dp"
+                        android:text="@string/m3_search_clear"
+                        android:textColor="@color/gold_text"
+                        android:textSize="12sp"
+                        android:textStyle="bold"/>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/histList"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"/>
+            </LinearLayout>
         </FrameLayout>
-    </LinearLayout>
-
-    <!-- Loading penuh layar: satu keadaan, bukan potongan skeleton per bagian. -->
-    <LinearLayout
-        android:id="@+id/loadingOverlay"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="?android:attr/colorBackground"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:visibility="gone">
-
-        <ProgressBar
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:indeterminateTint="@color/gold_text"/>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:text="@string/m3_loading"
-            android:textColor="@color/text_secondary"
-            android:textSize="13sp"/>
     </LinearLayout>
 </FrameLayout>

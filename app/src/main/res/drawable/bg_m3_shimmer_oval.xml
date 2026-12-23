@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Skeleton shimmer bentuk lingkaran (avatar artis Hot Artists) — warna sama
+     dengan bg_m3_shimmer sehingga denyut seragam. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <gradient
+        android:angle="0"
+        android:startColor="@color/surface_2"
+        android:centerColor="@color/border_strong"
+        android:endColor="@color/surface_2"/>
+</shape>

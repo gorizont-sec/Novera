@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Artis bulat horizontal (Hot Artists Telusuri). Foto album artis bila tersedia;
+<!-- Artis bulat horizontal (Hot Artists Telusuri) — v0.9.32: avatar besar 108dp
+     (sebelumnya 56dp), nama di bawah avatar 2 baris. Foto album artis bila ada;
      bila tidak, inisial di atas avatar gradient Dark Navy + Warm Gold. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
@@ -11,12 +12,12 @@
     android:focusable="true"
     android:gravity="center_horizontal"
     android:orientation="vertical"
-    android:padding="6dp"
+    android:padding="4dp"
     tools:parentTag="android.widget.LinearLayout">
 
     <FrameLayout
-        android:layout_width="56dp"
-        android:layout_height="56dp"
+        android:layout_width="108dp"
+        android:layout_height="108dp"
         android:background="@drawable/bg_m3_avatar"
         android:clipToOutline="true">
 
@@ -35,18 +36,18 @@
             android:gravity="center"
             android:singleLine="true"
             android:textColor="@color/gold_text"
-            android:textSize="16sp"
+            android:textSize="24sp"
             android:textStyle="bold"/>
     </FrameLayout>
 
     <TextView
         android:id="@+id/circleName"
-        android:layout_width="72dp"
+        android:layout_width="108dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="8dp"
         android:ellipsize="end"
         android:gravity="center"
-        android:maxLines="1"
+        android:maxLines="2"
         android:textColor="@color/text_secondary"
-        android:textSize="11sp"/>
+        android:textSize="13sp"/>
 </LinearLayout>

@@ -1,0 +1,19 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Teleskop: tabung miring + bibir depan + dua kaki penyangga -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M3.6,12.3 L13.2,6.8 L15.6,11.0 L6.0,16.5 Z"/>
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M13.2,6.8 L15.1,5.7 L17.6,9.9 L15.6,11.0 Z"/>
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M10.9,13.7 L12.5,13.7 L15.2,21.2 L13.6,21.2 Z"/>
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M11.0,13.7 L12.6,13.7 L8.9,21.2 L7.3,21.2 Z"/>
+</vector>
