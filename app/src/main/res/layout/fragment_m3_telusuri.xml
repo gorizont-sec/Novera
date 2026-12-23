@@ -1,7 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TELUSURI M3 Expressive: pil pencarian + pemilih sumber, riwayat, eksplorasi
-     (Hot Artists di atas, Hot Songs di bawah) dan hasil terkelompok.
-     Satu overlay loading penuh menutup seluruh layar selama data dimuat. -->
+<!-- TELUSURI M3 Expressive (v0.9.32):
+     - Header besar collapsing TANPA subtitle.
+     - Pil pencarian: ikon TELESKOP (pemilih sumber) + placeholder dinamis + tombol
+       bersih. Tidak ada lagi chip sumber bertuliskan teks.
+     - PANEL RIWAYAT turun di bawah pil saat kolom cari fokus & kosong
+       (Pencarian Terakhir + Terakhir Dilihat) — chip riwayat statis dihapus.
+     - Eksplorasi: Hot Artists lingkaran besar, carousel "Album Sedang Ramai",
+       Hot Songs berpindai + titik indikator.
+     - LOADING 100% SKELETON SHIMMER (bentuk sama dengan konten asli) — tidak ada
+       lagi ProgressBar spinner / "Memuat…" di layar ini. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -15,7 +22,7 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <!-- header collapsing -->
+        <!-- header collapsing (judul besar saja, subtitle dihapus) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -26,40 +33,27 @@
             android:paddingEnd="20dp"
             android:paddingBottom="10dp">
 
-            <LinearLayout
+            <TextView
+                android:id="@+id/m3Title"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/m3Title"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="serif"
-                    android:singleLine="true"
-                    android:text="@string/m3_tab_search"
-                    android:textColor="@color/text_primary"
-                    android:textSize="26sp"
-                    android:textStyle="bold"/>
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
-                    android:text="@string/m3_telusuri_sub"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="12sp"/>
-            </LinearLayout>
+                android:fontFamily="serif"
+                android:singleLine="true"
+                android:text="@string/m3_tab_search"
+                android:textColor="@color/text_primary"
+                android:textSize="28sp"
+                android:textStyle="bold"/>
 
             <ImageView
                 android:layout_width="22dp"
                 android:layout_height="22dp"
-                android:src="@drawable/ic_globe"
-                app:tint="@color/gold_text"/>
+                android:src="@drawable/ic_telescope"
+                app:tint="@color/gold_text"
+                android:contentDescription="@null"/>
         </LinearLayout>
 
-        <!-- pil pencarian + pemilih sumber -->
+        <!-- pil pencarian: [teleskop ⌄ + titik aktif] [placeholder dinamis] [×] -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -67,34 +61,52 @@
             android:layout_marginEnd="20dp"
             android:background="@drawable/bg_m3_search"
             android:gravity="center_vertical"
-            android:minHeight="48dp"
+            android:minHeight="52dp"
             android:orientation="horizontal"
-            android:paddingStart="10dp"
+            android:paddingStart="6dp"
             android:paddingEnd="8dp">
 
-            <TextView
-                android:id="@+id/chipSource"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_m3_chip"
+            <FrameLayout
+                android:id="@+id/btnSource"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
                 android:clickable="true"
                 android:focusable="true"
-                android:foreground="?android:attr/selectableItemBackground"
-                android:paddingStart="12dp"
-                android:paddingTop="7dp"
-                android:paddingEnd="12dp"
-                android:paddingBottom="7dp"
-                android:singleLine="true"
-                android:text="@string/m3_search_source_all"
-                android:textColor="@color/gold_text"
-                android:textSize="12sp"
-                android:textStyle="bold"/>
+                android:foreground="?android:attr/selectableItemBackground">
+
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_telescope"
+                    app:tint="@color/gold_text"
+                    android:contentDescription="@string/m3_src_pick_title"/>
+
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:layout_gravity="bottom|center_horizontal"
+                    android:layout_marginBottom="5dp"
+                    android:src="@drawable/ic_chevron_down"
+                    app:tint="@color/text_tertiary"
+                    android:contentDescription="@null"/>
+
+                <View
+                    android:id="@+id/srcActiveDot"
+                    android:layout_width="7dp"
+                    android:layout_height="7dp"
+                    android:layout_gravity="end|top"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_m3_dot"
+                    android:visibility="gone"/>
+            </FrameLayout>
 
             <EditText
                 android:id="@+id/etNetQuery"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
+                android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:background="@null"
                 android:hint="@string/m3_search_hint"
@@ -118,7 +130,123 @@
                 android:visibility="gone"/>
         </LinearLayout>
 
-        <!-- riwayat / chip filter hasil -->
+        <!-- PANEL RIWAYAT (fokus & kosong): Pencarian Terakhir + Terakhir Dilihat -->
+        <LinearLayout
+            android:id="@+id/historyPanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="20dp"
+            android:background="@drawable/bg_m3_history_panel"
+            android:elevation="6dp"
+            android:orientation="vertical"
+            android:padding="12dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/histSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/m3_hist_recent"
+                        android:textAllCaps="true"
+                        android:textColor="@color/gold_text"
+                        android:textSize="11sp"
+                        android:textStyle="bold"/>
+
+                    <TextView
+                        android:id="@+id/btnHistClear"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="?android:attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:padding="6dp"
+                        android:text="@string/m3_search_clear"
+                        android:textColor="@color/gold_text"
+                        android:textSize="12sp"
+                        android:textStyle="bold"/>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/histList"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:orientation="vertical"/>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/browseSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/m3_hist_browse"
+                        android:textAllCaps="true"
+                        android:textColor="@color/gold_text"
+                        android:textSize="11sp"
+                        android:textStyle="bold"/>
+
+                    <TextView
+                        android:id="@+id/btnBrowseClear"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="?android:attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:padding="6dp"
+                        android:text="@string/m3_search_clear"
+                        android:textColor="@color/gold_text"
+                        android:textSize="12sp"
+                        android:textStyle="bold"/>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/browseList"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:orientation="vertical"/>
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/histEmpty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:paddingTop="10dp"
+                android:paddingBottom="6dp"
+                android:text="@string/m3_hist_empty"
+                android:textColor="@color/text_tertiary"
+                android:textSize="12sp"
+                android:visibility="gone"/>
+        </LinearLayout>
+
+        <!-- chip filter hasil (Lagu/Album/Artis) — hanya saat pencarian aktif -->
         <HorizontalScrollView
             android:id="@+id/histScroll"
             android:layout_width="match_parent"
@@ -158,6 +286,117 @@
                     android:paddingTop="4dp"
                     android:paddingEnd="20dp">
 
+                    <!-- SKELETON eksplorasi: lingkaran besar + kartu sampul + baris lagu
+                         (bentuk sama dengan konten asli — tanpa layout shift) -->
+                    <LinearLayout
+                        android:id="@+id/shimmerExplore"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                style="@style/SkelArtistCol"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content">
+
+                                <View style="@style/SkelAvatar"/>
+                                <View style="@style/SkelBar72"/>
+                            </LinearLayout>
+
+                            <LinearLayout
+                                style="@style/SkelArtistCol"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content">
+
+                                <View style="@style/SkelAvatar"/>
+                                <View style="@style/SkelBar72"/>
+                            </LinearLayout>
+
+                            <LinearLayout
+                                style="@style/SkelArtistCol"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content">
+
+                                <View style="@style/SkelAvatar"/>
+                                <View style="@style/SkelBar72"/>
+                            </LinearLayout>
+
+                            <LinearLayout
+                                style="@style/SkelArtistCol"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content">
+
+                                <View style="@style/SkelAvatar"/>
+                                <View style="@style/SkelBar72"/>
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="20dp"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                style="@style/SkelCoverCol"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content">
+
+                                <View style="@style/SkelCover"/>
+                                <View style="@style/SkelBar120"/>
+                                <View style="@style/SkelBar80"/>
+                            </LinearLayout>
+
+                            <LinearLayout
+                                style="@style/SkelCoverCol"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content">
+
+                                <View style="@style/SkelCover"/>
+                                <View style="@style/SkelBar120"/>
+                                <View style="@style/SkelBar80"/>
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="20dp"
+                            android:orientation="vertical">
+
+                            <LinearLayout style="@style/SkelRow">
+                                <View style="@style/SkelThumb"/>
+                                <LinearLayout style="@style/SkelRowBars">
+                                    <View style="@style/SkelBar190"/>
+                                    <View style="@style/SkelBar110"/>
+                                </LinearLayout>
+                            </LinearLayout>
+
+                            <LinearLayout style="@style/SkelRow">
+                                <View style="@style/SkelThumb"/>
+                                <LinearLayout style="@style/SkelRowBars">
+                                    <View style="@style/SkelBar150"/>
+                                    <View style="@style/SkelBar90"/>
+                                </LinearLayout>
+                            </LinearLayout>
+
+                            <LinearLayout style="@style/SkelRow">
+                                <View style="@style/SkelThumb"/>
+                                <LinearLayout style="@style/SkelRowBars">
+                                    <View style="@style/SkelBar170"/>
+                                    <View style="@style/SkelBar110"/>
+                                </LinearLayout>
+                            </LinearLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+
                     <FrameLayout
                         android:id="@+id/exploreState"
                         android:layout_width="match_parent"
@@ -188,6 +427,32 @@
                             android:layout_marginTop="8dp"
                             android:clipToPadding="false"/>
 
+                        <LinearLayout
+                            android:id="@+id/hotAlbumsHeader"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="18dp"
+                            android:orientation="vertical"
+                            android:visibility="gone">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/m3_hot_albums"
+                                android:textAllCaps="true"
+                                android:textColor="@color/gold_text"
+                                android:textSize="12sp"
+                                android:textStyle="bold"/>
+                        </LinearLayout>
+
+                        <androidx.recyclerview.widget.RecyclerView
+                            android:id="@+id/rvHotAlbums"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:clipToPadding="false"
+                            android:visibility="gone"/>
+
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
@@ -216,6 +481,67 @@
                 </LinearLayout>
             </androidx.core.widget.NestedScrollView>
 
+            <!-- SKELETON pencarian: search bar & chip TETAP terlihat; kerangka baris
+                 hasil (sampul kecil + dua bar teks) muncul di bawahnya saja -->
+            <LinearLayout
+                android:id="@+id/shimmerSearch"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:paddingStart="20dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="20dp"
+                android:visibility="gone">
+
+                <LinearLayout style="@style/SkelSearchRow">
+                    <View style="@style/SkelThumb"/>
+                    <LinearLayout style="@style/SkelRowBars">
+                        <View style="@style/SkelBar190"/>
+                        <View style="@style/SkelBar110"/>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout style="@style/SkelSearchRow">
+                    <View style="@style/SkelThumb"/>
+                    <LinearLayout style="@style/SkelRowBars">
+                        <View style="@style/SkelBar150"/>
+                        <View style="@style/SkelBar90"/>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout style="@style/SkelSearchRow">
+                    <View style="@style/SkelThumb"/>
+                    <LinearLayout style="@style/SkelRowBars">
+                        <View style="@style/SkelBar170"/>
+                        <View style="@style/SkelBar120"/>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout style="@style/SkelSearchRow">
+                    <View style="@style/SkelThumb"/>
+                    <LinearLayout style="@style/SkelRowBars">
+                        <View style="@style/SkelBar190"/>
+                        <View style="@style/SkelBar90"/>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout style="@style/SkelSearchRow">
+                    <View style="@style/SkelThumb"/>
+                    <LinearLayout style="@style/SkelRowBars">
+                        <View style="@style/SkelBar130"/>
+                        <View style="@style/SkelBar100"/>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout style="@style/SkelSearchRow">
+                    <View style="@style/SkelThumb"/>
+                    <LinearLayout style="@style/SkelRowBars">
+                        <View style="@style/SkelBar170"/>
+                        <View style="@style/SkelBar110"/>
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
             <!-- ===================== HASIL PENCARIAN ===================== -->
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvResults"
@@ -236,31 +562,5 @@
                 android:paddingEnd="20dp"
                 android:visibility="gone"/>
         </FrameLayout>
-    </LinearLayout>
-
-    <!-- Loading penuh layar: satu keadaan, bukan potongan skeleton per bagian. -->
-    <LinearLayout
-        android:id="@+id/loadingOverlay"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="?android:attr/colorBackground"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:visibility="gone">
-
-        <ProgressBar
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:indeterminateTint="@color/gold_text"/>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:text="@string/m3_loading"
-            android:textColor="@color/text_secondary"
-            android:textSize="13sp"/>
     </LinearLayout>
 </FrameLayout>

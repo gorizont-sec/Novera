@@ -15,4 +15,120 @@
         <item name="android:statusBarColor">#000000</item>
         <item name="android:navigationBarColor">#000000</item>
     </style>
+
+    <!-- ============ Skeleton shimmer Telusuri (v0.9.32) ============
+         Bentuk skeleton = bentuk konten asli (lingkaran artis, kartu sampul,
+         baris lagu/hasil) sehingga tidak ada layout shift saat data masuk.
+         Denyut alpha dijalankan M3Motion.shimmer() — GPU-friendly. -->
+
+    <style name="SkelAvatar">
+        <item name="android:layout_width">108dp</item>
+        <item name="android:layout_height">108dp</item>
+        <item name="android:layout_marginEnd">14dp</item>
+        <item name="android:background">@drawable/bg_m3_shimmer_circle</item>
+    </style>
+
+    <style name="SkelArtistCol">
+        <item name="android:orientation">vertical</item>
+    </style>
+
+    <style name="SkelBar72">
+        <item name="android:layout_width">72dp</item>
+        <item name="android:layout_height">10dp</item>
+        <item name="android:layout_marginTop">10dp</item>
+        <item name="android:background">@drawable/bg_m3_shimmer</item>
+    </style>
+
+    <style name="SkelCover">
+        <item name="android:layout_width">152dp</item>
+        <item name="android:layout_height">152dp</item>
+        <item name="android:layout_marginEnd">14dp</item>
+        <item name="android:background">@drawable/bg_m3_shimmer</item>
+    </style>
+
+    <style name="SkelCoverCol">
+        <item name="android:orientation">vertical</item>
+    </style>
+
+    <style name="SkelBar120">
+        <item name="android:layout_width">120dp</item>
+        <item name="android:layout_height">12dp</item>
+        <item name="android:layout_marginTop">8dp</item>
+        <item name="android:background">@drawable/bg_m3_shimmer</item>
+    </style>
+
+    <style name="SkelBar80">
+        <item name="android:layout_width">80dp</item>
+        <item name="android:layout_height">10dp</item>
+        <item name="android:layout_marginTop">5dp</item>
+        <item name="android:background">@drawable/bg_m3_shimmer</item>
+    </style>
+
+    <style name="SkelRow">
+        <item name="android:orientation">horizontal</item>
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:layout_marginBottom">10dp</item>
+    </style>
+
+    <style name="SkelSearchRow" parent="SkelRow">
+        <item name="android:layout_marginBottom">12dp</item>
+    </style>
+
+    <style name="SkelThumb">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:background">@drawable/bg_m3_shimmer</item>
+    </style>
+
+    <style name="SkelRowBars">
+        <item name="android:orientation">vertical</item>
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginStart">12dp</item>
+    </style>
+
+    <style name="SkelBar190">
+        <item name="android:layout_width">190dp</item>
+        <item name="android:layout_height">12dp</item>
+        <item name="android:background">@drawable/bg_m3_shimmer</item>
+    </style>
+
+    <style name="SkelBar170">
+        <item name="android:layout_width">170dp</item>
+        <item name="android:layout_height">12dp</item>
+        <item name="android:background">@drawable/bg_m3_shimmer</item>
+    </style>
+
+    <style name="SkelBar150">
+        <item name="android:layout_width">150dp</item>
+        <item name="android:layout_height">12dp</item>
+        <item name="android:background">@drawable/bg_m3_shimmer</item>
+    </style>
+
+    <style name="SkelBar130">
+        <item name="android:layout_width">130dp</item>
+        <item name="android:layout_height">12dp</item>
+        <item name="android:background">@drawable/bg_m3_shimmer</item>
+    </style>
+
+    <style name="SkelBar110">
+        <item name="android:layout_width">110dp</item>
+        <item name="android:layout_height">10dp</item>
+        <item name="android:layout_marginTop">6dp</item>
+        <item name="android:background">@drawable/bg_m3_shimmer</item>
+    </style>
+
+    <style name="SkelBar90">
+        <item name="android:layout_width">90dp</item>
+        <item name="android:layout_height">10dp</item>
+        <item name="android:layout_marginTop">6dp</item>
+        <item name="android:background">@drawable/bg_m3_shimmer</item>
+    </style>
+
+    <style name="SkelBar100" parent="SkelBar90">
+        <item name="android:layout_width">100dp</item>
+    </style>
 </resources>

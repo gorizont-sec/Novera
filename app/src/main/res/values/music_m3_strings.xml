@@ -60,9 +60,12 @@
     <string name="m3_pl_manage">Kelola &amp; buat playlist</string>
     <string name="m3_play_folder">Putar</string>
 
-    <string name="m3_telusuri_sub">Cari musik dari internet — lagu penuh legal, radio, dan preview resmi</string>
-    <string name="m3_search_hint">Cari musik dari internet…</string>
+    <string name="m3_search_hint">Cari musik, artis, album…</string>
+    <string name="m3_search_hint_src">Cari di %1$s…</string>
     <string name="m3_search_source_all">Semua sumber</string>
+    <string name="m3_src_pick_title">Pilih Sumber</string>
+    <string name="m3_src_pick_sub">Sumber mengikuti Repo — yang dilepas hilang dari sini.</string>
+    <string name="m3_src_cd">Sumber pencarian: %1$s</string>
     <string name="m3_search_history">Riwayat pencarian</string>
     <string name="m3_search_clear">Bersihkan</string>
     <string name="m3_res_group_songs">Lagu</string>
@@ -72,12 +75,15 @@
     <string name="m3_res_group_download">Unduhan</string>
     <string name="m3_hot_songs">Hot Songs</string>
     <string name="m3_hot_artists">Hot Artists</string>
-    <string name="m3_loading">Memuat…</string>
+    <string name="m3_hot_albums">Album Sedang Ramai</string>
+    <string name="m3_hist_recent">Pencarian terakhir</string>
+    <string name="m3_hist_browse">Terakhir dilihat</string>
+    <string name="m3_hist_empty">Belum ada riwayat. Cari musik atau buka artis/album — riwayat muncul di sini.</string>
     <string name="m3_net_error_title">Koneksi internet bermasalah</string>
     <string name="m3_net_error_body">Periksa koneksi lalu coba lagi. Sumber yang aktif mengikuti Repo.</string>
     <string name="m3_retry">Coba lagi</string>
     <string name="m3_search_empty_title">Tidak ada hasil</string>
-    <string name="m3_search_empty_body">Coba kata kunci lain, atau ganti sumber di kiri.</string>
+    <string name="m3_search_empty_body">Coba kata kunci lain, atau ganti sumber lewat ikon teleskop di kiri.</string>
     <string name="m3_more_play">Putar</string>
     <string name="m3_more_queue">Tambah ke antrean</string>
     <string name="m3_more_download">Unduh</string>
