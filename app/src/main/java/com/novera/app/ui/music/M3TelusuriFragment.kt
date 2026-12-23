@@ -194,6 +194,9 @@ class M3TelusuriFragment : Fragment() {
             setBackgroundResource(R.drawable.bg_m3_dropdown)
             setPadding(dp(4), dp(6), dp(4), dp(6))
         }
+        // Referensi popup untuk lambda baris: dideklarasikan SEBELUM loop agar lambda
+        // bisa menutup popup (val pw belum ada saat lambda dibuat — K1 unresolved).
+        var popup: PopupWindow? = null
         val gold = ctx.getColor(R.color.gold_text)
         val normal = ctx.getColor(R.color.text_primary)
         names.forEachIndexed { i, name ->
@@ -228,7 +231,7 @@ class M3TelusuriFragment : Fragment() {
                 prefs?.edit()?.putString("net_provider", provider)?.apply()
                 updateSourceButton()
                 if (query.isBlank()) loadPopular() else onQueryChanged(true)
-                pw.dismiss()
+                popup?.dismiss()
             }
             box.addView(row)
         }
@@ -239,6 +242,7 @@ class M3TelusuriFragment : Fragment() {
         }
         val pw = PopupWindow(scroll, dp(268),
             if (names.size > 7) dp(340) else ViewGroup.LayoutParams.WRAP_CONTENT, true)
+        popup = pw
         pw.animationStyle = R.style.M3SourcePopup
         pw.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         pw.elevation = dp(10).toFloat()
@@ -418,7 +422,7 @@ class M3TelusuriFragment : Fragment() {
         if (on) {
             // thumb bulat utk filter Artis, kotak membulat utk lainnya
             val out = ArrayList<View>()
-            sk.findViewsWithTag(out, "sk_thumb")
+            collectViewsByTag(sk, "sk_thumb", out)
             for (t in out) t.setBackgroundResource(
                 if (resultFilter == 2) R.drawable.bg_m3_shimmer_oval else R.drawable.bg_m3_shimmer)
             sk.visibility = View.VISIBLE
@@ -426,6 +430,15 @@ class M3TelusuriFragment : Fragment() {
         } else {
             M3Motion.stopShimmer(sk)
             sk.visibility = View.GONE
+        }
+    }
+
+    /** Kumpulkan semua view bertag tertentu (pengganti findViewsWithTag yang
+     *  tidak ada di framework Android — hanya findViewsWithText/findViewWithTag). */
+    private fun collectViewsByTag(root: View, tag: String, out: MutableList<View>) {
+        if (root.tag == tag) out.add(root)
+        if (root is ViewGroup) {
+            for (i in 0 until root.childCount) collectViewsByTag(root.getChildAt(i), tag, out)
         }
     }
 
