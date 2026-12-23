@@ -201,7 +201,7 @@ class M3TelusuriFragment : Fragment() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(14), 0, dp(10), 0)
-                minHeight = dp(44)
+                minimumHeight = dp(44)
                 setBackgroundResource(R.drawable.bg_m3_state_row)
                 isClickable = true
                 isFocusable = true
@@ -300,7 +300,7 @@ class M3TelusuriFragment : Fragment() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(12), 0, dp(6), 0)
-            minHeight = dp(44)
+            minimumHeight = dp(44)
             setBackgroundResource(R.drawable.bg_m3_state_row)
             isClickable = true
             isFocusable = true

@@ -1,6 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Gaya animasi popup M3 (v0.9.32): fade + scale/slide untuk pemilih sumber. -->
+<!-- Tema layar Music (v0.9.28): MusicBase mengaktifkan transisi window agar
+     shared-element mini-player -> Now Playing jalan mulus; MusicAmoled = latar
+     hitam pekat (kartu tetap navy lembut agar hierarki tetap terbaca).
+     v0.9.32: dua tema ini WAJIB ada — dirujuk MusicHomeActivity & MusicNowPlayingActivity. -->
 <resources>
+    <style name="Theme.Novera.MusicBase" parent="Theme.Novera">
+        <item name="android:windowContentTransitions">true</item>
+        <item name="android:windowAllowEnterTransitionOverlap">true</item>
+        <item name="android:windowAllowReturnTransitionOverlap">true</item>
+    </style>
+
+    <style name="Theme.Novera.MusicAmoled" parent="Theme.Novera.MusicBase">
+        <item name="android:colorBackground">#000000</item>
+        <item name="android:windowBackground">#000000</item>
+        <item name="android:statusBarColor">#000000</item>
+        <item name="android:navigationBarColor">#000000</item>
+    </style>
+
+    <!-- Gaya animasi popup M3 (v0.9.32): fade + scale/slide untuk pemilih sumber. -->
     <style name="M3SourcePopup" parent="android:Widget.PopupWindow">
         <item name="android:windowEnterAnimation">@anim/m3_popup_in</item>
         <item name="android:windowExitAnimation">@anim/m3_popup_out</item>
