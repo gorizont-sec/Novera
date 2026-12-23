@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Artis bulat horizontal (Hot Artists Telusuri). Foto album artis bila tersedia;
-     bila tidak, inisial di atas avatar gradient Dark Navy + Warm Gold. -->
+<!-- Artis bulat horizontal (Hot Artists Telusuri, v0.9.32): avatar BESAR 108dp
+     dengan nama di bawahnya (jarak 8dp, maks 2 baris ellipsis). Foto album artis
+     bila tersedia; bila tidak, inisial di atas avatar gradient Dark Navy + Warm
+     Gold. Jelly press + haptic otomatis dari MotionFx (view clickable). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/artistCircle"
@@ -15,8 +17,8 @@
     tools:parentTag="android.widget.LinearLayout">
 
     <FrameLayout
-        android:layout_width="56dp"
-        android:layout_height="56dp"
+        android:layout_width="108dp"
+        android:layout_height="108dp"
         android:background="@drawable/bg_m3_avatar"
         android:clipToOutline="true">
 
@@ -35,18 +37,18 @@
             android:gravity="center"
             android:singleLine="true"
             android:textColor="@color/gold_text"
-            android:textSize="16sp"
+            android:textSize="32sp"
             android:textStyle="bold"/>
     </FrameLayout>
 
     <TextView
         android:id="@+id/circleName"
-        android:layout_width="72dp"
+        android:layout_width="112dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="8dp"
         android:ellipsize="end"
         android:gravity="center"
-        android:maxLines="1"
+        android:maxLines="2"
         android:textColor="@color/text_secondary"
-        android:textSize="11sp"/>
+        android:textSize="12sp"/>
 </LinearLayout>
