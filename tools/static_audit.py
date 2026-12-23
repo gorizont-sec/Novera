@@ -813,6 +813,9 @@ singleLine baselineAligned layout_marginStart clipToOutline marqueeRepeatLimit s
 // v0.9.30: tint ProgressBar indeterminate (R.attr.indeterminateTint, API 21+).
 indeterminateTint
 windowContentTransitions windowAllowEnterTransitionOverlap windowAllowReturnTransitionOverlap
+// v0.9.32: tag (R.attr.tag, API 1) + animasi popup window (android.R.attr.windowEnterAnimation/
+// windowExitAnimation, dipakai style M3SourcePopup untuk dropdown pemilih sumber Telusuri).
+tag windowEnterAnimation windowExitAnimation
 // v0.9.16: atribut transisi fragment (android:fromYDelta/toYDelta) + scroll (android:overScrollMode)
 // — dokumentasi resmi developer.android.com/reference/android/R.attr
 fromYDelta toYDelta overScrollMode
