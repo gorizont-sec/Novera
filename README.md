@@ -2,9 +2,22 @@
 
 > *Build worlds. Write stories.* · Android native (Kotlin + XML) · `com.novera.app` · minSdk 24 / targetSdk 34
 
-**Versi saat ini: `0.9.31` (`versionCode 32`)** — nilai ini dibaca dari `versionName` di
+**Versi saat ini: `0.9.32` (`versionCode 33`)** — nilai ini dibaca dari `versionName` di
 [`app/build.gradle.kts`](app/build.gradle.kts). Layar **Tentang Novera** menampilkan
 `"Versi ${BuildConfig.VERSION_NAME}"`, jadi nomor versi tidak pernah di-hardcode lagi.
+
+**v0.9.32 = Telusuri baru: teleskop, riwayat fokus, skeleton penuh**: pil "Semua sumber"
+diganti **ikon teleskop + chevron** di dalam pil pencarian (target 44dp, jelly press +
+haptic) yang membuka dropdown Dark Navy + Warm Gold dengan animasi fade + scale dan
+centang emas di sumber terpilih; placeholder dinamis per sumber ("Cari di Apple…").
+Riwayat pencarian pindah ke **panel fokus**: ketuk pil saat query kosong -> panel
+dengan ikon jam, hapus per item, tombol Bersihkan (maks 8, persisten) — chip statis
+"Bersihkan | riwayat" dihapus. Header besar "Telusuri" tanpa subtitle panjang, avatar
+Hot Artists dibesarkan jadi 108dp dengan nama di bawah, seksi baru **Playlist Pilihan**
+(kartu 156dp, kurasi resmi Deezer via API publik tanpa key), dan loading kini **100%
+skeleton shimmer Dark Navy** — semua spinner/overlay "Memuat…" di Telusuri dihapus,
+pil pencarian + chip filter tetap terlihat saat memuat, crossfade 180ms ke hasil.
+Lihat RELEASE_NOTES_v0.9.32.md.
 
 **v0.9.31 = YouTube Music berfungsi + lagu internet selalu versi terbaik**: ekstensi
 **YouTube Music** kini benar-benar berfungsi di Repo Sumber (streaming lagu PENUH dari
