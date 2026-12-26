@@ -3,4 +3,6 @@
      Provider exported=false — hanya installer sistem yang menerima grant URI. -->
 <paths>
     <files-path name="apk_updates" path="updates/" />
+    <!-- v0.9.33: gambar Recap (PNG) untuk Android Share Sheet -->
+    <cache-path name="shared" path="shared/" />
 </paths>
