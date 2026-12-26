@@ -199,7 +199,7 @@
     <string name="update_downloading">Mendownload…</string>
     <string name="update_downloaded">Selesai diunduh — membuka pemasang…</string>
     <string name="update_failed">Gagal mengunduh. Periksa koneksi internet lalu coba lagi.</string>
-    <string name="update_install_permission">Izin memasang aplikasi belum diberikan. Aktifkan \"Izinkan dari sumber ini\" untuk Novera, lalu tekan Pasang.</string>
+    <string name="update_install_permission">Izin memasang aplikasi belum diberikan. Aktifkan "Izinkan dari sumber ini" untuk Novera, lalu tekan Pasang.</string>
     <string name="update_size_initial">0 / 0 MB</string>
     <string name="update_percent_initial" formatted="false">0%</string>
     <string name="update_size_mb">%1$s / %2$s MB</string>
@@ -313,4 +313,88 @@
     <string name="settings_files_sub">Folder penyimpanan, cadangan ZIP, impor ZIP</string>
     <string name="settings_faq_search_hint">Cari pertanyaan…</string>
     <string name="settings_faq_empty">Tidak ada pertanyaan yang cocok. Coba kata lain.</string>
+
+    <!-- ===================== v0.9.33: Statistik & Recap ===================== -->
+    <string name="cd_open">Buka</string>
+    <string name="btn_pahami">Pahami</string>
+    <string name="stats_settings_cd">Pengaturan statistik</string>
+
+    <string name="stats_chip_chapters">%1$d bab</string>
+    <string name="stats_chip_series">%1$d series</string>
+    <string name="stats_chip_avg">rata-rata %1$d</string>
+    <string name="stats_chip_time">%1$s</string>
+
+    <string name="stats_range_label">Rentang waktu</string>
+    <string name="stats_range_7">7 Hari</string>
+    <string name="stats_range_14">14 Hari</string>
+    <string name="stats_range_30">30 Hari</string>
+    <string name="stats_range_month">Bulan Ini</string>
+    <string name="stats_range_all">Semua</string>
+    <string name="stats_line_title">Grafik garis — geser untuk hari sebelumnya, ketuk titik untuk delta</string>
+    <string name="stats_bar_title">Grafik batang</string>
+    <string name="stats_bar_daily">Per hari</string>
+    <string name="stats_bar_chapters">Per bab</string>
+    <string name="stats_bar_hint">Ketuk batang untuk membuka bab terkait.</string>
+
+    <string name="stats_dist_chapter">Bab</string>
+    <string name="stats_dist_legend">Rincian (terbesar dulu)</string>
+    <string name="stats_open_missing">%1$s sudah tidak ada.</string>
+
+    <string name="stats_recap_ready">✨ %1$s-mu sudah siap — Lihat kilas balik menulismu</string>
+    <string name="stats_lang_focus_auto">Fokus Bahasa: Deteksi Otomatis</string>
+    <string name="stats_lang_focus_on">Fokus Bahasa: %1$s</string>
+    <string name="stats_lang_breakdown">Bahasa terdeteksi</string>
+    <string name="stats_lang_detail">%1$s unit terdeteksi (%2$s dari total teks).</string>
+    <string name="stats_unk_title">Tidak diketahui — contoh potongan</string>
+    <string name="stats_unk_none">Semua potongan teks sudah teridentifikasi.</string>
+    <string name="stats_focus_title">Fokus Bahasa Naskah</string>
+    <string name="stats_focus_save">Simpan</string>
+    <string name="stats_focus_auto">Deteksi Otomatis</string>
+    <string name="stats_focus_summary_auto">Saat ini Deteksi Otomatis (rekomendasi).</string>
+    <string name="stats_focus_summary_on">Saat ini: %1$s</string>
+    <string name="stats_settings_title">Pengaturan Statistik</string>
+    <string name="stats_menu_recap">Recap Otomatis</string>
+    <string name="stats_menu_recap_ready">Siap: %1$s</string>
+    <string name="stats_menu_recap_none">Belum ada recap yang siap</string>
+    <string name="stats_menu_archive">Arsip Recap</string>
+    <string name="stats_menu_archive_none">Belum ada periode berisi data</string>
+    <string name="stats_menu_archive_count">%1$d periode berisi data</string>
+    <string name="stats_menu_focus">Fokus Bahasa Naskah</string>
+    <string name="stats_archive_title">Arsip Recap</string>
+
+    <string name="recap_not_ready">Belum ada recap yang siap — tulis dulu di Novera, ya.</string>
+    <string name="recap_intro_hint">Kilas balik menulismu — semuanya dari data asli di perangkatmu.</string>
+    <string name="recap_time_title">Total Waktu Bersama Novera</string>
+    <string name="recap_time_sub">Waktu aktif di periode ini — berhenti otomatis saat aplikasi ke background atau layar mati.</string>
+    <string name="recap_words_title">Total Kata Ditulis</string>
+    <string name="recap_words_unit">menyentuh %1$d bab</string>
+    <string name="recap_best_day">Rekor: %1$s — %2$s kata dalam sehari</string>
+    <string name="recap_best_day_none">Belum ada rekor harian di periode ini.</string>
+    <string name="recap_series_title">Series Andalanmu</string>
+    <string name="recap_series_none">Belum ada kata yang tersimpan di periode ini.</string>
+    <string name="recap_series_stat">%1$s bab · %2$s kata · %3$s dari total</string>
+    <string name="recap_series_row">%1$d. %2$s — %3$s kata (%4$s)</string>
+    <string name="recap_lang_title">Bahasa &amp; Gaya Menulismu</string>
+    <string name="recap_lang_none">Belum cukup teks untuk dianalisis di periode ini.</string>
+    <string name="recap_lang_sub">Proporsi Dialog / Narasi / Monolog dari seluruh bahasa</string>
+    <string name="ctx_dialog">Dialog</string>
+    <string name="ctx_narrative">Narasi</string>
+    <string name="ctx_monolog">Monolog</string>
+    <string name="recap_poster_title">Kilas Balik %1$s</string>
+    <string name="recap_poster_words">Total kata</string>
+    <string name="recap_poster_time">Waktu menulis</string>
+    <string name="recap_poster_chapters">Bab tersentuh</string>
+    <string name="recap_poster_days">Hari aktif</string>
+    <string name="recap_poster_best">Hari terbaik</string>
+    <string name="recap_poster_top">Series andalan</string>
+    <string name="recap_poster_lang">Bahasa utama</string>
+    <string name="recap_poster_foot">Dibuat otomatis oleh Novera dari data menulismu di perangkat.</string>
+    <string name="recap_share">Bagikan Gambar</string>
+    <string name="recap_done">Selesai</string>
+    <string name="recap_share_failed">Gagal membuat gambar recap.</string>
+    <string name="recap_freq_title">Jadwal Recap Otomatis</string>
+    <string name="recap_freq_weekly">Mingguan — siap tiap pergantian pekan</string>
+    <string name="recap_freq_monthly">Bulanan — siap tiap awal bulan</string>
+    <string name="recap_freq_yearly">Tahunan — siap di akhir tahun</string>
+    <string name="recap_freq_off">Nonaktif</string>
 </resources>

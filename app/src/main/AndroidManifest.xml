@@ -54,6 +54,7 @@
 
         <activity android:name=".ui.main.MainActivity" android:exported="false" />
         <activity android:name=".ui.stats.StatsActivity" android:exported="false" />
+        <activity android:name=".ui.stats.RecapActivity" android:exported="false" />
         <activity android:name=".ui.history.HistoryActivity" android:exported="false" />
         <activity android:name=".ui.trash.TrashActivity" android:exported="false" />
         <activity android:name=".ui.files.FileManagerActivity" android:exported="false" />
