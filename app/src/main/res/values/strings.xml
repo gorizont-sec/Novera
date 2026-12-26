@@ -199,7 +199,7 @@
     <string name="update_downloading">Mendownload…</string>
     <string name="update_downloaded">Selesai diunduh — membuka pemasang…</string>
     <string name="update_failed">Gagal mengunduh. Periksa koneksi internet lalu coba lagi.</string>
-    <string name="update_install_permission">Izin memasang aplikasi belum diberikan. Aktifkan "Izinkan dari sumber ini" untuk Novera, lalu tekan Pasang.</string>
+    <string name="update_install_permission">Izin memasang aplikasi belum diberikan. Aktifkan \"Izinkan dari sumber ini\" untuk Novera, lalu tekan Pasang.</string>
     <string name="update_size_initial">0 / 0 MB</string>
     <string name="update_percent_initial" formatted="false">0%</string>
     <string name="update_size_mb">%1$s / %2$s MB</string>
