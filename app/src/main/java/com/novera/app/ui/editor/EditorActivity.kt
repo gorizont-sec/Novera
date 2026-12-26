@@ -64,6 +64,11 @@ class EditorActivity : AppCompatActivity() {
         val body = findViewById<EditText>(R.id.etBody)
         body.setText(ch.content)
 
+        // v0.9.33: durasi menulis dihitung nyata per Series selama Editor terbuka, dan
+        // label hitungan kata disegarkan setiap simpan berhasil (satu sumber kebenaran).
+        com.novera.app.util.UsageTracker.activeSeriesId = vol.seriesId
+        autosave.onSaved = { _, _ -> runOnUiThread { updateCounts() } }
+
         // Autosave NYATA: debounce → antrean serial → Room (bukan simulasi).
         body.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
@@ -434,6 +439,7 @@ class EditorActivity : AppCompatActivity() {
     override fun onPause() {
         super.onPause()
         flushNow()   // kehilangan fokus / pindah aplikasi
+        com.novera.app.util.UsageTracker.activeSeriesId = null   // v0.9.33: hentikan atribusi durasi Series
     }
 
     override fun onStop() {
