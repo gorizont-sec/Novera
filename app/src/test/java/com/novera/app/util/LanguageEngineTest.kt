@@ -150,4 +150,95 @@ class LanguageEngineTest {
         assertTrue(ja.second in 0.5..1.0)
         assertNull(LanguageEngine.detectWithScore("12345"))
     }
+
+    // ------------------------------------ v0.9.33: Two-Pass prior dokumen
+
+    /** Novel Indonesia + Rusia (kasus nyata pengguna): nama tokoh asing + dialog pendek. */
+    @Test fun mixedIndonesianRussian_noFalsePositives() {
+        val novel = """
+            Ilkay menatap jendela lama di ujung lorong sekolah itu.
+            — Ilkay, apa kau benar-benar akan pergi begitu saja? tanya Dmitri pelan.
+            «Да, я уже решил это вчера» jawab Ilkay datar.
+            Pada pagi buta Kota Kazan masih diselimuti kabut tipis di beranda.
+            — А ты уверен в этом? bisik Dmitri sambil merapikan tas kecilnya.
+            Aku tidak tahu harus menjawab apa, kataku dalam hati saja.
+            «Пора идти» tambahnya lalu berjalan lebih cepat meninggalkan halaman sekolah.
+        """.trimIndent()
+        val a = LanguageEngine.analyze(novel)
+        val codes = a.languages.map { it.code }
+        assertEquals("id", a.dominantCode)
+        assertTrue("Rusia harus terdeteksi", codes.contains("ru"))
+        // False positive yang dulu muncul di novel seperti ini WAJIB hilang:
+        assertTrue("tidak boleh Turki", !codes.contains("tr"))
+        assertTrue("tidak boleh Spanyol", !codes.contains("es"))
+        assertTrue("tidak boleh Italia", !codes.contains("it"))
+        assertTrue("tidak boleh Filipino", !codes.contains("fil"))
+        assertTrue("tidak boleh Melayu palsu", !codes.contains("ms"))
+        // Tidak diketahui harusnya kecil atau tidak ada (potongan mewarisi konteks).
+        val und = a.languages.firstOrNull { it.code == "und" }
+        assertTrue("Tidak diketahui harus kecil, bukan ${und?.percent}%",
+            und == null || und.percent < 5.0)
+        assertEquals("Tidak ada bahasa ganda", codes.distinct(), codes)
+    }
+
+    /** Indonesia + Jepang + Inggris tetap terdeteksi proporsional. */
+    @Test fun mixedIndonesianJapaneseEnglish_proportional() {
+        val text = """
+            Aku menutup buku itu dan menarik napas panjang di beranda rumah.
+            「こんにちは」 sapanya lembut sekali sampai terdengar jelas.
+            What are you doing here? katanya sambil tertawa kecil menutup pembicaraan.
+        """.trimIndent()
+        val a = LanguageEngine.analyze(text)
+        val codes = a.languages.map { it.code }
+        assertTrue(codes.contains("ja"))
+        assertTrue(codes.contains("en"))
+        assertEquals("id", a.dominantCode)
+        assertTrue("Indonesia harus dominan, dapat ${a.languages.first().percent}",
+            a.languages.first().percent > 35.0)
+        val en = a.languages.first { it.code == "en" }
+        assertTrue("Inggris proporsional: ${en.percent}", en.percent > 8.0)
+        assertTrue(a.languages.first().percent + en.percent +
+            (a.languages.firstOrNull { it.code == "ja" }?.percent ?: 0.0) <= 101.0)
+    }
+
+    /** Fokus Bahasa Naskah: prior constraint nyata — bahasa Latin di luar pilihan tidak muncul. */
+    @Test fun focusLanguages_blockStrangersLatin() {
+        val text = """
+            Ilkay berjalan di sepanjang koridor kampus yang sepi pada pagi itu.
+            — No puedes hacer esto aquí y ahora, Dmitri? gumang teman lama di bangku.
+            «Пора домой» katanya lalu membereskan buku ke dalam tas kulitnya.
+        """.trimIndent()
+        val auto = LanguageEngine.analyze(text)
+        // Tanpa fokus: kalimat Spanyol yang punya cukup kata khas boleh muncul sendiri.
+        assertTrue(auto.languages.map { it.code }.contains("id"))
+        assertTrue(auto.languages.map { it.code }.contains("ru"))
+        assertTrue(auto.languages.map { it.code }.contains("es"))
+
+        val focused = LanguageEngine.analyze(text, LanguageEngine.Options(setOf("id", "ru")))
+        val codes = focused.languages.map { it.code }
+        assertTrue("Spanyol tidak boleh muncul saat fokus id+ru", !codes.contains("es"))
+        assertTrue(codes.contains("ru"))
+        assertEquals("id", focused.dominantCode)
+    }
+
+    /** Contoh potongan tak dikenal diekspos untuk dialog "Tidak diketahui". */
+    @Test fun unknownSamples_exposedForDialog() {
+        val a = LanguageEngine.analyze("Xyzzy qwerty zxcv thnwb plkjm.")
+        assertTrue(a.languages.map { it.code }.contains("und"))
+        assertTrue(a.unknownSamples.isNotEmpty())
+        assertTrue(a.unknownSamples.first().isNotBlank())
+    }
+
+    /** Nama tokoh berulang tidak boleh dianggap bahasa asing. */
+    @Test fun repeatedProperNouns_areNotALanguage() {
+        val text = """
+            Santiago menoleh ke arah Ilkay yang berdiri di dekat pintu belakang kelas.
+            — Santiago, ilmu itu bukan milik kita berdua saja, ucap Ilkay lirih sekali.
+        """.trimIndent()
+        val a = LanguageEngine.analyze(text)
+        val codes = a.languages.map { it.code }
+        assertTrue(!codes.contains("es"))   // Santiago bukan bahasa Spanyol
+        assertTrue(!codes.contains("tr"))   // Ilkay bukan bahasa Turki
+        assertEquals("id", a.dominantCode)
+    }
 }
