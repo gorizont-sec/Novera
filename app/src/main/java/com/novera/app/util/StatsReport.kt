@@ -10,15 +10,23 @@ import kotlin.math.roundToInt
  */
 object StatsReport {
 
-    /** Satu bab yang sudah diberi judul Series/Volume (bukan id). */
-    data class Doc(val series: String, val volume: String, val title: String, val words: Int)
+    /** Satu bab yang sudah diberi judul Series/Volume (bukan id). v0.9.33: + id untuk navigasi. */
+    data class Doc(
+        val series: String,
+        val volume: String,
+        val title: String,
+        val words: Int,
+        val id: String = "",
+        val seriesId: String = "",
+        val volumeId: String = ""
+    )
 
     /** Satu batang grafik: label, jumlah kata, dan persentase 0..100. */
     data class Slice(val label: String, val words: Int, val percent: Double)
 
     data class Summary(val words: Int, val docs: Int, val withWords: Int, val series: Int, val avg: Int)
 
-    enum class GroupBy { SERIES, VOLUME }
+    enum class GroupBy { SERIES, VOLUME, CHAPTER }
 
     fun summarize(docs: List<Doc>): Summary {
         val total = docs.sumOf { it.words.coerceAtLeast(0) }
@@ -32,12 +40,16 @@ object StatsReport {
     fun modeTotal(stats: List<WordCountEngine.Stats>, mode: WordCountEngine.Mode, countSpaces: Boolean = true): Int =
         stats.sumOf { WordCountEngine.count(it, mode, countSpaces) }
 
-    /** Distribusi kata per Series atau per Volume; persentase dari total kata. */
+    /** Distribusi unit per Series/Volume/Bab; persentase dari total. */
     fun byGroup(docs: List<Doc>, by: GroupBy): List<Slice> {
         val agg = LinkedHashMap<String, Int>()
         for (d in docs) {
             if (d.words <= 0) continue
-            val key = if (by == GroupBy.SERIES) d.series else d.volume
+            val key = when (by) {
+                GroupBy.SERIES -> d.series
+                GroupBy.VOLUME -> d.volume
+                else -> d.title
+            }
             agg[key] = (agg[key] ?: 0) + d.words
         }
         val total = agg.values.sum()

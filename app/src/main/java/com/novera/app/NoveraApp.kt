@@ -6,6 +6,7 @@ import android.content.res.Configuration
 import androidx.appcompat.app.AppCompatDelegate
 import com.novera.app.data.Flags
 import com.novera.app.data.NovelStore
+import com.novera.app.data.StatsHistoryStore
 import com.novera.app.data.di.AppContainer
 import com.novera.app.util.CrashReporter
 import com.novera.app.util.LibraryFolder
@@ -16,6 +17,7 @@ import com.novera.app.util.MusicOverlay
 import com.novera.app.util.MusicPlayer
 import com.novera.app.util.MusicPrefs
 import com.novera.app.util.MusicUserStore
+import com.novera.app.util.UsageTracker
 
 /**
  * Novera — Novel Writing Studio (Prototype UI Native Android).
@@ -32,6 +34,10 @@ class NoveraApp : Application() {
         container = AppContainer.create(this)
         CrashReporter.install(this)   // hanya build debug: simpan stack trace crash + tampilkan dialog 'Salin' saat dibuka lagi
         // M2: muat data novel dari Room sebelum layar pertama (tidak ada auto-seed demo).
+        // v0.9.33: snapshot statistik harian + pelacak waktu aktif diikat SEBELUM store
+        // novel start, supaya seed riwayat dari bab lama langsung masuk berkas nyata.
+        StatsHistoryStore.bind(this)
+        UsageTracker.bind(this)
         NovelStore.start(this)
         // v0.9.21: folder penyimpanan naskah (SAF) yang dipilih pengguna, untuk cadangan/impor ZIP.
         LibraryFolder.bind(this)

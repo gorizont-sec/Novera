@@ -26,6 +26,9 @@ import java.util.concurrent.ConcurrentHashMap
  * 4. **Paksa simpan**: [flush] dipakai saat kehilangan fokus, `onStop`, navigasi keluar,
  *    dan perubahan konfigurasi (`onSaveInstanceState`).
  * 5. Status jujur: [status] = IDLE / TYPING / SAVING / SAVED / FAILED untuk teks UI.
+ * 6. v0.9.33: [onSaved] memberi tahu pemanggil setiap simpan BERHASIL — dipakai Editor
+ *    untuk menyinkronkan ulang `tvWordCount`. Hitungan kata SATU SUMBER KEBENARAN ada
+ *    di `NovelStore.saveContent` → `WordCountEngine` (database = Editor = Statistik).
  *
  * `writer` dapat diganti pada tes agar urutan versi dapat dibuktikan tanpa Room.
  */
@@ -37,6 +40,12 @@ class StoryAutosave(
 ) {
 
     enum class Status { IDLE, TYPING, SAVING, SAVED, FAILED }
+
+    /**
+     * v0.9.33: hook pasca-simpan (thread penulis). Editor memakainya agar label
+     * hitungan kata selalu cocok dengan angka yang benar-benar masuk database.
+     */
+    var onSaved: ((chapterId: String, content: String) -> Unit)? = null
 
     private data class Request(
         val chapterId: String,
@@ -61,6 +70,7 @@ class StoryAutosave(
             }
             written[request.chapterId] = maxOf(written[request.chapterId] ?: 0L, request.version)
             _status.value = if (result.isSuccess) Status.SAVED else Status.FAILED
+            if (result.isSuccess) onSaved?.invoke(request.chapterId, request.content)
         }
     }
 

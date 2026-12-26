@@ -17,6 +17,7 @@ import com.novera.app.data.db.entity.WorldEntryEntity
 import com.novera.app.data.db.relation.RosterRow
 import com.novera.app.data.repository.NovelRepository
 import com.novera.app.data.repository.RoomNovelRepository
+import com.novera.app.util.WordCountEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -88,7 +89,25 @@ object NovelStore {
         repo = app?.container?.novelRepository ?: RoomNovelRepository(NoveraDatabase.get(context))
         loadBlocking()
         isReady = true
+        // v0.9.33: tanam titik awal riwayat harian dari bab yang SUDAH ada (tanggal
+        // ubah nyata dari Room, dihitung WordCountEngine — sekali saja via penanda).
+        if (!StatsHistoryStore.isSeeded()) {
+            val seriesOfVol = volumes.associate { it.id to it.seriesId }
+            StatsHistoryStore.seedFromChapters(chapters.map { ch ->
+                StatsHistoryStore.SeedChapter(
+                    chapterId = ch.id,
+                    seriesId = seriesOfVol[ch.volId],
+                    updatedAtMs = parseUpdatedEpoch(ch.updated),
+                    content = ch.content
+                )
+            })
+        }
     }
+
+    /** Parsed "d MMM yyyy" (format yang sama dengan [formatDate]) kembali ke epoch; null bila gagal. */
+    private fun parseUpdatedEpoch(text: String): Long = runCatching {
+        SimpleDateFormat("d MMM yyyy", Locale("in", "ID")).parse(text)?.time ?: 0L
+    }.getOrDefault(0L)
 
     fun loadBlocking() = runBlocking { load() }
 
@@ -372,14 +391,24 @@ object NovelStore {
     ): Chapter {
         val timestamp = System.currentTimeMillis()
         val body = content
+        val words = countWords(body)
         val item = Chapter(
             id = newId(), volId = volumeId, seasonId = seasonId, arcId = arcId, kind = kind,
             no = number, title = title, synopsis = synopsis, status = status,
-            words = countWords(body), created = formatDate(timestamp), updated = formatDate(timestamp),
+            words = words, created = formatDate(timestamp), updated = formatDate(timestamp),
             notes = "", content = body
         )
         chapters += item
         persist { repo.createChapter(volumeId, seasonId, arcId, kind, number, title, body) }
+        // v0.9.33: pembuatan bab berisi naskah juga masuk snapshot harian (data nyata).
+        if (words > 0) {
+            scope.launch {
+                StatsHistoryStore.recordSave(
+                    item.id, volumes.find { it.id == volumeId }?.seriesId,
+                    WordCountEngine.Stats(), WordCountEngine.stats(body), timestamp
+                )
+            }
+        }
         return item
     }
 
@@ -591,12 +620,22 @@ object NovelStore {
         return count
     }
 
-    /** Simpan naskah (dipakai autosave editor). Cache langsung diperbarui. */
+    /**
+     * Simpan naskah (dipakai autosave editor). Cache langsung diperbarui.
+     * v0.9.33: hitungan kata SATU SUMBER KEBENARAN = [WordCountEngine]; delta nyata
+     * per hari dicatat ke [StatsHistoryStore] untuk Statistik & Recap Otomatis.
+     */
     fun saveContent(chapterId: String, content: String, formatVersion: Int) {
         val cached = chapters.find { it.id == chapterId } ?: return
+        val before = WordCountEngine.stats(cached.content)
+        val after = WordCountEngine.stats(content)
         cached.content = content
-        cached.words = countWords(content)
+        cached.words = after.wordTokens
         cached.updated = formatDate(System.currentTimeMillis())
+        StatsHistoryStore.recordSave(
+            chapterId, volumes.find { it.id == cached.volId }?.seriesId,
+            before, after, System.currentTimeMillis()
+        )
         if (!::repo.isInitialized) return
         scope.launch {
             runCatching {
@@ -605,7 +644,7 @@ object NovelStore {
                 repo.updateChapter(
                     entity.copy(
                         content = content,
-                        wordCount = countWords(content),
+                        wordCount = after.wordTokens,
                         contentFormatVersion = formatVersion,
                         updatedAt = System.currentTimeMillis()
                     )
@@ -857,10 +896,14 @@ object NovelStore {
         return if (w >= 1000) String.format(Locale.ROOT, "%.1f ribu", w / 1000.0) else w.toString()
     }
 
-    fun countWords(text: String): Int {
-        val t = text.trim()
-        return if (t.isEmpty()) 0 else t.split(Regex("\\s+")).size
-    }
+    /**
+     * v0.9.33 — SATU SUMBER KEBENARAN hitungan kata: seluruh aplikasi (database,
+     * Editor `tvWordCount`, layar Statistik, Recap) kini memakai [WordCountEngine]
+     * mode Kata-kata. Teks CJK, emoji, angka, dan tanda baca dihitung konsisten
+     * per code point Unicode — bukan lagi `split(spasi)` yang menghitung "..."
+     * atau "123" sebagai kata.
+     */
+    fun countWords(text: String): Int = WordCountEngine.count(text, WordCountEngine.Mode.WORDS)
 
     private fun newId(): String = com.novera.app.data.db.Ids.newId()
 
