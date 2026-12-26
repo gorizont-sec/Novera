@@ -2,9 +2,41 @@
 
 > *Build worlds. Write stories.* · Android native (Kotlin + XML) · `com.novera.app` · minSdk 24 / targetSdk 34
 
-**Versi saat ini: `0.9.32` (`versionCode 33`)** — nilai ini dibaca dari `versionName` di
+**Versi saat ini: `0.9.33` (`versionCode 34`)** — nilai ini dibaca dari `versionName` di
 [`app/build.gradle.kts`](app/build.gradle.kts). Layar **Tentang Novera** menampilkan
 `"Versi ${BuildConfig.VERSION_NAME}"`, jadi nomor versi tidak pernah di-hardcode lagi.
+
+**v0.9.33 = Statistik & Recap besar**: sistem Statistik dirombak total menjadi dasbor
+analitik beranimasi (Dark Navy + Warm Gold) dan kini ada **Recap Otomatis ala Wrapped**.
+Semua angka dari data NYATA di perangkat — tanpa demo, tanpa angka fiktif:
+
+- **Satu sumber kebenaran hitungan kata** — `NovelStore.countWords` (dulu `split(spasi)`)
+  kini memakai `WordCountEngine` per code point Unicode: angka di database, Editor
+  (`tvWordCount`), dan Statistik 100% konsisten, termasuk teks CJK, emoji, angka, dan
+  tanda baca. Delta harian dicatat otomatis setiap autosave.
+- **Deteksi bahasa Two-Pass** — `LanguageEngine` kini punya *Document Prior*: profil
+  bahasa Latin dominan dokumen dihitung dulu, lalu potongan pendek/ambigu mengwarisi
+  konteks dokumen, nama tokoh (Title Case di tengah kalimat) diabaikan, kata irisan
+  Indonesia/Melayu diberi bobot rendah setara, dan bahasa sekunder baru muncul bila
+  punya >= 2 kata unik + margin skor. Novel Indonesia+Rusia tidak lagi memunculkan
+  palsu `Turki (1 kata)`, `Spanyol`, `Italia`, `Filipino`, atau pecahan `Melayu` —
+  dan "Tidak diketahui" menyusut drastis (ketuk kartunya untuk contoh potongan).
+  Mode **Fokus Bahasa Naskah** (prior constraint nyata) bisa diatur dari tab Bahasa.
+- **Grafik beranimasi murni Kotlin Canvas** — `LineChartView` (garis bezier + gradasi
+  emas + path progress + geser hari sebelumnya + tooltip delta), `BarChartView`
+  (staggered grow, rounded top, tap buka bab), `DonutChartView` (sweep berurutan,
+  tap irisan, pusat total/persen) — filter 7/14/30 hari/Bulan Ini/Semua.
+- **Riwayat harian & jam menulis nyata** — `StatsHistoryStore` (snapshot delta 4 mode
+  per hari, id bab/series, rekor bab terpanjang, seed dari tanggal ubah bab) dan
+  `UsageTracker` (durasi aktif via lifecycle + layar mati, per hari/bulan/tahun dan
+  per Series saat di Editor).
+- **Recap Otomatis ala Wrapped** — `RecapManager` + `RecapActivity` 6 slide story:
+  pembuka berpartikel emas, waktu bersama (count-up jam menulis), total kata + hari
+  terproduktif, Series andalan (reveal), bahasa & gaya (mini donut + Dialog/Narasi/
+  Monolog), kartu poster + **Bagikan Gambar** (PNG → Share Sheet asli). Jadwal
+  Mingguan/Bulanan/Tahunan/Nonaktif di menu ⚙️; banner Recap **hanya muncul bila
+  recap periode baru sudah jadi & ada data nyata** — tanpa tombol kosong, dan arsip
+  hanya berisi periode yang benar-benar berisi data. Lihat RELEASE_NOTES_v0.9.33.md.
 
 **v0.9.32 = Telusuri baru: teleskop, riwayat fokus, skeleton penuh**: pil "Semua sumber"
 diganti **ikon teleskop + chevron** di dalam pil pencarian (target 44dp, jelly press +
@@ -61,8 +93,8 @@ kini membuka chip sumber sesuai asal lagu. Semua tanpa API key, HTTPS saja. Dyna
 M3 Expressive, dan semua fitur lama tidak diubah. Lihat RELEASE_NOTES_v0.9.27.md.
 (Fitur v0.9.26: `RELEASE_NOTES_v0.9.26.md`.)
 
-Angka aktual: **177 berkas Kotlin, 42 berkas tes (277 tes JVM), 116 layout,
-183 drawable, 60 activity (21 layar Music — MusicNetActivity lama dihapus), 1 MediaSessionService, 1 update download
+Angka aktual: **183 berkas Kotlin, 44 berkas tes (295 tes JVM), 117 layout,
+183 drawable, 61 activity (21 layar Music), 1 MediaSessionService, 1 update download
 service, 1 FileProvider.**
 Build, tes JVM, lint, dan 5 audit statis terverifikasi di VM. Uji perangkat belum dijalankan —
 lihat [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
@@ -106,7 +138,7 @@ Dokumentasi: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
 | Resource linking, compile Kotlin, APK debug | Lolos di CI (build asli, bukan hanya heuristik) |
 | Crash awal (`SeriesAdapter`), NPE Library, `ivPin` | Diperbaiki; perlu uji ulang di perangkat |
 | Lint | 0 error, 1208 warning (triase di handoff) |
-| Unit test JVM | 277 tes, 0 gagal (termasuk 9 tes spring v0.9.14, 6 tes gelombang v0.9.15, 5 tes sleep timer v0.9.17, 24 tes hitung kata & bahasa v0.9.19, 9 tes laporan statistik v0.9.20, 6 tes format ZIP v0.9.21, 5 tes FAQ v0.9.22, 8 tes Riwayat v0.9.23, 1 tes Tempat Sampah catatan v0.9.24, 2 tes tombol hapus di daftar Catatan v0.9.25, 12 tes ekstensi musik v0.9.27, 4 tes ranking pencarian v0.9.29) |
+| Unit test JVM | 295 tes, 0 gagal (termasuk 9 tes spring v0.9.14, 6 tes gelombang v0.9.15, 5 tes sleep timer v0.9.17, 24 tes hitung kata & bahasa v0.9.19, 9 tes laporan statistik v0.9.20, 6 tes format ZIP v0.9.21, 5 tes FAQ v0.9.22, 8 tes Riwayat v0.9.23, 1 tes Tempat Sampah catatan v0.9.24, 2 tes tombol hapus di daftar Catatan v0.9.25, 12 tes ekstensi musik v0.9.27, 4 tes ranking pencarian v0.9.29, +18 tes v0.9.33: Two-Pass bahasa, snapshot harian, jadwal recap) |
 | Audit statis `tools/` | LULUS (static 0 blocker, member 0, unresolved 0, room 9/9, UI 15/15) |
 | Pembaruan dalam aplikasi | Aktif (v0.9.10): cek otomatis di `MainActivity`; dialog menampilkan catatan rilis dari body GitHub Release; unduhan ke `filesDir/updates` + pasang via FileProvider; rilis otomatis `release.yml` |
 | APK menimpa versi lama | Keystore debug tetap; **uninstall sekali** saat pemasangan pertama |
@@ -159,16 +191,16 @@ Heuristik tanpa compiler; dijalankan otomatis (informatif) di awal CI. **Bukan p
 │   ├── build.gradle.kts  proguard-rules.pro
 │   └── src/
 │       ├── main/
-│       │   ├── AndroidManifest.xml    # 60 <activity>, allowBackup=false, cleartext ditolak
-│       │   ├── java/com/novera/app/   # 177 file Kotlin
+│       │   ├── AndroidManifest.xml    # 61 <activity>, allowBackup=false, cleartext ditolak
+│       │   ├── java/com/novera/app/   # 183 file Kotlin
 │       │   │   ├── NoveraApp.kt       # tema DayNight, container DI lazy, MusicOverlay, MotionFx
-│       │   │   ├── data/              # model, mock, db/ (Room v3: + kolom catatan di trash_entry), prefs/ (DataStore), repository/, di/
+│       │   │   ├── data/              # model, mock, db/ (Room v3: + kolom catatan di trash_entry), prefs/ (DataStore), repository/, di/, StatsHistoryStore
 │       │   │   ├── media/             # NoveraMediaService (Media3 MediaSessionService)
-│       │   │   ├── util/              # Ext, States, WordCountEngine, LanguageEngine, StatsReport, Music*, Motion* (MotionCurves/Jelly/ElasticScroll/CollapseHeader/MotionFx), QueueDiff, IntentExtras, Dialogs, AppUpdate, NoveraFileProvider
+│       │   │   ├── util/              # Ext, States, WordCountEngine, LanguageEngine (Two-Pass), StatsReport, RecapManager, UsageTracker, Music*, Motion* (MotionCurves/Jelly/ElasticScroll/CollapseHeader/MotionFx), QueueDiff, IntentExtras, Dialogs, AppUpdate, NoveraFileProvider
 │       │   │   └── ui/                # adapters, auth, characters, discover, editor, history, main,
-│       │   │                          # notes, series, settings, stats, timeline, tools, trash, world, music
-│       │   └── res/                   # 122 layout, 182 drawable, anim, menu, mipmap, color, values, xml
-│       ├── test/                      # 42 berkas tes JVM (277 tes; Room/DataStore via Robolectric)
+│       │   │                          # notes, series, settings, stats (+4 chart & Recap), timeline, tools, trash, world, music
+│       │   └── res/                   # 117 layout, 183 drawable, anim, menu, mipmap, color, values, xml
+│       ├── test/                      # 44 berkas tes JVM (295 tes; Room/DataStore via Robolectric)
 │       └── androidTest/               # LibraryFlowTest (Espresso, manual)
 ├── docs/                              # handoff PDF, master prompt, SCREEN_MAP, DATA_MODEL, TEST_PLAN
 ├── gradle/wrapper/gradle-wrapper.properties           # Gradle 8.7 (JAR dibuat workflow)
