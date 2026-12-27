@@ -64,39 +64,57 @@ object RecapManager {
             }
     }
 
+    // ---------------------------------------------------------------- preferensi
+
+    /**
+     * Codec persistensi jadwal Recap (murni Kotlin — diuji JVM): string tersimpan
+     * di `SharedPreferences` ↔ [Freq]. Nilai tidak dikenal/rusak → kembali ke
+     * default YEARLY, bukan crash/index lama.
+     */
+    object FreqCodec {
+        fun serialize(freq: Freq): String = freq.name
+        fun parse(raw: String?): Freq =
+            runCatching { Freq.valueOf(raw ?: "") }.getOrDefault(Freq.YEARLY)
+    }
+
     private const val PREFS = "novera_stats"
     private const val KEY_FREQ = "recap_frequency"
     private const val KEY_SEEN = "recap_seen"
     private const val KEY_FOCUS = "lang_focus"
 
-    private lateinit var prefs: android.content.SharedPreferences
+    private var appContext: Context? = null
+    private var prefsRef: android.content.SharedPreferences? = null
 
+    /** Ikat prefs sekali (idempoten — aman dipanggil ulang dari App maupun Activity). */
     fun bind(context: Context) {
-        prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val app = context.applicationContext ?: context
+        if (appContext === app && prefsRef != null) return
+        appContext = app
+        prefsRef = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     }
 
-    // ---------------------------------------------------------------- preferensi
+    /** Prefs aktif atau null bila [bind] belum pernah dipanggil dengan konteks apa pun. */
+    private fun prefsOrNull(): android.content.SharedPreferences? = prefsRef
 
     fun frequency(): Freq {
-        if (!::prefs.isInitialized) return Freq.YEARLY
-        return runCatching { Freq.valueOf(prefs.getString(KEY_FREQ, Freq.YEARLY.name) ?: Freq.YEARLY.name) }
-            .getOrDefault(Freq.YEARLY)
+        val p = prefsOrNull() ?: return Freq.YEARLY
+        return FreqCodec.parse(p.getString(KEY_FREQ, FreqCodec.serialize(Freq.YEARLY)))
     }
 
     fun saveFrequency(freq: Freq) {
-        if (!::prefs.isInitialized) return
-        prefs.edit().putString(KEY_FREQ, freq.name).apply()
+        val p = prefsOrNull() ?: return
+        p.edit().putString(KEY_FREQ, FreqCodec.serialize(freq)).apply()
     }
 
     /** "Fokus Bahasa Naskah": set kode bahasa kosong = Deteksi Otomatis. */
     fun focusLanguages(): Set<String> {
-        if (!::prefs.isInitialized) return emptySet()
-        return prefs.getString(KEY_FOCUS, "")?.split(',')?.filter { it.isNotBlank() }?.toSet() ?: emptySet()
+        val p = prefsOrNull() ?: return emptySet()
+        return p.getString(KEY_FOCUS, "")?.split(',')?.filter { it.isNotBlank() }?.toSet() ?: emptySet()
     }
 
     fun saveFocusLanguages(codes: Set<String>) {
-        if (!::prefs.isInitialized) return
-        prefs.edit().putString(KEY_FOCUS, codes.joinToString(",")).apply()
+        val p = prefsOrNull() ?: return
+        p.edit().putString(KEY_FOCUS, codes.joinToString(",")).apply()
     }
 
     // ---------------------------------------------------------------- jadwal (pure)
@@ -162,24 +180,25 @@ object RecapManager {
         }
 
         /**
-         * Tahunan: `Recap 2026` siap di AKHIR tahun berjalan (sejak 26 Des — waktu
-         * Wrapped biasanya keluar) dan tetap siap pada tahun berikutnya.
+         * Tahunan (v0.9.34): `Recap <Y>` hanya siap SETELAH tahunnya tuntas —
+         * hari ini >= 1 Januari Y+1. Aturan "pra-tayang 26 Des" versi 0.9.33
+         * DIHAPUS karena membuat banner `Recap 2026-mu sudah siap` muncul
+         * prematur padahal tahun 2026 belum berakhir.
          */
         fun yearlyPeriods(nowMs: Long, max: Int = 5): List<RecapPeriod> {
             val out = ArrayList<RecapPeriod>()
-            val cal = c(nowMs)
-            val year = cal.get(Calendar.YEAR)
-            val isEndOfYear = cal.get(Calendar.MONTH) == Calendar.DECEMBER && cal.get(Calendar.DAY_OF_MONTH) >= 26
-            for (i in 0 until max) {
+            val year = c(nowMs).get(Calendar.YEAR)
+            // Hanya tahun yang SUDAH lewat penuh (y < tahun berjalan): periode
+            // resminya 1 Jan–31 Des 23:59:59, siap sejak 1 Jan tahun berikutnya.
+            for (i in 1..max) {
                 val y = year - i
                 val start = startOfDay(c(nowMs)).apply { set(y, Calendar.JANUARY, 1) }
-                val end = startOfDay(c(nowMs)).apply { set(y, Calendar.DECEMBER, 31) }
-                end.set(Calendar.HOUR_OF_DAY, 23); end.set(Calendar.MINUTE, 59); end.set(Calendar.SECOND, 59)
-                val ready = if (y == year) isEndOfYear else true
-                if (!ready) continue
-                // Pra-tayang akhir tahun: untuk tahun berjalan, recap siap SEKARANG
-                // walau periode resminya baru tuntas 31 Des.
-                if (end.timeInMillis > nowMs && !(y == year && isEndOfYear)) continue
+                val end = startOfDay(c(nowMs)).apply {
+                    set(y, Calendar.DECEMBER, 31)
+                    set(Calendar.HOUR_OF_DAY, 23); set(Calendar.MINUTE, 59)
+                    set(Calendar.SECOND, 59); set(Calendar.MILLISECOND, 0)
+                }
+                if (end.timeInMillis > nowMs) continue   // tahun berjalan belum selesai
                 out.add(RecapPeriod(Freq.YEARLY, "Y:$y", "Recap $y", start.timeInMillis, end.timeInMillis))
             }
             return out
@@ -204,16 +223,17 @@ object RecapManager {
 
     // ---------------------------------------------------------------- kesiapan
 
-    private fun seenSet(): Set<String> =
-        if (::prefs.isInitialized) prefs.getString(KEY_SEEN, "")?.split(',')?.filter { it.isNotBlank() }?.toSet() ?: emptySet()
-        else emptySet()
+    private fun seenSet(): Set<String> {
+        val p = prefsOrNull() ?: return emptySet()
+        return p.getString(KEY_SEEN, "")?.split(',')?.filter { it.isNotBlank() }?.toSet() ?: emptySet()
+    }
 
     fun isSeen(period: RecapPeriod): Boolean = period.key in seenSet()
 
     fun markSeen(period: RecapPeriod) {
-        if (!::prefs.isInitialized) return
+        val p = prefsOrNull() ?: return
         val s = seenSet() + period.key
-        prefs.edit().putString(KEY_SEEN, s.joinToString(",")).apply()
+        p.edit().putString(KEY_SEEN, s.joinToString(",")).apply()
     }
 
     /** Periode punya data nyata (kata tersimpan ATAU waktu pakai) — tanpa ini recap tidak ada. */

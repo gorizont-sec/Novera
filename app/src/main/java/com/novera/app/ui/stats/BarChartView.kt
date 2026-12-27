@@ -15,10 +15,13 @@ import com.novera.app.util.Ext
 import kotlin.math.abs
 
 /**
- * BarChartView (v0.9.33) — grafik batang murni Kotlin `Canvas`.
+ * BarChartView (v0.9.34) — grafik batang murni Kotlin `Canvas`.
  *
  * - **Staggered grow**: batang naik satu per satu dari bawah ke atas (decelerate).
  * - Sudut atas membulat; batang terisi tertinggi disorot Warm Gold terang.
+ * - **maxBarWidth (v0.9.34)**: batang dibatasi [MAX_BAR_DP] dan tetap di tengah
+ *   slotnya — memperbaiki "1 balok kuning raksasa super lebar" saat data hanya
+ *   1–2 item.
  * - Tap batang → tooltip angka detail + callback [onBarTap] (membuka bab terkait).
  */
 class BarChartView @JvmOverloads constructor(
@@ -26,6 +29,13 @@ class BarChartView @JvmOverloads constructor(
 ) : View(context, attrs) {
 
     data class Bar(val id: String, val label: String, val value: Int)
+
+    companion object {
+        /** Lebar maksimum satu batang (dp) — murni angka, mudah diuji. */
+        const val MAX_BAR_DP = 36f
+        const val MIN_BAR_DP = 6f
+        const val BAR_GAP_DP = 12f
+    }
 
     private val bars = mutableListOf<Bar>()
     private var progress = 1f
@@ -95,7 +105,7 @@ class BarChartView @JvmOverloads constructor(
             MotionEvent.ACTION_UP -> {
                 val idx = barAt(event.x)
                 if (idx >= 0) {
-                    tooltipIndex = idx
+                    tooltipIndex = if (tooltipIndex == idx) -1 else idx
                     invalidate()
                     onBarTap?.invoke(idx, bars[idx])
                 } else {
@@ -120,7 +130,9 @@ class BarChartView @JvmOverloads constructor(
         super.onDraw(canvas)
         if (bars.isEmpty() || width == 0) return
         val slot = (width - paddingLeft - paddingRight).toFloat() / bars.size
-        val barW = (slot - dp(12f)).coerceAtLeast(dp(6f))
+        // v0.9.34 FIX: balok raksasa saat data 1–2 item — batang dibatasi lebar
+        // maksimum dan tetap diposisikan di TENGAH slotnya (proporsional & rapi).
+        val barW = (slot - dp(BAR_GAP_DP)).coerceAtMost(dp(MAX_BAR_DP)).coerceAtLeast(dp(MIN_BAR_DP))
         val maxV = bars.maxOf { it.value }.coerceAtLeast(1)
         val bottom = height - paddingBottom - 56f * resources.displayMetrics.density
         val topMax = paddingTop + 44f * resources.displayMetrics.density

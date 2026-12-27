@@ -17,6 +17,7 @@ import com.novera.app.util.MusicOverlay
 import com.novera.app.util.MusicPlayer
 import com.novera.app.util.MusicPrefs
 import com.novera.app.util.MusicUserStore
+import com.novera.app.util.RecapManager
 import com.novera.app.util.UsageTracker
 
 /**
@@ -38,6 +39,10 @@ class NoveraApp : Application() {
         // novel start, supaya seed riwayat dari bab lama langsung masuk berkas nyata.
         StatsHistoryStore.bind(this)
         UsageTracker.bind(this)
+        // v0.9.34 FIX BUG 4: RecapManager ikat di sini juga — sebelumnya TIDAK pernah
+        // diikat sehingga saveFrequency() no-op diam-diam dan pilihan "Jadwal Recap
+        // Otomatis" selalu kembali ke Tahunan (default) setelah dialog ditutup.
+        RecapManager.bind(this)
         NovelStore.start(this)
         // v0.9.21: folder penyimpanan naskah (SAF) yang dipilih pengguna, untuk cadangan/impor ZIP.
         LibraryFolder.bind(this)
