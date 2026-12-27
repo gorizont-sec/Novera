@@ -681,7 +681,7 @@ def split_args(sx, generics):
         ch = sx[i]
         if ch in "([{":
             depth += 1
-        elif ch in ")]}":
+        elif ch in ")]}" :
             depth -= 1
         elif generics and ch == "<":
             depth += 1
@@ -819,6 +819,8 @@ tag windowEnterAnimation windowExitAnimation
 // v0.9.16: atribut transisi fragment (android:fromYDelta/toYDelta) + scroll (android:overScrollMode)
 // — dokumentasi resmi developer.android.com/reference/android/R.attr
 fromYDelta toYDelta overScrollMode
+// v0.9.34: animasi geser horizontal story Recap (android:fromXDelta/toXDelta — R.attr, API 1)
+fromXDelta toXDelta
 // v0.9.12 M3 Expressive: transisi antar Activity + shared element (dokumentasi resmi
 // developer.android.com/reference/android/R.attr — windowAnimationStyle & turunannya)
 windowAnimationStyle windowActivityTransitions
@@ -1142,7 +1144,9 @@ for _p in kt_files:
         # ada di layout ter-inflate. R.id di setTag/getTag adalah KUNCI TAG sembarangan
         # (wajib resource id, bukan referensi view) — v0.9.12 Motion FX memakainya.
         _lookup = re.findall(
-            r"(?:(?:findViewById|requireViewById)<[\w.?<>\s]+>|findViewById)\s*\(\s*R\.id\.(\w+)", _body)
+            r"(?:(?:findViewById|requireViewById)<[\w.?<>\
+
+]+>|findViewById)\s*\(\s*R\.id\.(\w+)", _body)
         _ids = set(re.findall(r"(?<![\w.])R\.id\.(\w+)", _body))
         _tag_keys = set(re.findall(r"(?:setTag|getTag)\s*\(\s*R\.id\.(\w+)", _body))
         _ids -= _tag_keys
