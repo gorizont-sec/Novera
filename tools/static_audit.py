@@ -1144,7 +1144,7 @@ for _p in kt_files:
         # ada di layout ter-inflate. R.id di setTag/getTag adalah KUNCI TAG sembarangan
         # (wajib resource id, bukan referensi view) — v0.9.12 Motion FX memakainya.
         _lookup = re.findall(
-            r"(?:(?:findViewById|requireViewById)<[\w.?<>\
+            r"(?:(?:findViewById|requireViewById)<[\w.?<>
 
 ]+>|findViewById)\s*\(\s*R\.id\.(\w+)", _body)
         _ids = set(re.findall(r"(?<![\w.])R\.id\.(\w+)", _body))
