@@ -2,9 +2,26 @@
 
 > *Build worlds. Write stories.* · Android native (Kotlin + XML) · `com.novera.app` · minSdk 24 / targetSdk 34
 
-**Versi saat ini: `0.9.33` (`versionCode 34`)** — nilai ini dibaca dari `versionName` di
+**Versi saat ini: `0.9.34` (`versionCode 35`)** — nilai ini dibaca dari `versionName` di
 [`app/build.gradle.kts`](app/build.gradle.kts). Layar **Tentang Novera** menampilkan
 `"Versi ${BuildConfig.VERSION_NAME}"`, jadi nomor versi tidak pernah di-hardcode lagi.
+
+**v0.9.34 = Statistik rapi & 4 bug besar beres**: donut chart `DISTRIBUSI`/`BAHASA`
+kini **bulat sempurna** (radius dihitung ketat: setengah tebal stroke + ruang pop
+irisan terpilih + padding aman — fungsi geometri murni `outerRadius` diuji di JVM),
+`RecapActivity` tidak lagi force close (ringkasan recap dihitung di
+`Dispatchers.Default` + keadaan memuat + fallback kosong yang aman + lifecycle
+guard), banner `Recap 2026-mu sudah siap` tidak lagi muncul prematur (tahunan hanya
+siap sejak 1 Januari tahun berikutnya; bulanan & mingguan setelah periodenya benar-
+benar berakhir — diuji deterministik di `RecapManagerTest`), dan pilihan
+**Jadwal Recap Otomatis tidak lagi reset ke Tahunan** (akarnya: `RecapManager.bind`
+tidak pernah dipanggil sehingga simpan preferensi diam-diam gagal — kini diikat di
+`NoveraApp` + dialog selalu membaca ulang storage + `FreqCodec` tahan nilai rusak).
+Layar Statistik dirapikan: header ringkas dengan delta hari ini, grid ringkasan 2×2
+(Series/Bab/Waktu Menulis/Rata-rata) langsung di bawah grafik, grafik garis dengan
+label sumbu Y (`20rb`) & X (`Sen, Sel, Rab…`), dan balok batang raksasa saat data
+1–2 item kini dibatasi `maxBarWidth` 36dp tetap di tengah slot. Lihat
+RELEASE_NOTES_v0.9.34.md.
 
 **v0.9.33 = Statistik & Recap besar**: sistem Statistik dirombak total menjadi dasbor
 analitik beranimasi (Dark Navy + Warm Gold) dan kini ada **Recap Otomatis ala Wrapped**.
@@ -93,8 +110,8 @@ kini membuka chip sumber sesuai asal lagu. Semua tanpa API key, HTTPS saja. Dyna
 M3 Expressive, dan semua fitur lama tidak diubah. Lihat RELEASE_NOTES_v0.9.27.md.
 (Fitur v0.9.26: `RELEASE_NOTES_v0.9.26.md`.)
 
-Angka aktual: **183 berkas Kotlin, 44 berkas tes (295 tes JVM), 117 layout,
-183 drawable, 61 activity (21 layar Music), 1 MediaSessionService, 1 update download
+Angka aktual: **187 berkas Kotlin, 46 berkas tes (323 tes JVM), 118 layout,
+187 drawable, 61 activity (21 layar Music), 1 MediaSessionService, 1 update download
 service, 1 FileProvider.**
 Build, tes JVM, lint, dan 5 audit statis terverifikasi di VM. Uji perangkat belum dijalankan —
 lihat [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
@@ -137,8 +154,8 @@ Dokumentasi: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
 |---|---|
 | Resource linking, compile Kotlin, APK debug | Lolos di CI (build asli, bukan hanya heuristik) |
 | Crash awal (`SeriesAdapter`), NPE Library, `ivPin` | Diperbaiki; perlu uji ulang di perangkat |
-| Lint | 0 error, 1208 warning (triase di handoff) |
-| Unit test JVM | 295 tes, 0 gagal (termasuk 9 tes spring v0.9.14, 6 tes gelombang v0.9.15, 5 tes sleep timer v0.9.17, 24 tes hitung kata & bahasa v0.9.19, 9 tes laporan statistik v0.9.20, 6 tes format ZIP v0.9.21, 5 tes FAQ v0.9.22, 8 tes Riwayat v0.9.23, 1 tes Tempat Sampah catatan v0.9.24, 2 tes tombol hapus di daftar Catatan v0.9.25, 12 tes ekstensi musik v0.9.27, 4 tes ranking pencarian v0.9.29, +18 tes v0.9.33: Two-Pass bahasa, snapshot harian, jadwal recap) |
+| Lint | 0 error, 1360 warning (triase di handoff) |
+| Unit test JVM | 323 tes, 0 gagal (termasuk 9 tes spring v0.9.14, 6 tes gelombang v0.9.15, 5 tes sleep timer v0.9.17, 24 tes hitung kata & bahasa v0.9.19, 9 tes laporan statistik v0.9.20, 6 tes format ZIP v0.9.21, 5 tes FAQ v0.9.22, 8 tes Riwayat v0.9.23, 1 tes Tempat Sampah catatan v0.9.24, 2 tes tombol hapus di daftar Catatan v0.9.25, 12 tes ekstensi musik v0.9.27, 4 tes ranking pencarian v0.9.29, +18 tes v0.9.33: Two-Pass bahasa, snapshot harian, jadwal recap, +21 tes v0.9.34: kelayakan periode Recap & geometri donut) |
 | Audit statis `tools/` | LULUS (static 0 blocker, member 0, unresolved 0, room 9/9, UI 15/15) |
 | Pembaruan dalam aplikasi | Aktif (v0.9.10): cek otomatis di `MainActivity`; dialog menampilkan catatan rilis dari body GitHub Release; unduhan ke `filesDir/updates` + pasang via FileProvider; rilis otomatis `release.yml` |
 | APK menimpa versi lama | Keystore debug tetap; **uninstall sekali** saat pemasangan pertama |
@@ -199,8 +216,8 @@ Heuristik tanpa compiler; dijalankan otomatis (informatif) di awal CI. **Bukan p
 │       │   │   ├── util/              # Ext, States, WordCountEngine, LanguageEngine (Two-Pass), StatsReport, RecapManager, UsageTracker, Music*, Motion* (MotionCurves/Jelly/ElasticScroll/CollapseHeader/MotionFx), QueueDiff, IntentExtras, Dialogs, AppUpdate, NoveraFileProvider
 │       │   │   └── ui/                # adapters, auth, characters, discover, editor, history, main,
 │       │   │                          # notes, series, settings, stats (+4 chart & Recap), timeline, tools, trash, world, music
-│       │   └── res/                   # 117 layout, 183 drawable, anim, menu, mipmap, color, values, xml
-│       ├── test/                      # 44 berkas tes JVM (295 tes; Room/DataStore via Robolectric)
+│       │   └── res/                   # 118 layout, 187 drawable, anim, menu, mipmap, color, values, xml
+│       ├── test/                      # 46 berkas tes JVM (323 tes; Room/DataStore via Robolectric)
 │       └── androidTest/               # LibraryFlowTest (Espresso, manual)
 ├── docs/                              # handoff PDF, master prompt, SCREEN_MAP, DATA_MODEL, TEST_PLAN
 ├── gradle/wrapper/gradle-wrapper.properties           # Gradle 8.7 (JAR dibuat workflow)
