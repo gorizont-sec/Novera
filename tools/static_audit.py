@@ -681,7 +681,7 @@ def split_args(sx, generics):
         ch = sx[i]
         if ch in "([{":
             depth += 1
-        elif ch in ")]}" :
+        elif ch in ")]}":
             depth -= 1
         elif generics and ch == "<":
             depth += 1
@@ -1144,9 +1144,7 @@ for _p in kt_files:
         # ada di layout ter-inflate. R.id di setTag/getTag adalah KUNCI TAG sembarangan
         # (wajib resource id, bukan referensi view) — v0.9.12 Motion FX memakainya.
         _lookup = re.findall(
-            r"(?:(?:findViewById|requireViewById)<[\w.?<>
-
-]+>|findViewById)\s*\(\s*R\.id\.(\w+)", _body)
+            r"(?:(?:findViewById|requireViewById)<[\w.?<>\s]+>|findViewById)\s*\(\s*R\.id\.(\w+)", _body)
         _ids = set(re.findall(r"(?<![\w.])R\.id\.(\w+)", _body))
         _tag_keys = set(re.findall(r"(?:setTag|getTag)\s*\(\s*R\.id\.(\w+)", _body))
         _ids -= _tag_keys
