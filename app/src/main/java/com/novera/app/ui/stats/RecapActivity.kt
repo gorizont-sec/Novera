@@ -21,11 +21,14 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
+import androidx.lifecycle.lifecycleScope
 import com.novera.app.R
 import com.novera.app.data.NovelStore
 import com.novera.app.util.Ext
-import com.novera.app.util.LanguageEngine
 import com.novera.app.util.RecapManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import java.util.Locale
@@ -57,28 +60,85 @@ class RecapActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // v0.9.34: pastikan prefs recap siap sebelum dipakai (idempoten — BUG 4).
+        RecapManager.bind(this)
         setContentView(R.layout.activity_recap)
         container = findViewById(R.id.slideContainer)
         segBar = findViewById(R.id.segBar)
         findViewById<ImageButton>(R.id.btnClose).setOnClickListener { finish() }
 
         val key = intent.getStringExtra("key")
-        val p = RecapManager.archive().firstOrNull { it.key == key }
+        period = RecapManager.archive().firstOrNull { it.key == key }
             ?: RecapManager.readyRecap()
-        period = p
-        data = p?.let { RecapManager.build(it) }
-        val d = data
-        if (p == null || d == null) {
-            // Belum ada recap yang siap (belum ada data nyata) — tutup dengan pesan jujur.
-            Ext.toast(this, getString(R.string.recap_not_ready))
-            finish()
-            return
-        }
 
-        buildSlides(d)
-        segBar.count = slides.size
-        wireSegments()
-        show(0, animated = false)
+        // v0.9.34 FIX force close (layar gelap lalu FC saat buka banner/item Recap):
+        // RecapManager.build() menjalankan analisis bahasa Two-Pass atas SELURUH
+        // naskah periode — berat — dan sebelumnya dipanggil langsung di MAIN thread
+        // onCreate → UI beku (gelap kosong) lalu ANR/force close. Kini dihitung di
+        // Dispatchers.Default; slide baru dibangun setelah data siap.
+        showLoadingState()
+        lifecycleScope.launch {
+            val p = period
+            val d = withContext(Dispatchers.Default) {
+                runCatching { p?.let { RecapManager.build(it) } }.getOrNull()
+            }
+            if (isDestroyed || isFinishing) return@launch   // lifecycle guard: view tak boleh disentuh setelah destroy
+            if (p == null || d == null) {
+                // Fallback AMAN tanpa crash: periode tidak ada/tidak berisi data
+                // (mis. diarsipkan lalu jadwal berubah) → tampilkan keadaan kosong
+                // yang ramah, BUKAN layar gelap atau force close.
+                showEmptyState()
+                return@launch
+            }
+            data = d
+            buildSlides(d)
+            segBar.count = slides.size
+            wireSegments()
+            show(0, animated = false)
+        }
+    }
+
+    /** Keadaan memuat ringkas selama recap dihitung di background (bukan layar kosong). */
+    private fun showLoadingState() {
+        container.removeAllViews()
+        val box = slideBox()
+        box.addView(titleText(getString(R.string.recap_loading)))
+        val bar = View(this).apply {
+            background = getDrawable(R.drawable.bg_pbar_progress)
+            alpha = 0.35f
+        }
+        box.addView(bar, LinearLayout.LayoutParams(dp(120), dp(4)).apply { topMargin = dp(12) })
+        ValueAnimator.ofFloat(0.35f, 1f).apply {
+            duration = 700L; repeatCount = ValueAnimator.INFINITE; repeatMode = ValueAnimator.REVERSE
+            addUpdateListener { if (!isDestroyed) bar.alpha = it.animatedValue as Float }
+            start()
+            slideAnim?.cancel(); slideAnim = this
+        }
+        container.addView(box, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+    }
+
+    /** Fallback kosong yang ramah: tanpa kotak kosong, tanpa crash, bisa ditutup. */
+    private fun showEmptyState() {
+        container.removeAllViews()
+        val box = slideBox()
+        box.addView(bigText("🕐", 40f))
+        box.addView(titleText(getString(R.string.recap_empty_title)))
+        box.addView(caption(getString(R.string.recap_empty_sub)))
+        val close = TextView(this).apply {
+            text = getString(R.string.recap_done); textSize = 13.5f; gravity = Gravity.CENTER
+            minHeight = dp(44); gravity = Gravity.CENTER
+            setTextColor(getColor(R.color.text_secondary))
+            setOnClickListener { finish() }
+        }
+        box.addView(close, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(44)).apply { topMargin = dp(16) })
+        container.addView(box, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        segBar.count = 1
+        segBar.current = 1
+        segBar.fraction = 1f
+        segBar.invalidate()
     }
 
     // ------------------------------------------------- progres segmen & auto
@@ -89,7 +149,10 @@ class RecapActivity : AppCompatActivity() {
         segBar.onNext = { next() }
         segBar.onPrev = { prev() }
         segBar.onHold = { holding ->
-            if (holding) autoAnim?.pause() else autoAnim?.resume()
+            // v0.9.34: resume hanya bila benar-benar pause — hindari no-op/not-run
+            // pada animator yang belum jalan atau sudah berakhir.
+            if (holding) autoAnim?.pause()
+            else if (autoAnim?.isPaused == true) autoAnim?.resume()
         }
     }
 
@@ -201,8 +264,11 @@ class RecapActivity : AppCompatActivity() {
         val tv = bigText("0 menit", 38f)
         box.addView(tv)
         box.addView(caption(getString(R.string.recap_time_sub)))
-        box.tag = { target: Long ->
-            ValueAnimator.ofFloat(0f, target.toFloat()).apply {
+        // v0.9.34 FIX: tag HARUS seragam `() -> ValueAnimator` — sebelumnya bertipe
+        // (Long) -> ValueAnimator sehingga cast di show() gagal diam-diam dan
+        // count-up tidak pernah jalan (slide selalu tampak "0 menit").
+        box.tag = {
+            ValueAnimator.ofFloat(0f, d.totalSeconds.toFloat()).apply {
                 duration = 1400L
                 interpolator = DecelerateInterpolator()
                 addUpdateListener {
@@ -464,6 +530,8 @@ class RecapActivity : AppCompatActivity() {
     override fun onDestroy() {
         slideAnim?.cancel()
         autoAnim?.cancel()
+        slideAnim = null
+        autoAnim = null
         super.onDestroy()
     }
 
