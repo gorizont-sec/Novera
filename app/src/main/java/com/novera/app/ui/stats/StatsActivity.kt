@@ -71,6 +71,9 @@ class StatsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // v0.9.34: pastikan prefs recap tersambung sebelum dialog pengaturan dipakai
+        // (idempoten — App sudah mengikat; ini pengaman tambahan).
+        RecapManager.bind(this)
         setContentView(R.layout.activity_stats)
         content = findViewById(R.id.statsContent)
         findViewById<ImageButton>(R.id.btnBack).setOnClickListener { finish() }
@@ -146,7 +149,6 @@ class StatsActivity : AppCompatActivity() {
             summary = StatsReport.summarize(docs)
             loaded = true
             renderTotal()
-            renderChips()
             renderTab()
         }
     }
@@ -176,22 +178,23 @@ class StatsActivity : AppCompatActivity() {
         }
         findViewById<TextView>(R.id.tvTotalSub).text =
             getString(R.string.stats_total_fmt, WordCountEngine.label(mode), unit)
-        val sum = if (loaded) summary else StatsReport.summarize(docs)
-        findViewById<TextView>(R.id.tvSummary).text =
-            getString(R.string.stats_summary_fmt, sum.docs, sum.series, sum.avg)
-        renderChips()
+        // v0.9.34: delta HARI INI (data nyata snapshot harian) di samping angka besar.
+        val delta = todayDelta()
+        val sign = if (delta >= 0) "+" else "−"
+        findViewById<TextView>(R.id.tvToday).text =
+            getString(R.string.stats_today_fmt, sign + Ext.fmt(kotlin.math.abs(delta)), unitShort())
     }
 
-    /** Chip ringkas: Bab, Series aktif, Rata-rata/Bab, Waktu Menulis (UsageTracker nyata). */
-    private fun renderChips() {
-        val sum = if (loaded) summary else StatsReport.summarize(docs)
-        val secs = UsageTracker.totalSeconds()
-        val h = secs / 3600; val m = (secs % 3600) / 60
-        val timeLabel = if (h > 0) "$h jam $m mnt" else "$m mnt"
-        findViewById<TextView>(R.id.chipBab).text = getString(R.string.stats_chip_chapters, sum.withWords)
-        findViewById<TextView>(R.id.chipSeries).text = getString(R.string.stats_chip_series, sum.series)
-        findViewById<TextView>(R.id.chipAvg).text = getString(R.string.stats_chip_avg, sum.avg)
-        findViewById<TextView>(R.id.chipTime).text = getString(R.string.stats_chip_time, timeLabel)
+    /** Delta hari ini sesuai mode aktif — dari snapshot harian nyata, tanpa data palsu. */
+    private fun todayDelta(): Int {
+        val today = StatsHistoryStore.dateKey(System.currentTimeMillis())
+        val s = StatsHistoryStore.days().firstOrNull { it.date == today }
+        return when (mode) {
+            WordCountEngine.Mode.LITERAL -> s?.deltaLit ?: 0
+            WordCountEngine.Mode.CJK -> s?.deltaCjk ?: 0
+            WordCountEngine.Mode.WORDS -> s?.deltaWords ?: 0
+            WordCountEngine.Mode.ALL -> s?.deltaAll ?: 0
+        }
     }
 
     // ------------------------------------------------- banner Recap (hanya saat siap)
@@ -226,9 +229,9 @@ class StatsActivity : AppCompatActivity() {
     // --------------------------------------------------------------- TREN
 
     private fun renderTrend() {
-        // Filter rentang waktu: 7 Hari | 14 Hari | 30 Hari | Bulan Ini | Semua
-        val rangeCard = card()
-        rangeCard.addView(sectionLabel(getString(R.string.stats_range_label)))
+        // v0.9.34: kartu grafik garis memuat pil rentang KOMPAK di dalam kartu —
+        // tanpa kartu filter terpisah — supaya grafik langsung terlihat.
+        val lineCard = card()
         val rangeRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val names = listOf(
             getString(R.string.stats_range_7), getString(R.string.stats_range_14),
@@ -238,35 +241,35 @@ class StatsActivity : AppCompatActivity() {
         names.forEachIndexed { i, name ->
             val b = pill(name, i == rangeIdx)
             b.setOnClickListener { if (rangeIdx != i) { rangeIdx = i; renderTab() } }
-            rangeRow.addView(b, LinearLayout.LayoutParams(0, dp(34), 1f).apply { rightMargin = dp(4) })
+            rangeRow.addView(b, LinearLayout.LayoutParams(0, dp(32), 1f).apply { rightMargin = dp(4) })
         }
-        rangeCard.addView(rangeRow, LinearLayout.LayoutParams(
+        lineCard.addView(rangeRow, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        content.addView(rangeCard)
 
         // Grafik garis: kata per hari + geser hari sebelumnya + tooltip delta
-        val lineCard = card()
-        lineCard.addView(sectionLabel(getString(R.string.stats_line_title)))
         val pts = dailyPoints()
         if (pts.isEmpty()) {
+            lineCard.addView(sectionLabel(getString(R.string.stats_line_title)))
             lineCard.addView(hint(getString(R.string.stats_trend_empty)))
         } else {
             val chart = LineChartView(this)
             chart.formatValue = { "${Ext.fmt(it)} ${unitShort()}" }
             chart.setData(pts)
             lineCard.addView(chart, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(230)).apply { topMargin = dp(6) })
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(232)).apply { topMargin = dp(6) })
         }
         content.addView(lineCard)
 
+        // v0.9.34: grid ringkasan 2 kolom — pindahan dari header (lebih lega & rapi)
+        content.addView(summaryGrid())
+
         // Grafik batang: per hari / per bab (staggered grow)
         val barCard = card()
-        barCard.addView(sectionLabel(getString(R.string.stats_bar_title)))
         val toggleRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         listOf(getString(R.string.stats_bar_daily), getString(R.string.stats_bar_chapters)).forEachIndexed { i, name ->
             val b = pill(name, barMode == i)
             b.setOnClickListener { if (barMode != i) { barMode = i; renderTab() } }
-            toggleRow.addView(b, LinearLayout.LayoutParams(0, dp(34), 1f).apply { rightMargin = dp(4) })
+            toggleRow.addView(b, LinearLayout.LayoutParams(0, dp(32), 1f).apply { rightMargin = dp(4) })
         }
         barCard.addView(toggleRow, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -287,6 +290,46 @@ class StatsActivity : AppCompatActivity() {
             barCard.addView(hint(getString(R.string.stats_bar_hint)))
         }
         content.addView(barCard)
+    }
+
+    /** Grid ringkasan 2×2 kompak: Jumlah Series | Jumlah Bab / Waktu Menulis | Rata-rata / Bab. */
+    private fun summaryGrid(): View {
+        val sum = if (loaded) summary else StatsReport.summarize(docs)
+        val secs = UsageTracker.totalSeconds()
+        val h = secs / 3600; val m = (secs % 3600) / 60
+        val timeLabel = if (h > 0) "$h jam $m mnt" else "$m mnt"
+        val card = card()
+        val row1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        row1.addView(gridCell(getString(R.string.stats_grid_series), Ext.fmt(sum.series)),
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(6) })
+        row1.addView(gridCell(getString(R.string.stats_grid_bab), Ext.fmt(sum.withWords)),
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        card.addView(row1, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        val row2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        row2.addView(gridCell(getString(R.string.stats_grid_time), timeLabel),
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(6) })
+        row2.addView(gridCell(getString(R.string.stats_grid_avg), getString(R.string.stats_chip_avg, sum.avg)),
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        card.addView(row2, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
+        return card
+    }
+
+    /** Satu sel grid: judul kecil + angka tebal Warm Gold (semua dari data nyata). */
+    private fun gridCell(title: String, value: String): View = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
+        background = getDrawable(R.drawable.bg_chip)
+        setPadding(dp(10), dp(10), dp(10), dp(10))
+        addView(TextView(this@StatsActivity).apply {
+            text = title; textSize = 10.5f
+            setTextColor(getColor(R.color.text_tertiary))
+        })
+        addView(TextView(this@StatsActivity).apply {
+            text = value; textSize = 16f; setTypeface(typeface, Typeface.BOLD)
+            setTextColor(getColor(R.color.gold_text)); setPadding(0, dp(2), 0, 0)
+        })
     }
 
     private fun unitShort() = when (mode) {
@@ -338,11 +381,28 @@ class StatsActivity : AppCompatActivity() {
                 WordCountEngine.Mode.WORDS -> s?.deltaWords ?: 0
                 WordCountEngine.Mode.ALL -> s?.deltaAll ?: 0
             }
-            val label = if (d.length >= 10) d.substring(5).replace('-', '/') else d
+            val label = dayLabel(d)
             out.add(LineChartView.Pt(d, label, v, v - prev))
             prev = v
         }
         return out
+    }
+
+    /**
+     * Label sumbu X (v0.9.34): rentang 7/14 hari → nama hari Indonesia (Sen, Sel,
+     * Rab…); rentang panjang → MM/DD. Semua dari tanggal snapshot nyata.
+     */
+    private fun dayLabel(d: String): String {
+        if (rangeIdx <= 1 && d.length >= 10) {
+            val cal = Calendar.getInstance()
+            runCatching {
+                val sdf = java.text.SimpleDateFormat("yyyy-MM-dd", Locale.ROOT)
+                cal.time = sdf.parse(d)!!
+            }
+            val names = arrayOf("Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab")
+            return names[cal.get(Calendar.DAY_OF_WEEK) - 1]
+        }
+        return if (d.length >= 10) d.substring(5).replace('-', '/') else d
     }
 
     private fun barData(): List<BarChartView.Bar> = if (barMode == 0) {
@@ -700,9 +760,17 @@ class StatsActivity : AppCompatActivity() {
 
         val ready = RecapManager.readyRecap()
         val archive = RecapManager.archive()
-        row(getString(R.string.stats_menu_recap),
-            if (ready != null) getString(R.string.stats_menu_recap_ready, ready.title)
-            else getString(R.string.stats_menu_recap_none)) { showRecapScheduleDialog() }
+        // v0.9.34: subtitle SELALU membaca ulang nilai terbaru dari storage — bukan
+        // variabel lama — sehingga dialog jadwal & label selalu sinkron.
+        val freqLabel = getString(when (RecapManager.frequency()) {
+            RecapManager.Freq.WEEKLY -> R.string.stats_freq_short_weekly
+            RecapManager.Freq.MONTHLY -> R.string.stats_freq_short_monthly
+            RecapManager.Freq.YEARLY -> R.string.stats_freq_short_yearly
+            RecapManager.Freq.OFF -> R.string.stats_freq_short_off
+        })
+        row(getString(R.string.stats_menu_recap), getString(R.string.stats_recap_row_sub, freqLabel)) {
+            showRecapScheduleDialog()
+        }
         row(getString(R.string.stats_menu_archive),
             if (archive.isEmpty()) getString(R.string.stats_menu_archive_none)
             else getString(R.string.stats_menu_archive_count, archive.size)) {
@@ -732,6 +800,7 @@ class StatsActivity : AppCompatActivity() {
             getString(R.string.recap_freq_weekly), getString(R.string.recap_freq_monthly),
             getString(R.string.recap_freq_yearly), getString(R.string.recap_freq_off)
         )
+        // v0.9.34: nilai SEKARANG selalu dibaca ulang dari storage (bukan index lama).
         val cur = RecapManager.frequency()
         val checked = intArrayOf(0, 1, 2, 3).indexOf(when (cur) {
             RecapManager.Freq.WEEKLY -> 0
@@ -742,18 +811,27 @@ class StatsActivity : AppCompatActivity() {
         AlertDialog.Builder(this)
             .setTitle(getString(R.string.recap_freq_title))
             .setSingleChoiceItems(names, checked) { dialog, which ->
-                RecapManager.saveFrequency(when (which) {
+                val chosen = when (which) {
                     0 -> RecapManager.Freq.WEEKLY
                     1 -> RecapManager.Freq.MONTHLY
                     2 -> RecapManager.Freq.YEARLY
                     else -> RecapManager.Freq.OFF
-                })
+                }
+                RecapManager.saveFrequency(chosen)   // persist via apply()
                 dialog.dismiss()
-                refreshRecapBanner()
+                refreshRecapBanner()                 // banner & arsip langsung mengikuti jadwal baru
+                Ext.toast(this, getString(R.string.stats_freq_saved, freqShort(chosen)))
             }
             .setNegativeButton(R.string.btn_batal, null)
             .show()
     }
+
+    private fun freqShort(f: RecapManager.Freq): String = getString(when (f) {
+        RecapManager.Freq.WEEKLY -> R.string.stats_freq_short_weekly
+        RecapManager.Freq.MONTHLY -> R.string.stats_freq_short_monthly
+        RecapManager.Freq.YEARLY -> R.string.stats_freq_short_yearly
+        RecapManager.Freq.OFF -> R.string.stats_freq_short_off
+    })
 
     private fun showRecapArchive(items: List<RecapManager.RecapPeriod>) {
         val names = items.map { it.title }.toTypedArray()
