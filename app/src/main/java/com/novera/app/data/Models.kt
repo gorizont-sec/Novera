@@ -11,14 +11,17 @@ data class Series(
     val id: String, var title: String, var genre: List<String>, var tags: List<String>,
     var desc: String, var status: String, var lang: String,
     var created: String, var updated: String,
-    var volOrder: MutableList<String>, var cover: Int
+    var volOrder: MutableList<String>, var cover: Int,
+    /** v0.9.35: jalur gambar sampul nyata (hasil pemulihan cadangan); null = gradien bawaan. */
+    var coverPath: String? = null
 )
 
 data class Volume(
     val id: String, val seriesId: String, var no: Int, var title: String,
     var synopsis: String, var status: String, var useSeason: Boolean,
     var seasonOrder: MutableList<String>, var cover: Int,
-    var created: String, var updated: String
+    var created: String, var updated: String,
+    var coverPath: String? = null
 )
 
 data class Season(
@@ -49,7 +52,9 @@ data class Character(
     var appearance: String, var personality: String, var background: String,
     var goals: String, var skills: String,
     val relations: List<Pair<String, String>>, var notes: String,
-    var portrait: Int, val versions: MutableList<CharVersion>
+    var portrait: Int, val versions: MutableList<CharVersion>,
+    /** v0.9.35: jalur potret nyata (hasil pemulihan cadangan); null = avatar inisial. */
+    var portraitPath: String? = null
 )
 
 data class VolumeChar(val volId: String, val chId: String, var roleInVol: String, val verId: String?)
@@ -85,7 +90,10 @@ data class TrashItem(
     val deletedAt: Long,
     val kind: String = "chapter"
 )
-data class BackupEntry(val whenStr: String, val size: String, val type: String)
+/**
+ * v0.9.35: bus reaktif ringan dipindah ke util/StoreBus. Objek [BackupState]
+ * dihapus — status cadangan kini NYATA dan tersimpan di `util.BackupPrefs`.
+ */
 
 /** Penanda keadaan prototype — semua fitur nyata menunggu tahap engineering. */
 object Flags {
@@ -95,19 +103,4 @@ object Flags {
     var consentAccepted = false
     var loggedIn = false
     var theme = "dark"         // dark | light | system
-}
-
-/** Status backup (SIMULASI — Google Drive belum terintegrasi). */
-object BackupState {
-    var connected = false
-    var auto = true
-    var freqIdx = 0
-    var wifiOnly = true
-    var last = "4 Des 2026 · 21.10"
-    var size = "4,2 MB"
-    val history = mutableListOf(
-        BackupEntry("4 Des 2026 · 21.10", "4,2 MB", "Manual"),
-        BackupEntry("3 Des 2026 · 21.10", "4,1 MB", "Otomatis"),
-        BackupEntry("2 Des 2026 · 21.10", "4,0 MB", "Otomatis")
-    )
 }
