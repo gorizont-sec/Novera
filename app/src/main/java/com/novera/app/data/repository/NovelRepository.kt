@@ -200,4 +200,24 @@ interface NovelRepository {
 
     suspend fun deleteCrossRef(refId: String)
     suspend fun deleteCrossRefsForOwner(ownerType: String, ownerId: String)
+
+    // --------------------------------- Upsert eksplisit ber-ID (v0.9.35)
+    // NovelStore kini menetapkan SATU ID untuk cache domain dan baris Room sejak
+    // awal (tidak ada lagi dual-ID yang membuat simpanan bab terbuang senyap).
+    // Entity dilewatkan apa adanya (createdAt/updatedAt diatur pemanggil) supaya
+    // pemulihan cadangan bisa mempertahankan stempel waktu asli.
+    suspend fun upsertSeries(series: SeriesEntity)
+    suspend fun upsertVolume(volume: VolumeEntity)
+    suspend fun upsertSeason(season: SeasonEntity)
+    suspend fun upsertArc(arc: ArcEntity)
+    suspend fun upsertChapter(chapter: ChapterEntity)
+    suspend fun upsertCharacter(character: CharacterEntity)
+    suspend fun upsertWorldEntry(entry: WorldEntryEntity)
+    suspend fun upsertTimelineEvent(event: TimelineEventEntity)
+
+    /** Cari entity berdasarkan ID tanpa perlu Flow.first() — dipakai saveContent untuk memastikan baris ada. */
+    suspend fun chapterEntity(chapterId: String): ChapterEntity?
+    suspend fun volumeEntity(volumeId: String): VolumeEntity?
+    suspend fun seasonEntity(seasonId: String): SeasonEntity?
+    suspend fun arcEntity(arcId: String): ArcEntity?
 }

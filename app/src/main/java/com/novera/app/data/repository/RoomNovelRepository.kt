@@ -519,4 +519,56 @@ class RoomNovelRepository(
     override suspend fun deleteCrossRefsForOwner(ownerType: String, ownerId: String) = withContext(io) {
         crossRefDao.deleteByOwner(ownerType, ownerId)
     }
+
+    // --------------------------------- Upsert eksplisit ber-ID (v0.9.35)
+    // Entity ditulis apa adanya (tanpa menimpa stempel waktu) supaya ID cache
+    // domain = ID baris Room sejak awal, dan pemulihan cadangan mempertahankan
+    // tanggal asli buatan pengguna.
+    override suspend fun upsertSeries(series: SeriesEntity) = withContext(io) {
+        seriesDao.upsert(series)
+    }
+
+    override suspend fun upsertVolume(volume: VolumeEntity) = withContext(io) {
+        structureDao.upsertVolume(volume)
+    }
+
+    override suspend fun upsertSeason(season: SeasonEntity) = withContext(io) {
+        structureDao.upsertSeason(season)
+    }
+
+    override suspend fun upsertArc(arc: ArcEntity) = withContext(io) {
+        structureDao.upsertArc(arc)
+    }
+
+    override suspend fun upsertChapter(chapter: ChapterEntity) = withContext(io) {
+        structureDao.upsertChapter(chapter)
+    }
+
+    override suspend fun upsertCharacter(character: CharacterEntity) = withContext(io) {
+        characterDao.upsertCharacter(character)
+    }
+
+    override suspend fun upsertWorldEntry(entry: WorldEntryEntity) = withContext(io) {
+        worldDao.upsertEntry(entry)
+    }
+
+    override suspend fun upsertTimelineEvent(event: TimelineEventEntity) = withContext(io) {
+        worldDao.upsertTimelineEvent(event)
+    }
+
+    override suspend fun chapterEntity(chapterId: String): ChapterEntity? = withContext(io) {
+        structureDao.getChapter(chapterId)
+    }
+
+    override suspend fun volumeEntity(volumeId: String): VolumeEntity? = withContext(io) {
+        structureDao.getVolume(volumeId)
+    }
+
+    override suspend fun seasonEntity(seasonId: String): SeasonEntity? = withContext(io) {
+        structureDao.getSeason(seasonId)
+    }
+
+    override suspend fun arcEntity(arcId: String): ArcEntity? = withContext(io) {
+        structureDao.getArc(arcId)
+    }
 }
