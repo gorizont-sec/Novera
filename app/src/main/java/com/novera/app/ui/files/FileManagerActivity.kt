@@ -647,7 +647,8 @@ class FileManagerActivity : AppCompatActivity() {
                     if (key == "root") {
                         expanded.clear()
                         trail = emptyList()
-                        series.forEach { expanded += "s:${it.id}" }
+                        // v0.9.35 (fix): baca langsung dari store — `series` milik renderTree()
+                        NovelStore.series.forEach { expanded += "s:${it.id}" }
                     } else {
                         // Tutup simpul di bawah crumb ini
                         collapseBelow(key)
