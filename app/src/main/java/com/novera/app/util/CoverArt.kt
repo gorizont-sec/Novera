@@ -21,6 +21,19 @@ class CoverArt @JvmOverloads constructor(
     var variant: Int = 0   // 0..3
     var title: String = ""
 
+    /**
+     * v0.9.35: jalur gambar sampul nyata (hasil pemulihan cadangan). Bila diisi,
+     * bitmap digambar menggantikan gradien — visual asli kembali persis.
+     */
+    var imagePath: String? = null
+        set(value) {
+            field = value
+            decodedImage = null
+            invalidate()
+        }
+
+    private var decodedImage: android.graphics.Bitmap? = null
+
     private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
     private var gradient: GradientDrawable? = null
 
@@ -28,6 +41,23 @@ class CoverArt @JvmOverloads constructor(
         R.color.cover_a_start, R.color.cover_b_start, R.color.cover_c_start, R.color.cover_d_start)
     private val gradEnds = intArrayOf(
         R.color.cover_a_end, R.color.cover_b_end, R.color.cover_c_end, R.color.cover_d_end)
+
+    /** Dekode gambar sekali (downsample ke ukuran view) — hindari jank & OOM. */
+    private fun ensureImage(): android.graphics.Bitmap? {
+        val path = imagePath ?: return null
+        decodedImage?.let { return it }
+        if (width <= 0 || height <= 0) return null
+        val bmp = runCatching {
+            val opts = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            android.graphics.BitmapFactory.decodeFile(path, opts)
+            var sample = 1
+            while (opts.outWidth / sample > width * 2 && opts.outHeight / sample > height * 2) sample *= 2
+            val real = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
+            android.graphics.BitmapFactory.decodeFile(path, real)
+        }.getOrNull()
+        decodedImage = bmp
+        return bmp
+    }
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
         super.onSizeChanged(w, h, ow, oh)
@@ -43,9 +73,24 @@ class CoverArt @JvmOverloads constructor(
     override fun onDraw(canvas: android.graphics.Canvas) {
         super.onDraw(canvas)
         val w = width.toFloat(); val h = height.toFloat()
+        val d = resources.displayMetrics.density
+        // v0.9.35: gambar sampul asli (jpg/png) diprioritaskan di atas gradien.
+        val img = ensureImage()
+        if (img != null) {
+            val round = 10f * d
+            val outline = android.graphics.Path().apply {
+                addRoundRect(android.graphics.RectF(0f, 0f, w, h), round, round, android.graphics.Path.Direction.CW)
+            }
+            canvas.save()
+            canvas.clipPath(outline)
+            val src = android.graphics.RectF(0f, 0f, img.width.toFloat(), img.height.toFloat())
+            val dst = android.graphics.RectF(0f, 0f, w, h)
+            canvas.drawBitmap(img, src, dst, null)
+            canvas.restore()
+            return
+        }
         gradient?.setBounds(0, 0, width, height)
         gradient?.draw(canvas)
-        val d = resources.displayMetrics.density
         // garis lengkung dekoratif
         paint.style = android.graphics.Paint.Style.STROKE
         paint.strokeWidth = 1.2f * d
