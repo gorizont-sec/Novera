@@ -101,7 +101,8 @@ class SettingsFragment : Fragment() {
             getString(R.string.settings_files_sub)) {
             Ext.go(requireContext(), FileManagerActivity::class.java)
         }
-        fillRow(v, R.id.rowBackup, R.drawable.ic_cloud, "Backup & Cloud", "Belum terhubung") {
+        // v0.9.35: subtitle cadangan NYATA (waktu backup terakhir / status folder).
+        fillRow(v, R.id.rowBackup, R.drawable.ic_cloud, "Backup & Cloud", backupSubtitle()) {
             Ext.go(requireContext(), BackupActivity::class.java)
         }
         fillRow(v, R.id.rowIO, R.drawable.ic_swap, "Import / Export", "TXT, MD, DOCX, PDF — rencana") {
@@ -323,5 +324,14 @@ class SettingsFragment : Fragment() {
             }
         }
         return card
+    }
+
+    /** v0.9.35: status cadangan nyata untuk baris Pengaturan. */
+    private fun backupSubtitle(): String {
+        val prefs = com.novera.app.util.BackupPrefs.get(requireContext())
+        if (prefs.lastBackupEpochMs <= 0) return getString(R.string.settings_backup_sub_real)
+        return "Backup terakhir " + android.text.format.DateFormat.format(
+            "d MMM yyyy · HH:mm", java.util.Date(prefs.lastBackupEpochMs)
+        ).toString()
     }
 }
