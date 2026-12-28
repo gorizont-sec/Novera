@@ -203,10 +203,11 @@ object NoveraBackup {
 
                 manifest.seasons.filter { it.volumeId == v.id }.sortedBy { it.number }.forEach { se ->
                     val seDir = "$vDir/${seasonDir(se.number, se.title)}"
+                    // v0.9.35 (fix): kirim SEMUA bab Season ini (termasuk anggota Arc) —
+                    // emitOrdered sendiri yang memilah bab lepas vs bab di dalam Arc.
                     val seChapters = volChapters.filter { it.seasonId == se.id }
-                    val seLoose = seChapters.filter { it.arcId == null }
                     val seArcs = manifest.arcs.filter { it.seasonId == se.id }
-                    emitOrdered(out, seLoose, seArcs, seDir)
+                    emitOrdered(out, seChapters, seArcs, seDir)
                 }
             }
         }
