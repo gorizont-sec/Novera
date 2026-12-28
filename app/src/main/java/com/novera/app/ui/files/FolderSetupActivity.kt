@@ -11,18 +11,32 @@ import com.novera.app.ui.main.MainActivity
 import com.novera.app.util.LibraryFolder
 
 /**
- * FOLDER SETUP (v0.9.21) — muncul sekali setelah onboarding.
+ * FOLDER SETUP (v0.9.21; +deteksi cadangan v0.9.35) — muncul sekali setelah onboarding.
  *
- * Pengguna diminta memilih folder penyimpanan naskah. Folder itu dipakai untuk cadangan
- * ZIP dan impor ZIP. Boleh dilewati: aplikasi tetap bisa dipakai, dan permintaan yang
- * sama tersedia lagi di layar Manajemen Berkas.
+ * Pengguna diminta memilih folder penyimpanan naskah. Setelah folder dipilih:
+ * - folder diikat dengan izin persisten (takePersistableUriPermission);
+ * - folder DISKAN otomatis untuk `NoveraBackup_*.zip` — bila ditemukan (misal
+ *   setelah hapus data aplikasi atau install ulang), dialog Dark Navy + Warm Gold
+ *   menawarkan pemulihan penuh (Restore Latest Backup / Choose Backup File / Skip);
+ * - tanpa folder, aplikasi tetap bisa dipakai.
  */
 class FolderSetupActivity : AppCompatActivity() {
 
     private val pickFolder = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri == null) return@registerForActivityResult
         LibraryFolder.set(this, uri)
-        goMain()
+        // v0.9.35: setelah folder terpilih, tawarkan pemulihan bila ada cadangan.
+        // Tanpa cadangan → lanjut ke beranda sebagaimana biasa.
+        RestoreOffer.offerIfFound(this) { goMain() }
+    }
+
+    val pickZipLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        RestoreOffer.restoreZip(this, uri) { goMain() }
+    }
+
+    fun openZipPicker() {
+        pickZipLauncher.launch(arrayOf("application/zip", "*/*"))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
