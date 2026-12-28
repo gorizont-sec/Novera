@@ -1,74 +1,108 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- MANAJEMEN BERKAS v0.9.35 — kartu status cadangan, tab Naskah/Cadangan,
+     breadcrumb, pencarian + sortir, dan hierarki berikon (Dark Navy + Warm Gold). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:orientation="vertical" android:background="@color/bg">
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="56dp"
-        android:orientation="horizontal" android:gravity="center_vertical" android:paddingLeft="8dp">
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:paddingLeft="8dp" android:paddingRight="8dp">
         <ImageButton android:id="@+id/btnBack" android:layout_width="44dp" android:layout_height="44dp"
             android:src="@drawable/ic_arrow_back" app:tint="@color/text_secondary"
             android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/cd_back"/>
-        <TextView android:id="@+id/tvTitle" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:textSize="17sp" android:textStyle="bold" android:textColor="@color/text_primary"/>
+        <TextView android:id="@+id/tvTitle" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:textSize="17sp" android:textStyle="bold"
+            android:textColor="@color/text_primary" android:text="@string/title_files"/>
+        <ImageButton android:id="@+id/btnBackupSettings" android:layout_width="44dp" android:layout_height="44dp"
+            android:src="@drawable/ic_settings" app:tint="@color/text_secondary"
+            android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/bk_settings"/>
     </LinearLayout>
 
-    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
-        android:scrollbars="none" android:fillViewport="true">
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:fillViewport="true"
+        android:overScrollMode="always"
+        android:scrollbars="none">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="vertical" android:paddingLeft="20dp" android:paddingRight="20dp"
-            android:paddingBottom="40dp">
+            android:orientation="vertical" android:paddingLeft="16dp" android:paddingRight="16dp"
+            android:paddingBottom="32dp">
 
+            <!-- Kartu status folder & cadangan -->
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:orientation="vertical" android:background="@drawable/bg_card"
-                android:padding="16dp">
-
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="@string/files_folder_label" android:textSize="11sp" android:textStyle="bold"
-                    android:letterSpacing="0.08" android:textAllCaps="true" android:textColor="@color/text_tertiary"/>
-
-                <TextView android:id="@+id/tvFolder" android:layout_width="match_parent"
-                    android:layout_height="wrap_content" android:layout_marginTop="4dp"
-                    android:textSize="14.5sp" android:textStyle="bold" android:textColor="@color/gold_text"
-                    android:maxLines="2" android:ellipsize="end"/>
-
-                <TextView android:id="@+id/tvFolderHint" android:layout_width="match_parent"
-                    android:layout_height="wrap_content" android:layout_marginTop="4dp"
-                    android:textSize="11.5sp" android:textColor="@color/text_tertiary"/>
-
-                <com.google.android.material.button.MaterialButton android:id="@+id/btnPickFolder"
-                    style="@style/Widget.Novera.Button.Soft" android:layout_width="match_parent"
-                    android:layout_height="wrap_content" android:layout_marginTop="12dp"
-                    android:text="@string/files_pick"/>
-
+                android:padding="16dp" android:layout_marginTop="4dp">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:orientation="horizontal" android:layout_marginTop="8dp">
-
-                    <com.google.android.material.button.MaterialButton android:id="@+id/btnExportZip"
-                        style="@style/Widget.Novera.Button.Primary" android:layout_width="0dp"
-                        android:layout_height="wrap_content" android:layout_weight="1"
-                        android:text="@string/files_export"/>
-
-                    <com.google.android.material.button.MaterialButton android:id="@+id/btnImportZip"
-                        style="@style/Widget.Novera.Button.Soft" android:layout_width="0dp"
-                        android:layout_height="wrap_content" android:layout_weight="1"
-                        android:layout_marginLeft="8dp" android:text="@string/files_import"/>
+                    android:orientation="horizontal" android:gravity="center_vertical">
+                    <ImageView android:id="@+id/icFolderState" android:layout_width="26dp" android:layout_height="26dp"
+                        android:src="@drawable/ic_folder" app:tint="@color/gold"/>
+                    <TextView android:id="@+id/tvFolderName" android:layout_width="0dp" android:layout_height="wrap_content"
+                        android:layout_weight="1" android:layout_marginLeft="10dp" android:textSize="14.5sp"
+                        android:textStyle="bold" android:textColor="@color/gold_text" android:maxLines="2"
+                        android:ellipsize="end"/>
+                    <TextView android:id="@+id/badgeFolder" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:textSize="10sp" android:textStyle="bold" android:paddingLeft="8dp" android:paddingRight="8dp"
+                        android:paddingTop="3dp" android:paddingBottom="3dp" android:background="@drawable/bg_badge_selesai"
+                        android:textColor="@color/gold_ink"/>
+                </LinearLayout>
+                <TextView android:id="@+id/tvBackupInfo" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" android:textSize="11.5sp" android:lineSpacingExtra="2dp"
+                    android:textColor="@color/text_tertiary"/>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="horizontal" android:layout_marginTop="12dp" android:gravity="center_vertical">
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnBackupNow"
+                        android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1.2"
+                        style="@style/Widget.Novera.Button.Primary"
+                        android:text="@string/bk_backup_now" android:textSize="12.5sp"/>
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnRestoreZip"
+                        android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1"
+                        style="@style/Widget.Novera.Button.Soft" android:layout_marginLeft="8dp"
+                        android:text="@string/bk_restore_import" android:textSize="12.5sp"/>
+                    <ImageButton android:id="@+id/btnPickFolder" android:layout_width="44dp" android:layout_height="44dp"
+                        android:layout_marginLeft="8dp" android:src="@drawable/ic_external" app:tint="@color/text_secondary"
+                        android:background="@drawable/bg_btn_soft" android:contentDescription="@string/bk_change_folder"/>
                 </LinearLayout>
             </LinearLayout>
 
-            <EditText android:id="@+id/etSearch" style="@style/Widget.Novera.Field"
-                android:layout_width="match_parent" android:layout_height="44dp"
-                android:layout_marginTop="14dp" android:hint="@string/files_search_hint"
-                android:inputType="text" android:maxLines="1" android:imeOptions="actionSearch"/>
+            <!-- Tab: Naskah / Cadangan (ZIP) -->
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:layout_marginTop="14dp">
+                <TextView android:id="@+id/tabFiles" android:layout_width="0dp" android:layout_height="40dp"
+                    android:layout_weight="1" android:gravity="center" android:textSize="13sp" android:textStyle="bold"
+                    android:text="@string/bk_tab_files" android:background="@drawable/bg_pill_soft"
+                    android:textColor="@color/gold_ink"/>
+                <TextView android:id="@+id/tabBackups" android:layout_width="0dp" android:layout_height="40dp"
+                    android:layout_weight="1" android:gravity="center" android:textSize="13sp" android:textStyle="bold"
+                    android:text="@string/bk_tab_backups" android:background="@drawable/bg_chip"
+                    android:textColor="@color/text_secondary" android:layout_marginLeft="8dp"/>
+            </LinearLayout>
 
-            <TextView android:id="@+id/tvEmpty" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:layout_marginTop="16dp"
-                android:textSize="12.5sp" android:textColor="@color/text_tertiary"
+            <!-- Breadcrumb -->
+            <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:scrollbars="none" android:overScrollMode="always" android:layout_marginTop="10dp">
+                <LinearLayout android:id="@+id/llBreadcrumb" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical"
+                    android:paddingTop="2dp" android:paddingBottom="2dp"/>
+            </HorizontalScrollView>
+
+            <!-- Pencarian + sortir -->
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="8dp">
+                <EditText android:id="@+id/etSearch" style="@style/Widget.Novera.Field"
+                    android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1"
+                    android:hint="@string/files_search_hint" android:imeOptions="actionSearch"
+                    android:inputType="text" android:maxLines="1"/>
+                <ImageButton android:id="@+id/btnSort" android:layout_width="44dp" android:layout_height="44dp"
+                    android:layout_marginLeft="8dp" android:src="@drawable/ic_sort" app:tint="@color/gold_text"
+                    android:background="@drawable/bg_btn_soft" android:contentDescription="@string/bk_sort"/>
+            </LinearLayout>
+
+            <TextView android:id="@+id/tvEmpty" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="14dp" android:textSize="12.5sp" android:textColor="@color/text_tertiary"
                 android:visibility="gone"/>
 
-            <LinearLayout android:id="@+id/treeContent" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:orientation="vertical"
-                android:layout_marginTop="8dp"/>
+            <LinearLayout android:id="@+id/contentList" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="8dp"/>
         </LinearLayout>
     </ScrollView>
 </LinearLayout>
