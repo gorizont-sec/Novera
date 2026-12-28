@@ -8,6 +8,10 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.launch
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.novera.app.R
 import com.novera.app.data.Flags
@@ -32,8 +36,23 @@ class HomeFragment : Fragment() {
     override fun onCreateView(i: LayoutInflater, c: ViewGroup?, s: Bundle?): View =
         i.inflate(R.layout.fragment_home, c, false)
 
+    /** v0.9.35: versi data yang terakhir digambar — dipakai bus reaktif. */
+    private var renderedVersion = 0L
+
     override fun onViewCreated(v: View, s: Bundle?) {
-        val series = world.visibleSeries()
+        renderedVersion = com.novera.app.util.StoreBus.current
+        // v0.9.35: setiap Series/Bab baru (atau hasil restore cadangan) langsung
+        // tampil di Beranda — tidak perlu pindah tab atau restart aplikasi.
+        viewLifecycleOwner.lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                com.novera.app.util.StoreBus.changes.collect { version ->
+                    if (version != renderedVersion && view != null && !isHidden) {
+                        renderedVersion = version
+                        renderHome(view!!)
+                    }
+                }
+            }
+        }
         v.findViewById<TextView>(R.id.tvName).text = world.user.name
         v.findViewById<View>(R.id.avatar).setOnClickListener { Ext.go(requireContext(), ProfileActivity::class.java) }
         v.findViewById<View>(R.id.btnBell).setOnClickListener { Ext.go(requireContext(), NotificationsActivity::class.java) }
@@ -56,6 +75,11 @@ class HomeFragment : Fragment() {
         v.findViewById<View>(R.id.shortcutNotes).setOnClickListener { Ext.go(requireContext(), NotesActivity::class.java) }
         v.findViewById<View>(R.id.btnSeeAll).setOnClickListener { (activity as? MainActivity)?.switchTab(R.id.nav_library) }
 
+        renderHome(v)
+    }
+
+    private fun renderHome(v: View) {
+        val series = world.visibleSeries()   // snapshot segar setiap render reaktif
         val storage = v.findViewById<TextView>(R.id.tvStorage)
         if (Flags.offline) {
             storage.text = getString(R.string.demo_offline) + " · Cloud menunggu koneksi"
@@ -88,7 +112,7 @@ class HomeFragment : Fragment() {
         val progress = v.findViewById<android.widget.ProgressBar>(R.id.pbContinue)
         val cardContinue = v.findViewById<View>(R.id.cardContinue)
         if (ch != null && vol != null && sr != null) {
-            cover.apply { variant = sr.cover; title = vol.title }
+            cover.apply { variant = sr.cover; title = vol.title; imagePath = sr.coverPath }
             tvSeries.text = "${sr.title.uppercase()} · VOLUME ${vol.no.toString().padStart(2, '0')}"
             tvChapter.text = "${chapterLabel(ch.no, ch.kind)} — ${ch.title}"
             tvMeta.text = "${Ext.fmt(ch.words)} kata · ${Ext.statusLabel(ch.status)}"
@@ -102,7 +126,7 @@ class HomeFragment : Fragment() {
             }
         } else {
             // Data valid tetapi belum ada Bab: tampilkan keadaan jujur, bukan crash.
-            cover.apply { variant = series.first().cover; title = series.first().title }
+            cover.apply { variant = series.first().cover; title = series.first().title; imagePath = series.first().coverPath }
             tvSeries.text = series.first().title.uppercase()
             tvChapter.text = "Belum ada Bab"
             tvMeta.text = "Tambahkan Bab pertama untuk mulai menulis"

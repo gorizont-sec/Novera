@@ -11,6 +11,10 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.launch
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -83,6 +87,27 @@ class LibraryFragment : Fragment() {
         v.findViewById<View>(R.id.segList).setOnClickListener { viewMode = 1; render() }
         buildChips()
         render()
+        observeStore()
+    }
+
+    /**
+     * v0.9.35: Library kini REAKTIF — setiap Series/Volume/Season/Arc/Bab baru
+     * (atau hasil restore) langsung tampil tanpa pindah tab / restart.
+     */
+    private var renderedVersion = 0L
+    private fun observeStore() {
+        renderedVersion = com.novera.app.util.StoreBus.current
+        viewLifecycleOwner.lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                com.novera.app.util.StoreBus.changes.collect { version ->
+                    if (version != renderedVersion && view != null && !isHidden) {
+                        renderedVersion = version
+                        buildChips()
+                        render()
+                    }
+                }
+            }
+        }
     }
 
     override fun onDestroyView() {

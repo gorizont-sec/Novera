@@ -6,6 +6,10 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.launch
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.novera.app.R
 import com.novera.app.data.ChKind
@@ -29,7 +33,24 @@ class PlanningFragment : Fragment() {
     override fun onCreateView(i: LayoutInflater, c: ViewGroup?, s: Bundle?): View =
         i.inflate(R.layout.fragment_planning, c, false)
 
+    private var renderedVersion = 0L
+
     override fun onViewCreated(v: View, s: Bundle?) {
+        renderedVersion = com.novera.app.util.StoreBus.current
+        viewLifecycleOwner.lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                com.novera.app.util.StoreBus.changes.collect { version ->
+                    if (version != renderedVersion && view != null && !isHidden) {
+                        renderedVersion = version
+                        renderPlanning(view!!)
+                    }
+                }
+            }
+        }
+        renderPlanning(v)
+    }
+
+    private fun renderPlanning(v: View) {
         val sid = world.visibleSeries().firstOrNull()?.id
         // v0.9.18: tombol ☰ membuka sidebar.
         v.findViewById<View>(R.id.btnSidebar).setOnClickListener {
