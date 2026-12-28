@@ -11,6 +11,10 @@
         <ImageButton android:id="@+id/btnBack" android:layout_width="44dp" android:layout_height="44dp"
             android:src="@drawable/ic_chevron_left" app:tint="@color/text_secondary"
             android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/cd_back"/>
+        <!-- v0.9.35: tombol ✓ SIMPAN & KELUAR — simpan andal tanpa dialog, tepat di kiri atas. -->
+        <ImageButton android:id="@+id/btnCheckSave" android:layout_width="44dp" android:layout_height="44dp"
+            android:src="@drawable/ic_check" app:tint="@color/gold_text"
+            android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/ed_check_save"/>
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
             android:orientation="vertical" android:gravity="center">
             <TextView android:id="@+id/tvEdTitle" android:layout_width="wrap_content" android:layout_height="wrap_content"

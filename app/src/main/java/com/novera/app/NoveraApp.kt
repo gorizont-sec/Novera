@@ -8,6 +8,8 @@ import com.novera.app.data.Flags
 import com.novera.app.data.NovelStore
 import com.novera.app.data.StatsHistoryStore
 import com.novera.app.data.di.AppContainer
+import com.novera.app.util.BackupPrefs
+import com.novera.app.util.BackupScheduler
 import com.novera.app.util.CrashReporter
 import com.novera.app.util.LibraryFolder
 import com.novera.app.util.MotionFx
@@ -46,6 +48,10 @@ class NoveraApp : Application() {
         NovelStore.start(this)
         // v0.9.21: folder penyimpanan naskah (SAF) yang dipilih pengguna, untuk cadangan/impor ZIP.
         LibraryFolder.bind(this)
+        // v0.9.35: pengaturan cadangan nyata + jadwal auto-backup (WorkManager)
+        // disusun ulang setiap aplikasi hidup — pilihan pengguna langsung berlaku.
+        BackupPrefs.bind(this)
+        BackupScheduler.schedule(this)
         // M3: preferensi Music dari DataStore (persisten setelah force-stop).
         MusicPrefs.bind(this)
         MusicPlayer.bindContext(this) // engine playback: konteks untuk audio focus + toast error
