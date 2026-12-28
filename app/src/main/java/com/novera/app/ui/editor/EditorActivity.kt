@@ -28,10 +28,13 @@ import com.novera.app.data.ChKind
 import com.novera.app.data.Flags
 import com.novera.app.data.NovelStore
 import com.novera.app.ui.series.CreateChapterActivity
-import com.novera.app.util.Dialogs
 import com.novera.app.util.Ext
 import com.novera.app.util.StoryAutosave
 import com.novera.app.util.chapterLabel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import com.novera.app.util.safeId
 
@@ -51,6 +54,23 @@ class EditorActivity : AppCompatActivity() {
     private var focus = false
     private var spacingIdx = "2"
 
+    /**
+     * v0.9.35: penjaga inisialisasi — `setText(ch.content)` saat onCreate MEMICU
+     * TextWatcher; tanpa flag ini watcher bisa menjadwalkan simpan "" dan
+     * MENIMPA isi bab asli dengan string kosong (bab jadi blank).
+     */
+    private var isInitializing = false
+
+    /**
+     * v0.9.35: snapshot teks yang SUDAH benar-benar masuk disk. `isDirty` = teks
+     * editor ≠ snapshot — dipakai dialog "Simpan perubahan sebelum keluar?".
+     */
+    private var savedSnapshot: String = ""
+
+    /** v0.9.35: backup cepat saat menulis (pengaturan Cadangan), dijalankan berkala. */
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var quickBackupRunning = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_editor)
@@ -62,7 +82,10 @@ class EditorActivity : AppCompatActivity() {
 
         renderHeader()
         val body = findViewById<EditText>(R.id.etBody)
+        isInitializing = true
         body.setText(ch.content)
+        isInitializing = false
+        savedSnapshot = ch.content   // teks awal = revisi tersimpan yang dianggap aman
 
         // v0.9.33: durasi menulis dihitung nyata per Series selama Editor terbuka, dan
         // label hitungan kata disegarkan setiap simpan berhasil (satu sumber kebenaran).
@@ -70,10 +93,13 @@ class EditorActivity : AppCompatActivity() {
         autosave.onSaved = { _, _ -> runOnUiThread { updateCounts() } }
 
         // Autosave NYATA: debounce → antrean serial → Room (bukan simulasi).
+        // v0.9.35: watcher dijaga `isInitializing` supaya setText awal tidak pernah
+        // memicu autosave kosong, dan hanya menandai dirty saat teks benar berubah.
         body.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun afterTextChanged(s: Editable?) {
+                if (isInitializing) return
                 val text = s?.toString() ?: ""
                 dirty = true
                 ch.content = text
@@ -91,7 +117,13 @@ class EditorActivity : AppCompatActivity() {
             }
         }
 
-        findViewById<View>(R.id.btnBack).setOnClickListener { confirmExit() }
+        // v0.9.35: tombol ✓ kiri atas — simpan andal + keluar LANGSUNG tanpa dialog.
+        findViewById<View>(R.id.btnCheckSave).setOnClickListener { saveAndExit() }
+        findViewById<View>(R.id.btnBack).setOnClickListener { handleExitAttempt() }
+        // v0.9.35: back gestur/bawah juga lewat jalur sama (prediktif-back compatible).
+        onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() { handleExitAttempt() }
+        })
         findViewById<View>(R.id.musicBtnEditor).setOnClickListener { com.novera.app.ui.music.MusicSheets.editorPanel(this) }
         findViewById<View>(R.id.btnFocus).setOnClickListener { setFocus(true) }
         findViewById<View>(R.id.fcExit).setOnClickListener { setFocus(false) }
@@ -114,6 +146,7 @@ class EditorActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnMore).setOnClickListener { moreMenu() }
         updateCounts()
         setSaved()
+        startQuickBackupWatch()
     }
 
     private fun dip(v: Int) = (v * resources.displayMetrics.density).toInt()
@@ -153,10 +186,96 @@ class EditorActivity : AppCompatActivity() {
         }
     }
 
-    private fun flushNow() {
-        if (!::autosave.isInitialized || cid.isEmpty()) return
+    private fun flushNow(): Boolean {
+        if (!::autosave.isInitialized || cid.isEmpty()) return false
         val body = findViewById<EditText>(R.id.etBody)
-        autosave.flush(cid, body.text.toString())
+        val text = body.text.toString()
+        val ok = autosave.flush(cid, text)
+        if (ok) savedSnapshot = text
+        return ok
+    }
+
+    // ---------------------------------------------- keluar editor (v0.9.35)
+
+    /** Tombol ✓: simpan andal lalu keluar TANPA dialog apa pun. */
+    private fun saveAndExit() {
+        com.google.android.material.snackbar.Snackbar
+            .make(findViewById(R.id.edRoot), getString(R.string.ed_saved_exiting), 900)
+            .show()
+        flushNow()
+        finish()
+    }
+
+    /** Upaya keluar tanpa ✓ (tombol kembali/gestur): dialog bila ada perubahan. */
+    private fun handleExitAttempt() {
+        if (!isDirty()) { finish(); return }   // nol perubahan → keluar mulus tanpa alarm palsu
+        showExitWarning()
+    }
+
+    private fun isDirty(): Boolean {
+        if (!::autosave.isInitialized || cid.isEmpty()) return false
+        val body = findViewById<EditText>(R.id.etBody)
+        return body.text.toString() != savedSnapshot
+    }
+
+    /**
+     * Dialog peringatan Dark Navy + Warm Gold — tiga pilihan SEMUA berfungsi:
+     * Simpan & Keluar (flush atomik → keluar), Buang Perubahan (kembali ke revisi
+     * tersimpan → keluar), Batal (tetap di editor).
+     */
+    private fun showExitWarning() {
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(getString(R.string.ed_exit_title))
+            .setMessage(getString(R.string.ed_exit_body))
+            .setPositiveButton(getString(R.string.ed_exit_save)) { _, _ ->
+                flushNow()
+                finish()
+            }
+            .setNegativeButton(getString(R.string.ed_exit_discard)) { _, _ ->
+                // Tulis ulang revisi tersimpan (versi baru → pasti menang atas autosave basi).
+                autosave.flush(cid, savedSnapshot)
+                finish()
+            }
+            .setNeutralButton(getString(R.string.btn_batal), null)
+            .show()
+    }
+
+    // ------------------------------------------ backup cepat saat menulis
+
+    /**
+     * v0.9.35: bila pengaturan Cadangan mengaktifkan "backup cepat saat menulis",
+     * cek tiap 60 detik; backup jalan HANYA bila interval tercapai DAN isi data
+     * berubah sejak cadangan terakhir (hemat I/O, tanpa ZIP duplikat).
+     */
+    private fun startQuickBackupWatch() {
+        if (!com.novera.app.util.BackupPrefs.get().editQuickBackup) return
+        val intervalMs = com.novera.app.util.BackupPrefs.get().editBackupMinutes * 60_000L
+        if (intervalMs <= 0L) return
+        handler.postDelayed(object : Runnable {
+            override fun run() {
+                if (isFinishing || isDestroyed) return
+                maybeRunQuickBackup(intervalMs)
+                handler.postDelayed(this, 60_000L)
+            }
+        }, 60_000L)
+    }
+
+    private fun maybeRunQuickBackup(intervalMs: Long) {
+        if (quickBackupRunning) return
+        val prefs = com.novera.app.util.BackupPrefs.get()
+        if (!com.novera.app.util.LibraryFolder.isSet) return
+        if (System.currentTimeMillis() - prefs.lastBackupEpochMs < intervalMs) return
+        val signature = NovelStore.dataSignature()
+        if (prefs.onlyWhenChanged && signature == prefs.lastDataHash) return
+        quickBackupRunning = true
+        appScope.launch {
+            val ok = runCatching {
+                com.novera.app.util.BackupRunner.runBackup(
+                    this@EditorActivity, mode = com.novera.app.util.BackupPrefs.BackupMode.AUTO
+                ).isSuccess
+            }.getOrDefault(false)
+            quickBackupRunning = false
+        }
     }
 
     // ---------- format dasar (prototype; rich-text lengkap di tahap implementasi) ----------
@@ -429,11 +548,8 @@ class EditorActivity : AppCompatActivity() {
     }
 
     private fun confirmExit() {
-        flushNow()
-        if (!dirty) { finish(); return }
-        Dialogs.confirm(this, "Keluar dari editor?",
-            "Perubahan terakhir SUDAH disimpan di perangkat (Room). Sinkronisasi cloud menyusul di milestone berikutnya.",
-            "Keluar & simpan", danger = false) { finish() }
+        // Dipanggil dari menu titik tiga "Keluar editor": perlakukan sama seperti back.
+        handleExitAttempt()
     }
 
     override fun onPause() {
@@ -482,6 +598,7 @@ class EditorActivity : AppCompatActivity() {
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
         if (::autosave.isInitialized) autosave.close()
+        appScope.cancel()
         super.onDestroy()
     }
 }
