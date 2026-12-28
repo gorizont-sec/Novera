@@ -15,7 +15,7 @@ import org.junit.Test
 
 /**
  * Tes sistem cadangan ZIP Novera (v0.9.35) — murni JVM:
- * nama berkas (auto/manual + stempel waktu), manifest JSON lossless,
+ * nama berkas (auto/manual + stempel waktu UTC), manifest JSON lossless,
  * struktur hierarki ZIP (Series → Vol → Season → Arc → Bab + gambar),
  * pemulihan round-trip penuh, fallback arsip lama, dan retensi pemangkasan
  * yang TIDAK PERNAH menyentuh `*_manual.zip`.
@@ -26,8 +26,9 @@ class NoveraBackupTest {
 
     @Test
     fun backupNameFollowsSpecAutoAndManual() {
-        // 2026-12-28 11:25:30 UTC → NoveraBackup_20261228_112530_manual.zip
-        val epoch = 1766918730000L
+        // 2026-12-28T11:25:30Z (UTC — zona format dikunci di NoveraBackup) →
+        // NoveraBackup_20261228_112530_manual.zip
+        val epoch = 1798457130000L
         assertEquals("NoveraBackup_20261228_112530_manual.zip",
             NoveraBackup.backupName(epoch, BackupPrefs.BackupMode.MANUAL))
         assertEquals("NoveraBackup_20261228_112530_auto.zip",
@@ -53,8 +54,8 @@ class NoveraBackupTest {
             NoveraBackup.clean("Luna dan Kunci Salju"))
         assertEquals("雪の物語", NoveraBackup.clean("雪の物語"))
         assertEquals("Луна", NoveraBackup.clean("Луна"))
-        // Karakter ilegal sistem berkas diganti
-        assertEquals("A-B-C", NoveraBackup.clean("A/B\\C:D"))
+        // Karakter ilegal sistem berkas diganti satu-per-satu (3 ilegal → 3 tanda hubung)
+        assertEquals("A-B-C-D", NoveraBackup.clean("A/B\\C:D"))
         // Kosong → fallback
         assertEquals("Tanpa judul", NoveraBackup.clean(" /:*?\"<>| "))
     }
