@@ -2,9 +2,55 @@
 
 > *Build worlds. Write stories.* · Android native (Kotlin + XML) · `com.novera.app` · minSdk 24 / targetSdk 34
 
-**Versi saat ini: `0.9.34` (`versionCode 35`)** — nilai ini dibaca dari `versionName` di
+**Versi saat ini: `0.9.35` (`versionCode 36`)** — nilai ini dibaca dari `versionName` di
 [`app/build.gradle.kts`](app/build.gradle.kts). Layar **Tentang Novera** menampilkan
 `"Versi ${BuildConfig.VERSION_NAME}"`, jadi nomor versi tidak pernah di-hardcode lagi.
+
+**v0.9.35 = Cadangan ZIP lossless & Manajemen Berkas baru + 2 bug data besar beres**:
+
+- **Sistem cadangan ZIP penuh (SAF, atomic, lossless)** — `BackupRunner` + `NoveraBackup`
+  + `BackupPrefs` + `BackupWorker`/`BackupScheduler` (WorkManager). ZIP
+  `NoveraBackup_YYYYMMDD_HHmmss_auto/manual.zip` ditulis ATOMIK (staging di
+  `cacheDir` → verifikasi → stream ke folder SAF pilihan pengguna) berisi
+  `novera_manifest.json` + hierarki `Series_01_…/Vol_01_…/Season_01_…/Arc_01_…/01_Bab.txt`
+  + `Sampul.jpg` (gambar sampul nyata) + `INFO_KARAKTER/` + `WORLDBUILDING/` +
+  `TIMELINE/timeline.json` + `NOTES/` + `Catatan_Cepat/` — rapi dibaca di ZArchiver/PC
+  dan 100% bisa dipulihkan (manifest lossless + fallback impor arsip lama). ZIP tetap
+  aman walau data aplikasi dihapus/install ulang; memilih folder yang sama langsung
+  menampilkan dialog **Cadangan ditemukan** (Restore Latest / Choose File / Skip) dengan
+  progres nyata, dan Beranda/Library langsung terisi tanpa restart.
+- **Pengaturan cadangan NYATA** di Cadangan & Cloud + Manajemen Berkas: auto-backup
+  ON/OFF, frekuensi 15 mnt/30 mnt/1 jam/6 jam/12 jam/Harian/Mingguan/Manual saja
+  (WorkManager disusun ulang SEKETIKA tiap perubahan), retensi 5/10/20/30/Tanpa batas
+  (hanya memangkas `*_auto.zip`; `*_manual.zip` tidak pernah dihapus otomatis — diuji
+  di `NoveraBackupTest`), "hanya backup saat berubah" (signature data), dan backup cepat
+  saat menulis 5/10/15 menit. Demo `BackupState` → status SharedPreferences (`BackupPrefs`).
+- **Manajemen Berkas dirombak**: kartu status folder + izin (peringatan bila dicabut +
+  tombol pilih ulang), backup terakhir/jadwal/jumlah-ZIP, tombol Backup Now / Pulihkan /
+  Ganti folder, tab **Naskah** vs **Cadangan (ZIP)**, breadcrumb hidup, pencarian lintas
+  semua jenis + ZIP, menu sortir (A–Z, Z–A, terbaru, terlama, terbesar), ikon berbeda per
+  jenis (sampul nyata, Volume/Season/Arc/Bab `.txt`, ZIP dengan badge AUTO/MANUAL), serta
+  menu aksi nyata: Buka / Ubah nama / Info / Export ZIP / Export TXT / Pindah Volume /
+  Move to Trash / Restore / Inspect / Share / Hapus.
+- **BUG "item baru lambat/hilang" TUNTAS** — akarnya ada dua: (1) `NovelStore` tanpa
+  reaktivitas dan layar menggambar sekali di `onViewCreated`; (2) **dual-ID**: cache domain
+  memakai ID sendiri sementara Room membuat UUID lain, sehingga item baru bisa "tidak
+  ada" sampai muat ulang. Kini SATU ID dipakai sejak awal (upsert eksplisit ber-ID lewat
+  `NovelRepository.upsert*`), setiap mutasi menyemburkan `StoreBus.bump()`, dan Beranda /
+  Library / Planning / Manajemen Berkas mengoleksi bus itu — item baru tampil < 1 frame.
+  Genre/tag/status/sinopsis kini ikut tersimpan (dulu sebagian hilang saat muat ulang).
+- **BUG "teks bab hilang setelah keluar editor" TUNTAS** — akarnya: simpanan autosave
+  mencari baris Room lewat struktur Volume dan MEMBUANG SENYAP bila bab baru belum masuk
+  Room (persist masih berjalan), plus versi GAGAL dianggap "written". Kini
+  `NovelStore.saveContent` mencari baris per-ID dengan retry 4 detik dan mengembalikan
+  sukses/gagal; `StoryAutosave` hanya menandai versi yang benar-benar masuk disk sebagai
+  written + retry otomatis (diuji: `StoryAutosaveTest`, `NoveraBackupTest`, `StoreBusTest`).
+- **Editor: tombol ✓ + dialog kembali** — tombol ✓ kiri atas: simpan andal + keluar TANPA
+  dialog apa pun. Tombol kembali / gestur back (OnBackPressedCallback prediktif): bila ada
+  perubahan muncul dialog "Simpan perubahan sebelum keluar?" dengan **Simpan & Keluar /
+  Buang Perubahan / Batal** yang semuanya berfungsi; tanpa perubahan keluar mulus tanpa
+  alarm palsu. Penjaga `isInitializing` mencegah TextWatcher menimpa bab dengan string
+  kosong saat inisialisasi.
 
 **v0.9.34 = Statistik rapi & 4 bug besar beres**: donut chart `DISTRIBUSI`/`BAHASA`
 kini **bulat sempurna** (radius dihitung ketat: setengah tebal stroke + ruang pop
@@ -110,7 +156,7 @@ kini membuka chip sumber sesuai asal lagu. Semua tanpa API key, HTTPS saja. Dyna
 M3 Expressive, dan semua fitur lama tidak diubah. Lihat RELEASE_NOTES_v0.9.27.md.
 (Fitur v0.9.26: `RELEASE_NOTES_v0.9.26.md`.)
 
-Angka aktual: **187 berkas Kotlin, 46 berkas tes (323 tes JVM), 118 layout,
+Angka aktual: **194 berkas Kotlin, 48 berkas tes (336 tes JVM), 117 layout,
 187 drawable, 61 activity (21 layar Music), 1 MediaSessionService, 1 update download
 service, 1 FileProvider.**
 Build, tes JVM, lint, dan 5 audit statis terverifikasi di VM. Uji perangkat belum dijalankan —
@@ -124,12 +170,14 @@ Dokumentasi: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
 
 | Area | Keadaan nyata |
 |---|---|
-| Novel: Volume / Season / Arc / Bab | Tersimpan di **Room** (`NovelStore`); editor autosave dengan 4 status simpan jujur |
+| Novel: Volume / Season / Arc / Bab | Tersimpan di **Room** (`NovelStore`, SATU ID domain=Room sejak v0.9.35); layar reaktif — item baru & hasil restore langsung tampil |
+| Editor | Autosave serial + debounce + anti-timpa versi + retry otomatis; tombol ✓ simpan-keluar + dialog "Simpan perubahan sebelum keluar?" 3 pilihan (v0.9.35) |
 | Statistik & Kata v0.9.20 | 3 sub-tab (Tren / Distribusi / Bahasa) + pemilih 4 mode hitung; `WordCountEngine` & `LanguageEngine` offline berjalan di `Dispatchers.Default` |
-| Manajemen Berkas v0.9.21 | Pohon Series → Volume → Season → Arc → Bab; pencarian, ubah nama, pindah bab; folder penyimpanan SAF untuk cadangan ZIP dan impor ZIP `.txt` |
+| Cadangan ZIP v0.9.35 | ZIP atomik `NoveraBackup_*_auto/manual.zip` ke folder SAF (manifest lossless + naskah .txt + gambar sampul/potret); auto-backup WorkManager 15 mnt…Mingguan; retensi hanya `*_auto.zip`; dialog "Cadangan ditemukan" + restore dengan progres; fallback arsip lama |
+| Manajemen Berkas v0.9.35 | Tab Naskah (pohon berikon + breadcrumb + pencarian + sortir 5 mode) & tab Cadangan (ZIP AUTO/MANUAL: Restore/Inspect/Share/Delete); kartu status folder + izin; Export ZIP/TXT per item; Move to Trash |
 | Riwayat v0.9.23 | 60 perubahan terakhir dari Room (bab, catatan, Series), dikelompokkan Hari ini / Kemarin / Minggu ini / Lebih lama; ketuk untuk membuka item |
 | Tempat Sampah v0.9.24 | Hapus Bab atau Catatan = pindah ke tabel Room `trash_entry`; Bab pulih ke Volume asal, Catatan pulih dengan isi dan pin; hapus permanen dengan konfirmasi |
-| Pengaturan v0.9.22 | Tab **Opsi** (mode hitung kata awal tersimpan, saklar Kurangi gerakan, pintasan berkas, grup preferensi) + tab **FAQs** (14 tanya jawab, 5 kategori, pencarian langsung) |
+| Pengaturan v0.9.22 | Tab **Opsi** (mode hitung kata awal tersimpan, saklar Kurangi gerakan, pintasan berkas, grup preferensi) + tab **FAQs** (14 tanya jawab, 5 kategori, pencarian langsung); baris Backup & Cloud menampilkan status cadangan nyata |
 | Catatan (Notes) | Tersimpan di Room, pencarian, pin, editor dengan simpan otomatis; hapus dari daftar (v0.9.25) atau dari editor = pindah ke Tempat Sampah |
 | Music: pemutaran | **AndroidX Media3** `NoveraMediaService` + ExoPlayer; kontrol dari notifikasi, lock screen, dan headset |
 | Music: antrean | Tambah, putar berikutnya, hapus, kosongkan, pindah; playlist sesi ikut berubah **tanpa memutus lagu yang berjalan** |
@@ -155,7 +203,7 @@ Dokumentasi: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
 | Resource linking, compile Kotlin, APK debug | Lolos di CI (build asli, bukan hanya heuristik) |
 | Crash awal (`SeriesAdapter`), NPE Library, `ivPin` | Diperbaiki; perlu uji ulang di perangkat |
 | Lint | 0 error, 1360 warning (triase di handoff) |
-| Unit test JVM | 323 tes, 0 gagal (termasuk 9 tes spring v0.9.14, 6 tes gelombang v0.9.15, 5 tes sleep timer v0.9.17, 24 tes hitung kata & bahasa v0.9.19, 9 tes laporan statistik v0.9.20, 6 tes format ZIP v0.9.21, 5 tes FAQ v0.9.22, 8 tes Riwayat v0.9.23, 1 tes Tempat Sampah catatan v0.9.24, 2 tes tombol hapus di daftar Catatan v0.9.25, 12 tes ekstensi musik v0.9.27, 4 tes ranking pencarian v0.9.29, +18 tes v0.9.33: Two-Pass bahasa, snapshot harian, jadwal recap, +21 tes v0.9.34: kelayakan periode Recap & geometri donut) |
+| Unit test JVM | 336 tes, 0 gagal (termasuk 9 tes spring v0.9.14, 6 tes gelombang v0.9.15, 5 tes sleep timer v0.9.17, 24 tes hitung kata & bahasa v0.9.19, 9 tes laporan statistik v0.9.20, 6 tes format ZIP v0.9.21, 5 tes FAQ v0.9.22, 8 tes Riwayat v0.9.23, 1 tes Tempat Sampah catatan v0.9.24, 2 tes tombol hapus di daftar Catatan v0.9.25, 12 tes ekstensi musik v0.9.27, 4 tes ranking pencarian v0.9.29, +18 tes v0.9.33: Two-Pass bahasa, snapshot harian, jadwal recap, +21 tes v0.9.34: kelayakan periode Recap & geometri donut, +13 tes v0.9.35: round-trip cadangan ZIP, retensi tanpa menyentuh manual, bus reaktif, anti-timpa & retry autosave) |
 | Audit statis `tools/` | LULUS (static 0 blocker, member 0, unresolved 0, room 9/9, UI 15/15) |
 | Pembaruan dalam aplikasi | Aktif (v0.9.10): cek otomatis di `MainActivity`; dialog menampilkan catatan rilis dari body GitHub Release; unduhan ke `filesDir/updates` + pasang via FileProvider; rilis otomatis `release.yml` |
 | APK menimpa versi lama | Keystore debug tetap; **uninstall sekali** saat pemasangan pertama |
@@ -209,15 +257,15 @@ Heuristik tanpa compiler; dijalankan otomatis (informatif) di awal CI. **Bukan p
 │   └── src/
 │       ├── main/
 │       │   ├── AndroidManifest.xml    # 61 <activity>, allowBackup=false, cleartext ditolak
-│       │   ├── java/com/novera/app/   # 183 file Kotlin
-│       │   │   ├── NoveraApp.kt       # tema DayNight, container DI lazy, MusicOverlay, MotionFx
+│       │   ├── java/com/novera/app/   # 194 file Kotlin
+│       │   │   ├── NoveraApp.kt       # tema DayNight, container DI lazy, MusicOverlay, MotionFx, BackupPrefs + jadwal auto-backup
 │       │   │   ├── data/              # model, mock, db/ (Room v3: + kolom catatan di trash_entry), prefs/ (DataStore), repository/, di/, StatsHistoryStore
 │       │   │   ├── media/             # NoveraMediaService (Media3 MediaSessionService)
-│       │   │   ├── util/              # Ext, States, WordCountEngine, LanguageEngine (Two-Pass), StatsReport, RecapManager, UsageTracker, Music*, Motion* (MotionCurves/Jelly/ElasticScroll/CollapseHeader/MotionFx), QueueDiff, IntentExtras, Dialogs, AppUpdate, NoveraFileProvider
-│       │   │   └── ui/                # adapters, auth, characters, discover, editor, history, main,
+│       │   │   ├── util/              # Ext, States, WordCountEngine, LanguageEngine (Two-Pass), StatsReport, RecapManager, UsageTracker, StoreBus (reaktivitas), NoveraBackup + BackupRunner + BackupPrefs + BackupWorker + BackupScheduler (cadangan ZIP), Music*, Motion* (MotionCurves/Jelly/ElasticScroll/CollapseHeader/MotionFx), QueueDiff, IntentExtras, Dialogs, AppUpdate, NoveraFileProvider
+│       │   │   └── ui/                # adapters, auth, characters, discover, editor, files, history, main,
 │       │   │                          # notes, series, settings, stats (+4 chart & Recap), timeline, tools, trash, world, music
-│       │   └── res/                   # 118 layout, 187 drawable, anim, menu, mipmap, color, values, xml
-│       ├── test/                      # 46 berkas tes JVM (323 tes; Room/DataStore via Robolectric)
+│       │   └── res/                   # 117 layout, 187 drawable, anim, menu, mipmap, color, values, xml
+│       ├── test/                      # 48 berkas tes JVM (336 tes; Room/DataStore via Robolectric)
 │       └── androidTest/               # LibraryFlowTest (Espresso, manual)
 ├── docs/                              # handoff PDF, master prompt, SCREEN_MAP, DATA_MODEL, TEST_PLAN
 ├── gradle/wrapper/gradle-wrapper.properties           # Gradle 8.7 (JAR dibuat workflow)
