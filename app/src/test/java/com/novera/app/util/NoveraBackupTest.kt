@@ -56,8 +56,10 @@ class NoveraBackupTest {
         assertEquals("Луна", NoveraBackup.clean("Луна"))
         // Karakter ilegal sistem berkas diganti satu-per-satu (3 ilegal → 3 tanda hubung)
         assertEquals("A-B-C-D", NoveraBackup.clean("A/B\\C:D"))
-        // Kosong → fallback
-        assertEquals("Tanpa judul", NoveraBackup.clean(" /:*?\"<>| "))
+        // Semua karakter ilegal → sisa hanya tanda hubung (bukan fallback: tidak kosong)
+        assertEquals("--------", NoveraBackup.clean(" /:*?\"<>| "))
+        // Kosong setelah dibersihkan → fallback
+        assertEquals("Tanpa judul", NoveraBackup.clean("   "))
     }
 
     // ------------------------------------------------------- manifest & plan
@@ -108,7 +110,7 @@ class NoveraBackupTest {
     @Test
     fun planEntriesProduceFullHierarchyWithManifestImagesAndText() {
         val manifest = sampleManifest()
-        val cover = byteArrayOf(0x89, 0x50)      // fake jpg header-ish
+        val cover = byteArrayOf(0x89.toByte(), 0x50)      // fake jpg header-ish
         val entries = NoveraBackup.planEntries(
             manifest,
             chapterContent = mapOf("c1" to "Isi bab satu."),
@@ -166,7 +168,7 @@ class NoveraBackupTest {
     @Test
     fun zipRoundTripRestoresChapterTextAndImages() {
         val manifest = sampleManifest()
-        val cover = byteArrayOf(0x89, 0x50, 0x4E)
+        val cover = byteArrayOf(0x89.toByte(), 0x50, 0x4E.toByte())
         val entries = NoveraBackup.planEntries(
             manifest,
             chapterContent = mapOf("c1" to "Isi bab satu."),
