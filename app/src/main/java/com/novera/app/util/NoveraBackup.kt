@@ -15,6 +15,7 @@ import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 /**
  * NoveraBackup (v0.9.35) — format arsip cadangan ZIP Novera yang lossless,
@@ -45,9 +46,14 @@ object NoveraBackup {
 
     // ------------------------------------------------------------- penamaan
 
+    /** Format stempel waktu nama berkas — SELALU UTC supaya nama deterministik di perangkat zona waktu mana pun. */
+    private fun stampFormat(): SimpleDateFormat = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.ROOT).apply {
+        timeZone = TimeZone.getTimeZone("UTC")
+    }
+
     /** Nama ZIP: `NoveraBackup_20261228_112530_manual.zip`. */
     fun backupName(epochMs: Long, mode: BackupPrefs.BackupMode): String {
-        val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.ROOT).format(Date(epochMs))
+        val stamp = stampFormat().format(Date(epochMs))
         val tag = if (mode == BackupPrefs.BackupMode.AUTO) "auto" else "manual"
         return "${ZIP_PREFIX}${stamp}_${tag}.zip"
     }
@@ -62,14 +68,12 @@ object NoveraBackup {
         }
     }
 
-    /** Epoch dari nama berkas; null bila pola waktu tidak cocok. */
+    /** Epoch dari nama berkas; null bila pola waktu tidak cocok. Dibaca sebagai UTC (pasangan [backupName]). */
     fun epochOf(fileName: String): Long? {
         if (!fileName.startsWith(ZIP_PREFIX) || fileName.length < ZIP_PREFIX.length + 15) return null
         val stamp = fileName.substring(ZIP_PREFIX.length, ZIP_PREFIX.length + 15)
         return runCatching {
-            val fmt = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.ROOT)
-            fmt.isLenient = false
-            fmt.parse(stamp)?.time
+            stampFormat().apply { isLenient = false }.parse(stamp)?.time
         }.getOrNull()
     }
 
