@@ -23,7 +23,7 @@ import com.novera.app.data.db.entity.TimelineEventEntity
 import com.novera.app.data.db.entity.VolumeEntity
 import com.novera.app.data.db.entity.VolumeRosterEntity
 import com.novera.app.data.db.entity.WorldEntryEntity
-import com.novera.app.data.StringListCodec
+import com.novera.app.data.db.StringListCodec
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -382,7 +382,8 @@ object BackupRunner {
      * Baca HANYA `novera_manifest.json` dari ZIP (stream berhenti di entri itu) —
      * dipakai dialog "Cadangan ditemukan" agar cepat tanpa ekstraksi penuh.
      */
-    fun readManifestJson(context: Context, uri: Uri): org.json.JSONObject? {
+    fun readManifestJson(context: Context, uri: Uri?): org.json.JSONObject? {
+        if (uri == null) return null
         return runCatching {
             context.contentResolver.openInputStream(uri)?.use { input ->
                 ZipInputStream(input.buffered()).use { zip ->
