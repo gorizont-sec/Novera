@@ -11,7 +11,6 @@ import androidx.appcompat.widget.PopupMenu
 import androidx.recyclerview.widget.RecyclerView
 import com.novera.app.R
 import com.novera.app.data.Arc
-import com.novera.app.data.BackupEntry
 import com.novera.app.data.ChKind
 import com.novera.app.data.Character
 import com.novera.app.data.Chapter
@@ -25,6 +24,7 @@ import com.novera.app.data.WorldEntry
 import com.novera.app.data.ActivityItem
 import com.novera.app.util.Ext
 import com.novera.app.util.chapterLabel
+import kotlinx.coroutines.launch
 
 private fun inf(v: View, id: Int) = v.findViewById<TextView>(id)
 
@@ -69,6 +69,7 @@ class SeriesAdapter(
         val s = items[pos]
         val ctx = h.itemView.context
         h.cover.variant = s.cover; h.cover.title = s.title
+        h.cover.imagePath = s.coverPath   // v0.9.35: gambar sampul nyata bila ada
         h.title.text = s.title
         val world = com.novera.app.data.NovelStore
         val meta = "${world.volOf(s.id).size} Volume · ${world.docsOf(s.id).size} dokumen"
@@ -86,14 +87,52 @@ class SeriesAdapter(
             pm.menu.add("Edit metadata").setOnMenuItemClickListener {
                 onMenu?.invoke(s.id) ?: run { Ext.go(ctx, com.novera.app.ui.series.CreateSeriesActivity::class.java, "editId" to s.id) }; true
             }
-            pm.menu.add("Ekspor").setOnMenuItemClickListener { Ext.toast(ctx, "Ekspor ${s.title}"); true }
+            pm.menu.add("Ekspor").setOnMenuItemClickListener {
+                exportSeriesZip(ctx, s)
+                true
+            }
             pm.menu.add("Hapus…").setOnMenuItemClickListener {
                 com.novera.app.util.Dialogs.confirm(ctx, "Hapus Series?",
                     "Seluruh Volume, Season, Arc, Bab, dan dokumen di dalam \u201c${s.title}\u201d akan ikut dihapus dari perangkat. Tindakan ini tidak dapat dibatalkan.") {
-                    com.novera.app.util.Ext.toast(ctx, "Hapus ${s.title}")
+                    com.novera.app.data.NovelStore.deleteSeries(s.id)
+                    com.novera.app.util.Ext.toast(ctx, "Series dihapus")
                 }; true
             }
             pm.show()
+        }
+    }
+
+    /** v0.9.35: ekspor satu Series menjadi ZIP naskah ke folder SAF pilihan pengguna. */
+    private fun exportSeriesZip(ctx: android.content.Context, s: Series) {
+        val folder = com.novera.app.util.LibraryFolder.uri
+        if (folder == null) {
+            Ext.toast(ctx, ctx.getString(R.string.files_need_folder))
+            return
+        }
+        val world = com.novera.app.data.NovelStore
+        val entries = com.novera.app.util.NovelArchive.plan(
+            listOf(s), world.volOf(s.id), world.seasons.filter { it.volId in world.volOf(s.id).map { v -> v.id }.toSet() },
+            world.arcs.filter { a -> world.volOf(s.id).any { v -> v.id == a.volumeId } },
+            world.docsOf(s.id)
+        )
+        if (entries.isEmpty()) {
+            Ext.toast(ctx, "Belum ada naskah di Series ini.")
+            return
+        }
+        val name = com.novera.app.util.NovelArchive.backupName(System.currentTimeMillis())
+            .replace("Novera-backup-", "Novera-${com.novera.app.util.NovelArchive.clean(s.title).take(20)}-")
+        // Ekspor berjalan di latar belakang; hasil disampaikan di main thread.
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            val result = runCatching {
+                com.novera.app.util.LibraryArchive.export(ctx, folder, name, entries)
+            }
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                result.onSuccess {
+                    Ext.toast(ctx, "Series diekspor: $it (${entries.size} berkas)")
+                }.onFailure {
+                    Ext.toast(ctx, ctx.getString(R.string.files_export_fail))
+                }
+            }
         }
     }
 }
@@ -113,6 +152,7 @@ class VolumeAdapter(private val items: List<Volume>, private val onClick: (Strin
     override fun onBindViewHolder(h: VH, pos: Int) {
         val v = items[pos]; val w = com.novera.app.data.NovelStore
         h.cover.variant = v.cover; h.cover.title = ""
+        h.cover.imagePath = v.coverPath   // v0.9.35: gambar sampul nyata bila ada
         h.title.text = "Volume ${v.no.toString().padStart(2, '0')} — ${v.title}"
         val chs = w.chaptersOfVol(v.id)
         h.meta.text = "${w.seasonsOf(v.id).size} Season · ${chs.size} dokumen · ${Ext.fmt(chs.sumOf { it.words })} kata"
@@ -342,23 +382,5 @@ class ActivityAdapter(private val items: List<ActivityItem>, private val onClick
         h.time.text = a.time
         h.dot.visibility = if (a.unread) View.VISIBLE else View.GONE
         if (onClick != null) h.itemView.setOnClickListener { onClick?.invoke() }
-    }
-}
-
-/** Riwayat backup. */
-class BackupAdapter(private val items: List<BackupEntry>, private val onRestore: (Int) -> Unit) :
-    RecyclerView.Adapter<BackupAdapter.VH>() {
-    inner class VH(v: View) : RecyclerView.ViewHolder(v) {
-        val whenTxt: TextView = v.findViewById(R.id.tvWhen)
-        val meta: TextView = v.findViewById(R.id.tvMeta)
-        val restore: TextView = v.findViewById(R.id.btnRestore)
-    }
-    override fun onCreateViewHolder(p: ViewGroup, vt: Int) = VH(LayoutInflater.from(p.context).inflate(R.layout.item_backup, p, false))
-    override fun getItemCount() = items.size
-    override fun onBindViewHolder(h: VH, pos: Int) {
-        val e = items[pos]
-        h.whenTxt.text = e.whenStr
-        h.meta.text = "${e.size} · ${e.type}"
-        h.restore.setOnClickListener { onRestore(pos) }
     }
 }
