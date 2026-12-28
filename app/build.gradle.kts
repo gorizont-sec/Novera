@@ -12,8 +12,8 @@ android {
         applicationId = "com.novera.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 35
-        versionName = "0.9.34"
+        versionCode = 36
+        versionName = "0.9.35"
         vectorDrawables { useSupportLibrary = true }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -90,6 +90,8 @@ dependencies {
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.constraintlayout:constraintlayout:2.1.4")
     implementation("androidx.recyclerview:recyclerview:1.3.2")
+    // v0.9.35: DocumentFile untuk validasi folder SAF (izin dicabut terdeteksi jelas).
+    implementation("androidx.documentfile:documentfile:1.0.1")
 
     // M1 — persistensi offline-first. TIDAK ada fallbackToDestructiveMigration di kode.
     implementation("androidx.room:room-runtime:2.6.1")
@@ -98,6 +100,8 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.1.1")
     // M2: repeatOnLifecycle untuk status simpan editor (lifecycle-safe).
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.4")
+    // v0.9.35: auto-backup ZIP periodik yang tahan restart (WorkManager).
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
     // Identitas visual: AndroidX SplashScreen API untuk SplashActivity.
     implementation("androidx.core:core-splashscreen:1.0.1")
 
