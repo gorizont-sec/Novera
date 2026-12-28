@@ -1,7 +1,7 @@
 package com.novera.app.ui.files
 
-import android.app.Activity
 import android.text.format.DateFormat
+import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.novera.app.R
@@ -31,7 +31,7 @@ import java.util.Date
 object RestoreOffer {
 
     /** Pindai folder SAF; bila ada cadangan, tawarkan pemulihan (tanpa blokir). */
-    fun offerIfFound(activity: Activity, onSkip: () -> Unit = {}) {
+    fun offerIfFound(activity: AppCompatActivity, onSkip: () -> Unit = {}) {
         val folder = LibraryFolder.uri
         if (folder == null) { onSkip(); return }
         activity.lifecycleScope.launch(Dispatchers.IO) {
@@ -58,7 +58,7 @@ object RestoreOffer {
         }
     }
 
-    private fun show(activity: Activity, name: String, whenStr: String, size: String, summary: String, mode: BackupPrefs.BackupMode, onSkip: () -> Unit) {
+    private fun show(activity: AppCompatActivity, name: String, whenStr: String, size: String, summary: String, mode: BackupPrefs.BackupMode, onSkip: () -> Unit) {
         val tag = if (mode == BackupPrefs.BackupMode.AUTO) "AUTO" else "MANUAL"
         MaterialAlertDialogBuilder(activity)
             .setTitle(R.string.bk_found_title)
@@ -78,7 +78,7 @@ object RestoreOffer {
     }
 
     /** Pemulihan dengan progres nyata "Memulihkan Series 1/3…". */
-    fun restoreZip(activity: Activity, zipUri: android.net.Uri?, onDone: ((Boolean) -> Unit)? = null) {
+    fun restoreZip(activity: AppCompatActivity, zipUri: android.net.Uri?, onDone: ((Boolean) -> Unit)? = null) {
         if (zipUri == null) {
             Ext.toast(activity, activity.getString(R.string.bk_restore_fail))
             return
@@ -95,16 +95,15 @@ object RestoreOffer {
             }
             withContext(Dispatchers.Main) {
                 dialog.dismiss()
-                result.fold(
-                    onSuccess { count ->
+                result
+                    .onSuccess { count ->
                         Ext.toast(activity, activity.getString(R.string.bk_restore_ok, count))
                         onDone?.invoke(true)
-                    },
-                    onFailure {
+                    }
+                    .onFailure {
                         Ext.toast(activity, activity.getString(R.string.bk_restore_fail))
                         onDone?.invoke(false)
                     }
-                )
             }
         }
     }

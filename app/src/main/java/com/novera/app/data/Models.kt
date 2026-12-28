@@ -64,7 +64,7 @@ data class WorldEntry(
     val rel: List<String>, var notes: String
 )
 
-data class TimelineEvent(val id: String, val period: String, var name: String, var desc: String, val rel: List<String>)
+data class TimelineEvent(val id: String, var period: String, var name: String, var desc: String, val rel: List<String>)
 
 data class Note(
     val id: String, var title: String, var body: String, val labels: List<String>,

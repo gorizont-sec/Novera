@@ -83,7 +83,7 @@ class CoverArt @JvmOverloads constructor(
             }
             canvas.save()
             canvas.clipPath(outline)
-            val src = android.graphics.RectF(0f, 0f, img.width.toFloat(), img.height.toFloat())
+            val src = android.graphics.Rect(0, 0, img.width, img.height)
             val dst = android.graphics.RectF(0f, 0f, w, h)
             canvas.drawBitmap(img, src, dst, null)
             canvas.restore()

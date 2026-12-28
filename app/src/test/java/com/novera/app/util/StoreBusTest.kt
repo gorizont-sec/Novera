@@ -17,11 +17,12 @@ class StoreBusTest {
     fun bumpAlwaysIncreasesValue() {
         StoreBus.resetForTest()
         val initial = StoreBus.current
-        StoreBus.bump(1000L)
+        StoreBus.bump(1000L)          // maju → nilai = atMs
         StoreBus.bump(1000L)          // ms sama → tetap naik (previous + 1)
         StoreBus.bump(999L)           // mundur → tetap naik
+        // Kontrak: 1000 → 1001 → 1002 (monotonik naik walau atMs sama/mundur)
+        assertEquals(1002L, StoreBus.current)
         assertTrue(StoreBus.current > initial)
-        assertEquals(initial + 3, StoreBus.current)
     }
 
     @Test
