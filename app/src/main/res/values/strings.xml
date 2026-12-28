@@ -414,4 +414,99 @@
     <string name="recap_freq_monthly">Bulanan — siap tiap awal bulan</string>
     <string name="recap_freq_yearly">Tahunan — siap di akhir tahun</string>
     <string name="recap_freq_off">Nonaktif</string>
+
+    <!-- ===================== v0.9.35: Editor simpan & keluar ===================== -->
+    <string name="ed_check_save">Simpan dan keluar</string>
+    <string name="ed_saved_exiting">Tersimpan — keluar editor</string>
+    <string name="ed_exit_title">Simpan perubahan sebelum keluar?</string>
+    <string name="ed_exit_body">Ada perubahan yang belum disimpan lewat tombol ✓. Keluar tanpa mengetuk ✓ bisa menyisakan tulisan terakhir belum masuk disk.</string>
+    <string name="ed_exit_save">Simpan &amp; Keluar</string>
+    <string name="ed_exit_discard">Buang Perubahan</string>
+
+    <!-- ===================== v0.9.35: Manajemen Berkas ===================== -->
+    <string name="bk_backup_now">Backup Sekarang</string>
+    <string name="bk_restore_import">Pulihkan / Impor ZIP</string>
+    <string name="bk_change_folder">Ganti folder</string>
+    <string name="bk_settings">Pengaturan cadangan</string>
+    <string name="bk_sort">Urutkan</string>
+    <string name="bk_tab_files">Naskah</string>
+    <string name="bk_tab_backups">Cadangan (ZIP)</string>
+    <string name="bk_folder_ok">Aktif</string>
+    <string name="bk_folder_unset">Belum dipilih</string>
+    <string name="bk_folder_revoke">Pilih ulang</string>
+    <string name="bk_folder_revoke_title">Izin folder dicabut</string>
+    <string name="bk_folder_revoke_body">Akses ke folder penyimpanan tidak lagi berlaku (izin dicabut atau folder dipindah). Pilih ulang folder untuk memakai cadangan.</string>
+    <string name="bk_last_line">Backup terakhir: %1$s · %2$s · %3$s</string>
+    <string name="bk_last_none">Backup terakhir: belum ada</string>
+    <string name="bk_next_line">Auto-backup berikutnya: %1$s</string>
+    <string name="bk_next_manual">Auto-backup: manual saja</string>
+    <string name="bk_zip_stats">%1$d berkas ZIP · total %2$s</string>
+    <string name="bk_zip_stats_hint">Daftar ZIP nyata ada di bagian bawah layar ini dan tab Cadangan di Manajemen Berkas.</string>
+    <string name="bk_zip_empty">Belum ada cadangan ZIP di folder ini. Ketuk “Backup Sekarang” untuk membuat yang pertama.</string>
+    <string name="bk_zip_empty_hint">Belum ada ZIP di folder terpilih.</string>
+    <string name="bk_zip_restore">Restore</string>
+    <string name="bk_zip_inspect">Inspect Contents</string>
+    <string name="bk_zip_share">Share / Export</string>
+    <string name="bk_zip_delete">Hapus ZIP</string>
+    <string name="bk_zip_delete_body">Hapus cadangan “%1$s” dari folder? Berkas tidak bisa dikembalikan.</string>
+    <string name="bk_zip_deleted">ZIP dihapus.</string>
+    <string name="bk_zip_delete_fail">ZIP tidak bisa dihapus.</string>
+    <string name="bk_zip_entries">%1$d entri di dalam arsip (contoh):</string>
+    <string name="bk_zip_corrupt">Arsip rusak atau tidak terbaca.</string>
+    <string name="bk_legacy_zip">Arsip lama tanpa manifest — diimpor lewat mode kompatibel.</string>
+    <string name="bk_share_fail">Berbagi berkas gagal.</string>
+    <string name="bk_backup_ok">Cadangan tersimpan: %1$s (%2$s)</string>
+    <string name="bk_running">Menyiapkan cadangan…</string>
+    <string name="bk_crumb_root">Root</string>
+    <string name="bk_action_open">Buka</string>
+    <string name="bk_action_info">Info / Detail</string>
+    <string name="bk_action_export">Export Single ZIP</string>
+    <string name="bk_action_export_txt">Export TXT</string>
+    <string name="bk_action_trash">Move to Trash</string>
+    <string name="bk_trash_series_body">Series “%1$s” beserta seluruh isi (Volume, Season, Arc, Bab) dihapus dari daftar utama. Tindakan ini permanen.</string>
+    <string name="bk_trash_chapter_body">Bab “%1$s” dipindah ke Tempat Sampah — salinannya bisa dipulihkan di layar Tempat Sampah.</string>
+    <string name="bk_trash_done">Pindah ke Tempat Sampah.</string>
+    <string name="bk_confirm_yes">Ya, lanjutkan</string>
+    <string name="bk_info_series">%1$d Volume · %2$d dokumen · %3$d kata\nStatus: %4$s · Bahasa: %5$s</string>
+    <string name="bk_info_chapter">%1$d kata\nStatus: %2$s\nDiubah: %3$s</string>
+    <string name="files_series_meta">%1$d Volume · %2$d Bab · %3$d kata · diubah %4$s</string>
+    <string name="files_volume_meta">%1$d dokumen · %2$d kata</string>
+    <string name="files_chapter_meta">%1$d kata · %2$s</string>
+
+    <!-- ===================== v0.9.35: Dialog temuan cadangan ===================== -->
+    <string name="bk_found_title">Cadangan ditemukan</string>
+    <string name="bk_found_body">Cadangan terakhir: %1$s\nUkuran: %2$s\nIsi: %3$s\nJenis: %4$s\n\nPulihkan seluruh library ke aplikasi ini?</string>
+    <string name="bk_restore_latest">Restore Latest Backup</string>
+    <string name="bk_choose_file">Choose Backup File…</string>
+    <string name="bk_skip">Skip</string>
+    <string name="bk_restoring_title">Memulihkan…</string>
+    <string name="bk_restoring_wait">Membaca arsip dan memulihkan data…</string>
+    <string name="bk_restore_ok">Pemulihan selesai — %1$d entri ditulis. Beranda/Library langsung diperbarui.</string>
+    <string name="bk_restore_fail">Pemulihan gagal — arsip tidak dikenali atau rusak.</string>
+    <string name="bk_restore_confirm_body">Pulihkan data dari “%1$s”? Data dengan ID sama akan diganti isi arsip; tidak ada data lain yang hilang.</string>
+
+    <!-- ===================== v0.9.35: Pengaturan Cadangan ===================== -->
+    <string name="bk_group_auto">AUTOMATIS</string>
+    <string name="bk_group_cloud">CLOUD</string>
+    <string name="bk_group_list">CADANGAN DI FOLDER</string>
+    <string name="bk_auto_title">Auto-backup ZIP</string>
+    <string name="bk_auto_sub">ZIP tersimpan di folder pilihanmu — tetap aman walau data aplikasi dihapus.</string>
+    <string name="bk_freq_title">Frekuensi backup</string>
+    <string name="bk_freq_saved">Frekuensi: %1$s — penjadwal disusun ulang.</string>
+    <string name="bk_retention_title">Retensi otomatis</string>
+    <string name="bk_retention_unlimited">Tanpa batas</string>
+    <string name="bk_retention_n">Simpan %1$d terbaru (auto)</string>
+    <string name="bk_retention_saved">Retensi: %1$s — ZIP manual tidak pernah dihapus otomatis.</string>
+    <string name="bk_changed_title">Backup hanya saat berubah</string>
+    <string name="bk_changed_sub">Melewatkan ZIP bila isi data tidak ada perubahan sejak cadangan terakhir.</string>
+    <string name="bk_edit_title">Backup cepat saat menulis</string>
+    <string name="bk_edit_sub">Selama editor terbuka, backup ringan dijalankan setelah jeda yang dipilih.</string>
+    <string name="bk_editmin_title">Jeda backup saat menulis</string>
+    <string name="bk_editmin_off">Nonaktif</string>
+    <string name="bk_editmin_n">Setiap %1$d menit</string>
+    <string name="bk_cloud_status">Google Drive — belum terhubung</string>
+    <string name="bk_cloud_note">Sinkronisasi cloud belum aktif di versi ini. Cadangan ZIP lokal di folder pilihanmu tetap berjalan penuh dan tidak ada kredensial yang diminta.</string>
+
+    <!-- ===================== v0.9.35: Pengaturan (subtitle nyata) ===================== -->
+    <string name="settings_backup_sub_real">Folder SAF, auto-backup ZIP, pemulihan</string>
 </resources>
