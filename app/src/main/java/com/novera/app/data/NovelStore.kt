@@ -17,10 +17,12 @@ import com.novera.app.data.db.entity.WorldEntryEntity
 import com.novera.app.data.db.relation.RosterRow
 import com.novera.app.data.repository.NovelRepository
 import com.novera.app.data.repository.RoomNovelRepository
+import com.novera.app.util.StoreBus
 import com.novera.app.util.WordCountEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -84,6 +86,7 @@ object NovelStore {
 
     /** Dipanggil sekali dari `NoveraApp.onCreate` sebelum activity pertama. */
     fun start(context: Context) {
+        bindContext(context)
         if (isReady) return
         val app = context.applicationContext as? com.novera.app.NoveraApp
         repo = app?.container?.novelRepository ?: RoomNovelRepository(NoveraDatabase.get(context))
@@ -188,6 +191,9 @@ object NovelStore {
             history.clear(); history.addAll(h.sortedByDescending { it.updatedAt }.take(60))
             trash.clear(); trash.addAll(tr)
         }
+        // v0.9.35: setiap muat ulang penuh diberitakan ke seluruh layar —
+        // tidak ada lagi snapshot basi yang menggantung di Beranda/Library.
+        StoreBus.bump()
     }
 
     private fun persist(block: suspend (NovelRepository) -> Unit) {
@@ -201,6 +207,15 @@ object NovelStore {
 
     // ---------------------------------------------------------------- Series
 
+    /**
+     * v0.9.35 — pembuatan SEKARANG SINKRON penuh:
+     * 1. objek domain dibuat dengan SATU ID yang juga dipakai baris Room (upsert);
+     * 2. cache in-memory ditambah + `StoreBus.bump()` — semua layar yang mengoleksi
+     *    `StoreBus.changes` menggambar item baru < 1 frame, TANPA menunggu disk;
+     * 3. tulis Room berjalan di coroutine aplikasi (tetap selesai walau dialog ditutup).
+     * Sebelumnya ID domain ≠ ID Room (dual-ID) dan beberapa layar tidak pernah
+     * diberi tahu ada item baru → terlihat "lambat" atau hilang sampai refresh.
+     */
     fun createSeries(
         title: String,
         genres: List<String> = emptyList(),
@@ -218,20 +233,35 @@ object NovelStore {
             volOrder = mutableListOf(), cover = variant
         )
         series += item
-        persist { repo.createSeries(title, description) }
+        StoreBus.bump(timestamp)
+        persist {
+            repo.upsertSeries(
+                SeriesEntity(
+                    id = item.id, ownerId = OWNER, title = title.trim(), description = description,
+                    status = status, language = language, coverPath = null,
+                    genresJson = StringListCodec.encode(genres), tagsJson = StringListCodec.encode(tags),
+                    createdAt = timestamp, updatedAt = timestamp
+                )
+            )
+        }
         return item
     }
 
     fun update(item: Series) {
         val existing = series.find { it.id == item.id } ?: return
+        // Segerakan cache domain (pemanggil lama mengubah objek dulu; kini store
+        // menyalin field ke objek cache yang benar supaya id tidak pernah berubah).
+        existing.title = item.title; existing.genre = item.genre; existing.tags = item.tags
+        existing.desc = item.desc; existing.status = item.status; existing.lang = item.lang
+        StoreBus.bump()
         persist {
             val base = repo.observeSeries(OWNER).first().find { it.id == existing.id }
             if (base != null) {
-                repo.updateSeries(
+                repo.upsertSeries(
                     base.copy(
-                        title = item.title, description = item.desc, status = item.status,
+                        title = item.title.trim(), description = item.desc, status = item.status,
                         language = item.lang, genresJson = StringListCodec.encode(item.genre),
-                        tagsJson = StringListCodec.encode(item.tags)
+                        tagsJson = StringListCodec.encode(item.tags), updatedAt = System.currentTimeMillis()
                     )
                 )
             }
@@ -247,6 +277,7 @@ object NovelStore {
         arcs.removeAll { it.volumeId in volIds }
         chapters.removeAll { it.volId in volIds }
         volChars.removeAll { it.volId in volIds }
+        StoreBus.bump()
         persist { repo.deleteSeries(id) }
     }
 
@@ -268,18 +299,30 @@ object NovelStore {
             created = formatDate(timestamp), updated = formatDate(timestamp)
         )
         volumes += item
-        persist { repo.createVolume(seriesId, title, number, useSeason, number - 1) }
+        StoreBus.bump(timestamp)
+        persist {
+            repo.upsertVolume(
+                VolumeEntity(
+                    id = item.id, seriesId = seriesId, number = number, title = title.trim(),
+                    synopsis = synopsis, status = status, useSeason = useSeason, coverPath = null,
+                    createdAt = timestamp, updatedAt = timestamp, sortOrder = number - 1
+                )
+            )
+        }
         return item
     }
 
     fun update(item: Volume) {
         val existing = volumes.find { it.id == item.id } ?: return
+        existing.no = item.no; existing.title = item.title; existing.synopsis = item.synopsis
+        existing.status = item.status; existing.useSeason = item.useSeason
+        StoreBus.bump()
         persist {
-            val structure = repo.observeVolumeStructure(existing.id).first() ?: return@persist
-            repo.updateVolume(
-                structure.volume.copy(
-                    number = item.no, title = item.title, synopsis = item.synopsis,
-                    status = item.status, useSeason = item.useSeason
+            val base = repo.volumeEntity(existing.id) ?: return@persist
+            repo.upsertVolume(
+                base.copy(
+                    number = item.no, title = item.title.trim(), synopsis = item.synopsis,
+                    status = item.status, useSeason = item.useSeason, updatedAt = System.currentTimeMillis()
                 )
             )
         }
@@ -291,6 +334,7 @@ object NovelStore {
         arcs.removeAll { it.volumeId == id }
         chapters.removeAll { it.volId == id }
         volChars.removeAll { it.volId == id }
+        StoreBus.bump()
         persist { repo.deleteVolume(id) }
     }
 
@@ -303,23 +347,36 @@ object NovelStore {
         summary: String = "",
         status: String = "draft"
     ): Season {
+        val timestamp = System.currentTimeMillis()
         val item = Season(
             id = newId(), volId = volumeId, no = number, title = title, summary = summary,
             status = status, arcOrder = mutableListOf()
         )
         seasons += item
-        persist { repo.createSeason(volumeId, title, number, number - 1) }
+        StoreBus.bump(timestamp)
+        persist {
+            repo.upsertSeason(
+                SeasonEntity(
+                    id = item.id, volumeId = volumeId, number = number, title = title.trim(),
+                    summary = summary, status = status,
+                    createdAt = timestamp, updatedAt = timestamp, sortOrder = number - 1
+                )
+            )
+        }
         return item
     }
 
     fun update(item: Season) {
         val existing = seasons.find { it.id == item.id } ?: return
+        existing.no = item.no; existing.title = item.title
+        existing.summary = item.summary; existing.status = item.status
+        StoreBus.bump()
         persist {
-            repo.updateSeason(
-                SeasonEntity(
-                    id = existing.id, volumeId = existing.volId, number = item.no,
-                    title = item.title, summary = item.summary, status = item.status,
-                    sortOrder = item.no - 1
+            val base = repo.seasonEntity(existing.id) ?: return@persist
+            repo.upsertSeason(
+                base.copy(
+                    number = item.no, title = item.title.trim(), summary = item.summary,
+                    status = item.status, updatedAt = System.currentTimeMillis()
                 )
             )
         }
@@ -330,6 +387,7 @@ object NovelStore {
         seasons.removeAll { it.id == id }
         arcs.removeAll { it.seasonId == id }
         chapters.forEach { if (it.seasonId == id) it.seasonId = null }
+        StoreBus.bump()
         persist { repo.deleteSeasonSafely(id) }
     }
 
@@ -345,25 +403,43 @@ object NovelStore {
         period: String = "",
         status: String = "direncanakan"
     ): Arc {
+        val timestamp = System.currentTimeMillis()
+        val ownerVolumeId = volumeId
         val item = Arc(
             id = newId(), seasonId = seasonId, no = number, title = title, summary = summary,
-            goal = goal, period = period, status = status, chars = emptyList(), locs = emptyList(), notes = ""
+            goal = goal, period = period, status = status, chars = emptyList(), locs = emptyList(), notes = "",
+            volumeId = ownerVolumeId
         )
         arcs += item
-        persist { repo.createArc(volumeId, seasonId, title, number, number - 1) }
+        StoreBus.bump(timestamp)
+        persist {
+            repo.upsertArc(
+                ArcEntity(
+                    id = item.id, volumeId = volumeId, seasonId = seasonId, number = number,
+                    title = title.trim(), summary = summary, goal = goal, period = period,
+                    status = status, notes = "",
+                    createdAt = timestamp, updatedAt = timestamp, sortOrder = number - 1
+                )
+            )
+        }
         return item
     }
 
     fun update(item: Arc) {
         val existing = arcs.find { it.id == item.id } ?: return
         val volumeId = existing.volumeId ?: volumeOfSeason(existing.seasonId)?.id ?: return
+        existing.no = item.no; existing.title = item.title; existing.summary = item.summary
+        existing.goal = item.goal; existing.period = item.period; existing.status = item.status
+        existing.notes = item.notes
+        StoreBus.bump()
         persist {
-            repo.updateArc(
-                ArcEntity(
-                    id = existing.id, volumeId = volumeId, seasonId = existing.seasonId,
-                    number = item.no, title = item.title, summary = item.summary, goal = item.goal,
+            val base = repo.arcEntity(existing.id) ?: return@persist
+            repo.upsertArc(
+                base.copy(
+                    volumeId = volumeId, seasonId = existing.seasonId, number = item.no,
+                    title = item.title.trim(), summary = item.summary, goal = item.goal,
                     period = item.period, status = item.status, notes = item.notes,
-                    sortOrder = item.no - 1
+                    updatedAt = System.currentTimeMillis()
                 )
             )
         }
@@ -373,6 +449,7 @@ object NovelStore {
     fun deleteArc(id: String) {
         arcs.removeAll { it.id == id }
         chapters.forEach { if (it.arcId == id) it.arcId = null }
+        StoreBus.bump()
         persist { repo.deleteArcSafely(id) }
     }
 
@@ -399,7 +476,17 @@ object NovelStore {
             notes = "", content = body
         )
         chapters += item
-        persist { repo.createChapter(volumeId, seasonId, arcId, kind, number, title, body) }
+        StoreBus.bump(timestamp)
+        persist {
+            repo.upsertChapter(
+                ChapterEntity(
+                    id = item.id, volumeId = volumeId, seasonId = seasonId, arcId = arcId,
+                    kind = kind.name, number = number, title = title.trim(), synopsis = synopsis,
+                    status = status, wordCount = words, content = body, contentFormatVersion = 1,
+                    notes = "", createdAt = timestamp, updatedAt = timestamp
+                )
+            )
+        }
         // v0.9.33: pembuatan bab berisi naskah juga masuk snapshot harian (data nyata).
         if (words > 0) {
             scope.launch {
@@ -414,14 +501,17 @@ object NovelStore {
 
     fun update(item: Chapter) {
         val existing = chapters.find { it.id == item.id } ?: return
+        existing.title = item.title; existing.synopsis = item.synopsis; existing.status = item.status
+        existing.seasonId = item.seasonId; existing.arcId = item.arcId; existing.no = item.no
+        existing.notes = item.notes
+        StoreBus.bump()
         persist {
-            val entity = repo.observeVolumeStructure(existing.volId).first()
-                ?.chapters?.find { it.id == existing.id } ?: return@persist
-            repo.updateChapter(
-                entity.copy(
-                    title = item.title, synopsis = item.synopsis, status = item.status,
+            val base = repo.chapterEntity(existing.id) ?: return@persist
+            repo.upsertChapter(
+                base.copy(
+                    title = item.title.trim(), synopsis = item.synopsis, status = item.status,
                     arcId = item.arcId, seasonId = item.seasonId, number = item.no,
-                    notes = item.notes, content = item.content, wordCount = item.words
+                    notes = item.notes, wordCount = item.words, updatedAt = System.currentTimeMillis()
                 )
             )
         }
@@ -446,6 +536,7 @@ object NovelStore {
             if (c.words > 0) append(" · ").append(c.words).append(" kata")
         }
         chapters.removeAll { it.id == id }
+        StoreBus.bump()
         persist {
             repo.addTrash(
                 TrashEntryEntity(
@@ -571,6 +662,7 @@ object NovelStore {
                 content = it.content
             )
         }
+        StoreBus.bump()
         persist { repo.moveChapter(chapterId, volumeId, seasonId, arcId) }
     }
 
@@ -621,36 +713,169 @@ object NovelStore {
     }
 
     /**
-     * Simpan naskah (dipakai autosave editor). Cache langsung diperbarui.
-     * v0.9.33: hitungan kata SATU SUMBER KEBENARAN = [WordCountEngine]; delta nyata
-     * per hari dicatat ke [StatsHistoryStore] untuk Statistik & Recap Otomatis.
+     * Simpan naskah (dipakai autosave editor).
+     *
+     * v0.9.35 — akar bug "teks hilang setelah keluar editor" ditutup total:
+     * 1. SEBELUMNYA baris Room dicari lewat `observeVolumeStructure(...).first()` dan
+     *    kalau bab baru belum sempat masuk Room (persist masih berjalan) simpanan
+     *    DIBUANG SENYAP — teks hanya hidup di memori dan hilang setelah aplikasi ditutup.
+     *    Kini baris dicari langsung per-ID (`chapterEntity`) dengan RETRY sampai 4 detik,
+     *    jadi bab yang baru dibuat tetap tersimpan apa pun timing autosave-nya.
+     * 2. Mengembalikan `Boolean` sukses; kegagalan TIDAK lagi dianggap tersimpan oleh
+     *    `StoryAutosave` (dulu versi gagal pun ditandai "written").
+     * 3. `before` dihitung dari ISI ROOM (bukan objek cache yang sudah diubah TextWatcher)
+     *    supaya delta statistik harian tetap nyata.
+     * 4. Hitungan kata SATU SUMBER KEBENARAN = [WordCountEngine]; delta per hari
+     *    dicatat ke [StatsHistoryStore] untuk Statistik & Recap Otomatis.
      */
-    fun saveContent(chapterId: String, content: String, formatVersion: Int) {
-        val cached = chapters.find { it.id == chapterId } ?: return
-        val before = WordCountEngine.stats(cached.content)
+    suspend fun saveContent(chapterId: String, content: String, formatVersion: Int): Boolean {
+        val cached = chapters.find { it.id == chapterId } ?: return false
+        val nowMs = System.currentTimeMillis()
+        if (!::repo.isInitialized) return false
+        val beforeContent = runCatching { repo.chapterEntity(chapterId)?.content }.getOrNull()
+            ?: cached.content
+        val before = WordCountEngine.stats(beforeContent)
         val after = WordCountEngine.stats(content)
+        val unchanged = beforeContent == content && cached.content == content
         cached.content = content
         cached.words = after.wordTokens
-        cached.updated = formatDate(System.currentTimeMillis())
+        cached.updated = formatDate(nowMs)
+        StoreBus.bump()
+        if (unchanged) return true
         StatsHistoryStore.recordSave(
             chapterId, volumes.find { it.id == cached.volId }?.seriesId,
-            before, after, System.currentTimeMillis()
+            before, after, nowMs
         )
-        if (!::repo.isInitialized) return
-        scope.launch {
+        // Baris Room wajib ada; bab baru bisa saja masih dalam proses persist — coba lagi.
+        val deadline = nowMs + 4_000L
+        var lastError: Throwable? = null
+        while (true) {
             runCatching {
-                val entity = repo.observeVolumeStructure(cached.volId).first()
-                    ?.chapters?.find { it.id == chapterId } ?: return@launch
-                repo.updateChapter(
+                val entity = repo.chapterEntity(chapterId)
+                    ?: throw IllegalStateException("Baris bab belum ada di Room: $chapterId")
+                repo.upsertChapter(
                     entity.copy(
                         content = content,
                         wordCount = after.wordTokens,
                         contentFormatVersion = formatVersion,
-                        updatedAt = System.currentTimeMillis()
+                        updatedAt = nowMs
                     )
                 )
             }
+                .onSuccess { return true }
+                .onFailure { lastError = it }
+            if (System.currentTimeMillis() >= deadline) break
+            delay(120)
         }
+        android.util.Log.w("NovelStore", "saveContent gagal setelah retry: ${lastError?.message}")
+        return false
+    }
+
+    /**
+     * v0.9.35: tanda tangan ringkas isi data — dipakai fitur "Backup hanya saat
+     * berubah" supaya auto-backup tidak membuat ZIP duplikat tanpa perubahan.
+     */
+    fun dataSignature(): String {
+        val payload = buildString {
+            append(series.size); append('|'); append(volumes.size); append('|')
+            append(seasons.size); append('|'); append(arcs.size); append('|')
+            append(chapters.size); append('|')
+            append(chapters.sumOf { it.content.length } + notes.sumOf { it.body.length })
+            append('|'); append(world.size); append('|'); append(timeline.size); append('|')
+            append(notes.size); append('|'); append(characters.size)
+        }
+        return Integer.toHexString(payload.hashCode())
+    }
+
+    // -------------------------------------------------- Pemulihan Cadangan ZIP
+
+    /**
+     * v0.9.35: pulihkan penuh isi cadangan ZIP (manifest + berkas naskah + gambar).
+     * ID asli dipertahankan (upsert) → pemulihan idempoten: mengulang restore yang
+     * sama tidak menggandakan data. Urutan tulis mengikuti ForeignKey:
+     * Series → Volume → Season → Arc → Bab → Karakter → Roster → World → Timeline → Catatan.
+     * Gambar sampul/potret disalin ke `filesDir/covers/` dan jalurnya disimpan di
+     * kolom `coverPath`/`portraitPath` yang memang sudah disediakan Room.
+     * [onProgress] dipanggil di thread pemanggil — UI menampilkan "Memulihkan …".
+     */
+    suspend fun restoreFull(
+        payload: com.novera.app.util.NoveraBackup.RestorePayload,
+        onProgress: suspend (String) -> Unit = {}
+    ): Int {
+        if (!::repo.isInitialized) return 0
+        var written = 0
+        runCatching {
+            val coversDir = java.io.File(java.io.File(contextOfRepo()).filesDir, "covers")
+                .apply { mkdirs() }
+
+            onProgress("Memulihkan Series…")
+            for (s in payload.series) {
+                val path = payload.coverImages[s.id]?.let { bytes ->
+                    storeCover(coversDir, "cover_${s.id}", bytes)
+                }
+                repo.upsertSeries(s.copy(coverPath = path))
+                written++
+            }
+            onProgress("Memulihkan Volume…")
+            for (v in payload.volumes) {
+                val path = payload.volumeCoverImages[v.id]?.let { bytes ->
+                    storeCover(coversDir, "cover_${v.id}", bytes)
+                }
+                repo.upsertVolume(v.copy(coverPath = path))
+                written++
+            }
+            onProgress("Memulihkan Season & Arc…")
+            for (se in payload.seasons) { repo.upsertSeason(se); written++ }
+            for (a in payload.arcs) { repo.upsertArc(a); written++ }
+
+            onProgress("Memulihkan Bab…")
+            for ((index, c) in payload.chapters.withIndex()) {
+                val content = payload.chapterContent[c.id] ?: c.content
+                repo.upsertChapter(c.copy(content = content, wordCount = WordCountEngine.count(content)))
+                written++
+                if (index % 5 == 0) onProgress("Memulihkan Bab ${index + 1}/${payload.chapters.size}…")
+            }
+
+            onProgress("Memulihkan Karakter…")
+            for (k in payload.characters) {
+                val path = payload.portraitImages[k.id]?.let { bytes ->
+                    storeCover(coversDir, "portrait_${k.id}", bytes)
+                }
+                repo.upsertCharacter(k.copy(portraitPath = path))
+                written++
+            }
+            onProgress("Memulihkan Roster, Dunia, Timeline, Catatan…")
+            for (r in payload.roster) repo.addRoster(r.volumeId, r.characterId, r.roleInVolume, r.appearanceId, r.sortOrder)
+            for (w in payload.world) repo.upsertWorldEntry(w)
+            for (t in payload.timeline) repo.upsertTimelineEvent(t)
+            for (n in payload.notes) repo.updateNote(n)
+
+            onProgress("Menyegarkan tampilan…")
+            load()
+        }
+        return written
+    }
+
+    private fun storeCover(dir: java.io.File, base: String, bytes: ByteArray): String? {
+        if (bytes.isEmpty()) return null
+        return runCatching {
+            val file = java.io.File(dir, "$base.jpg")
+            file.writeBytes(bytes)
+            file.absolutePath
+        }.getOrNull()
+    }
+
+    /** Konteks aplikasi dari repo (dipakai restore untuk menulis folder gambar). */
+    private fun contextOfRepo(): android.content.Context =
+        appContextHolder ?: throw IllegalStateException("Konteks belum diikat")
+
+    /** v0.9.35: konteks diikat saat `start()` untuk kebutuhan pemulihan gambar. */
+    @Volatile
+    private var appContextHolder: android.content.Context? = null
+
+    /** Panggil dari `start()`; aman dipanggil berulang. */
+    internal fun bindContext(context: Context) {
+        if (appContextHolder == null) appContextHolder = context.applicationContext
     }
 
     // ------------------------------------------------------------- Characters
@@ -680,13 +905,15 @@ object NovelStore {
             relations = emptyList(), notes = notes, portrait = portrait, versions = mutableListOf()
         )
         characters += item
+        StoreBus.bump(timestamp)
         persist {
-            val created = repo.createCharacter(seriesId, name, alias, role, characters.size - 1)
-            repo.updateCharacter(
-                created.copy(
-                    status = status, age = age, origin = origin, job = job,
+            repo.upsertCharacter(
+                CharacterEntity(
+                    id = item.id, seriesId = seriesId, name = name.trim(), alias = alias,
+                    role = role, status = status, age = age, origin = origin, job = job,
                     appearance = appearance, personality = personality, background = background,
-                    goals = goals, skills = skills, notes = notes, updatedAt = timestamp
+                    goals = goals, skills = skills, notes = notes, portraitPath = null,
+                    createdAt = timestamp, updatedAt = timestamp, sortOrder = characters.size - 1
                 )
             )
         }
@@ -695,15 +922,21 @@ object NovelStore {
 
     fun update(item: Character) {
         val existing = characters.find { it.id == item.id } ?: return
+        existing.name = item.name; existing.alias = item.alias; existing.role = item.role
+        existing.status = item.status; existing.age = item.age; existing.origin = item.origin
+        existing.job = item.job; existing.appearance = item.appearance
+        existing.personality = item.personality; existing.background = item.background
+        existing.goals = item.goals; existing.skills = item.skills; existing.notes = item.notes
+        StoreBus.bump()
         persist {
-            val row = repo.observeCharacters(existing.seriesId).first().find { it.id == existing.id }
+            val base = repo.observeCharacters(existing.seriesId).first().find { it.id == existing.id }
                 ?: return@persist
-            repo.updateCharacter(
-                row.copy(
+            repo.upsertCharacter(
+                base.copy(
                     name = item.name, alias = item.alias, role = item.role, status = item.status,
                     age = item.age, origin = item.origin, job = item.job, appearance = item.appearance,
                     personality = item.personality, background = item.background, goals = item.goals,
-                    skills = item.skills, notes = item.notes
+                    skills = item.skills, notes = item.notes, updatedAt = System.currentTimeMillis()
                 )
             )
         }
@@ -712,6 +945,7 @@ object NovelStore {
     fun deleteCharacter(id: String) {
         characters.removeAll { it.id == id }
         volChars.removeAll { it.chId == id }
+        StoreBus.bump()
         persist { repo.deleteCharacter(id) }
     }
 
@@ -720,12 +954,14 @@ object NovelStore {
     fun addToRoster(volumeId: String, characterId: String, role: String = "Pendukung") {
         if (volChars.any { it.volId == volumeId && it.chId == characterId }) return
         volChars += VolumeChar(volumeId, characterId, role, null)
+        StoreBus.bump()
         persist { repo.addRoster(volumeId, characterId, role, null, volChars.count { it.volId == volumeId }) }
     }
 
     /** Lepas dari roster: profil karakter global TIDAK dihapus. */
     fun removeFromRoster(volumeId: String, characterId: String) {
         volChars.removeAll { it.volId == volumeId && it.chId == characterId }
+        StoreBus.bump()
         persist { repo.removeRoster(volumeId, characterId) }
     }
 
@@ -733,24 +969,37 @@ object NovelStore {
 
     fun addWorldEntry(category: String, name: String, description: String, notes: String) {
         val seriesId = series.firstOrNull()?.id ?: return
+        val timestamp = System.currentTimeMillis()
         val item = WorldEntry(newId(), category, name, description, emptyList(), notes)
         world += item
-        persist { repo.createWorldEntry(seriesId, category, name, description, notes) }
+        StoreBus.bump(timestamp)
+        persist {
+            repo.upsertWorldEntry(
+                WorldEntryEntity(
+                    id = item.id, seriesId = seriesId, category = category, name = name.trim(),
+                    description = description, notes = notes,
+                    createdAt = timestamp, updatedAt = timestamp
+                )
+            )
+        }
     }
 
     fun update(item: WorldEntry) {
         val existing = world.find { it.id == item.id } ?: return
+        existing.name = item.name; existing.desc = item.desc; existing.notes = item.notes
+        StoreBus.bump()
         persist {
             val base = repo.observeWorldEntries(series.firstOrNull()?.id ?: return@persist)
                 .first().find { it.id == existing.id } ?: return@persist
-            repo.updateWorldEntry(
-                base.copy(name = item.name, description = item.desc, notes = item.notes)
+            repo.upsertWorldEntry(
+                base.copy(name = item.name, description = item.desc, notes = item.notes, updatedAt = System.currentTimeMillis())
             )
         }
     }
 
     fun deleteWorldEntry(id: String) {
         world.removeAll { it.id == id }
+        StoreBus.bump()
         persist { repo.deleteWorldEntry(id) }
     }
 
@@ -758,23 +1007,37 @@ object NovelStore {
 
     fun addTimelineEvent(period: String, name: String, description: String) {
         val seriesId = series.firstOrNull()?.id ?: return
-        timeline += TimelineEvent(newId(), period, name, description, emptyList())
-        persist { repo.createTimelineEvent(seriesId, period, name, description) }
+        val timestamp = System.currentTimeMillis()
+        val item = TimelineEvent(newId(), period, name, description, emptyList())
+        timeline += item
+        StoreBus.bump(timestamp)
+        persist {
+            repo.upsertTimelineEvent(
+                TimelineEventEntity(
+                    id = item.id, seriesId = seriesId, period = period, name = name.trim(),
+                    description = description,
+                    createdAt = timestamp, updatedAt = timestamp
+                )
+            )
+        }
     }
 
     fun update(item: TimelineEvent) {
         val existing = timeline.find { it.id == item.id } ?: return
+        existing.period = item.period; existing.name = item.name; existing.desc = item.desc
+        StoreBus.bump()
         persist {
             val base = repo.observeTimeline(series.firstOrNull()?.id ?: return@persist)
                 .first().find { it.id == existing.id } ?: return@persist
-            repo.updateTimelineEvent(
-                base.copy(period = item.period, name = item.name, description = item.desc)
+            repo.upsertTimelineEvent(
+                base.copy(period = item.period, name = item.name, description = item.desc, updatedAt = System.currentTimeMillis())
             )
         }
     }
 
     fun deleteTimelineEvent(id: String) {
         timeline.removeAll { it.id == id }
+        StoreBus.bump()
         persist { repo.deleteTimelineEvent(id) }
     }
 
@@ -784,6 +1047,7 @@ object NovelStore {
         val timestamp = System.currentTimeMillis()
         val item = Note(newId(), title, body, labels, pinned, emptyList(), formatDate(timestamp))
         notes.add(0, item)
+        StoreBus.bump(timestamp)
         // v0.9.24: baris Room memakai ID domain yang sama, supaya hapus/ubah catatan
         // benar-benar mengenai baris yang tampil di layar (sebelumnya repository
         // membuat ID sendiri dan tombol hapus tidak menemukan baris).
@@ -801,6 +1065,8 @@ object NovelStore {
 
     fun updateNote(item: Note) {
         val existing = notes.find { it.id == item.id } ?: return
+        existing.title = item.title; existing.body = item.body; existing.pinned = item.pinned
+        StoreBus.bump()
         persist {
             val base = repo.observeNotes(OWNER).first().find { it.id == existing.id } ?: return@persist
             repo.updateNote(base.copy(title = item.title, body = item.body, pinned = item.pinned))
@@ -815,6 +1081,7 @@ object NovelStore {
     fun deleteNote(id: String) {
         val n = notes.find { it.id == id } ?: return
         notes.removeAll { it.id == id }
+        StoreBus.bump()
         if (n.title.isBlank() && n.body.isBlank()) {
             persist { repo.deleteNote(id) }
             return
@@ -918,18 +1185,29 @@ object NovelStore {
 
     // --------------------------------------------------------------- Mapping
 
-    private fun SeriesEntity.toDomain(): Series = Series(
-        id = id, title = title, genre = StringListCodec.decode(genresJson),
-        tags = StringListCodec.decode(tagsJson), desc = description, status = status,
-        lang = language, created = formatDate(createdAt), updated = formatDate(updatedAt),
-        volOrder = mutableListOf(), cover = coverFor(id)
-    )
+    /**
+     * v0.9.35: pemetaan entity → domain kini mempertahankan `coverPath` (gambar
+     * sampul nyata hasil pemulihan cadangan) selain varian gradien bawaan.
+     */
+    private fun SeriesEntity.toDomain(): Series {
+        val coverFile: String? = coverPath
+        return Series(
+            id = id, title = title, genre = StringListCodec.decode(genresJson),
+            tags = StringListCodec.decode(tagsJson), desc = description, status = status,
+            lang = language, created = formatDate(createdAt), updated = formatDate(updatedAt),
+            volOrder = mutableListOf(), cover = coverFor(id), coverPath = coverFile
+        )
+    }
 
-    private fun VolumeEntity.toDomain(): Volume = Volume(
-        id = id, seriesId = seriesId, no = number, title = title, synopsis = synopsis,
-        status = status, useSeason = useSeason, seasonOrder = mutableListOf(),
-        cover = coverFor(id), created = formatDate(createdAt), updated = formatDate(updatedAt)
-    )
+    private fun VolumeEntity.toDomain(): Volume {
+        val coverFile: String? = coverPath
+        return Volume(
+            id = id, seriesId = seriesId, no = number, title = title, synopsis = synopsis,
+            status = status, useSeason = useSeason, seasonOrder = mutableListOf(),
+            cover = coverFor(id), created = formatDate(createdAt), updated = formatDate(updatedAt),
+            coverPath = coverFile
+        )
+    }
 
     private fun SeasonEntity.toDomain(): Season = Season(
         id = id, volId = volumeId, no = number, title = title, summary = summary,
@@ -950,12 +1228,16 @@ object NovelStore {
         notes = notes, content = this.content
     )
 
-    private fun CharacterEntity.toDomain(): Character = Character(
-        id = id, seriesId = seriesId, name = name, alias = alias, role = role, status = status,
-        age = age, origin = origin, job = job, appearance = appearance, personality = personality,
-        background = background, goals = goals, skills = skills, relations = emptyList(),
-        notes = notes, portrait = abs(id.hashCode()) % 5, versions = mutableListOf()
-    )
+    private fun CharacterEntity.toDomain(): Character {
+        val portraitFile: String? = portraitPath
+        return Character(
+            id = id, seriesId = seriesId, name = name, alias = alias, role = role, status = status,
+            age = age, origin = origin, job = job, appearance = appearance, personality = personality,
+            background = background, goals = goals, skills = skills, relations = emptyList(),
+            notes = notes, portrait = abs(id.hashCode()) % 5, versions = mutableListOf(),
+            portraitPath = portraitFile
+        )
+    }
 
     private fun RosterRow.toVolumeChar(): VolumeChar =
         VolumeChar(volumeId, characterId, roleInVolume, appearanceId)
