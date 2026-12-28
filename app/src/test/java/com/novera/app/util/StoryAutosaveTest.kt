@@ -27,6 +27,7 @@ class StoryAutosaveTest {
     fun setUp() {
         autosave = StoryAutosave(scope = scope, debounceMs = 30L) { _, content, _ ->
             writes += "ch1" to content
+            true
         }
     }
 
@@ -72,6 +73,7 @@ class StoryAutosaveTest {
         autosave.writer = { _, content, _ ->
             if (content == "lama") delay(200)
             writes += "ch1" to content
+            true
         }
         autosave.schedule("ch1", "lama")
         autosave.flush("ch1", "baru")
@@ -92,8 +94,30 @@ class StoryAutosaveTest {
     @Test
     fun failedWriteSurfacesFailedStatus() = runBlocking {
         autosave.writer = { _, _, _ -> throw IllegalStateException("disk penuh") }
-        autosave.flush("ch1", "isi")
+        val ok = autosave.flush("ch1", "isi")
         assertEquals(StoryAutosave.Status.FAILED, autosave.status.value)
+        assertTrue("flush harus melapor gagal, bukan pura-pura sukses", !ok)
+    }
+
+    @Test
+    fun v0935_failedVersionIsNeverMarkedWritten() = runBlocking {
+        autosave.writer = { _, _, _ -> false }   // penulis jujur: gagal
+        autosave.flush("ch1", "isi gagal")
+        assertEquals("versi gagal tidak boleh dianggap written", 0L, autosave.lastWrittenVersion("ch1"))
+    }
+
+    @Test
+    fun v0935_transientFailureIsRetriedUntilSuccess() = runBlocking {
+        var calls = 0
+        autosave.writer = { _, content, _ ->
+            calls++
+            if (calls == 1) false else { writes += "ch1" to content; true }
+        }
+        val ok = autosave.flush("ch1", "isi retry")
+        assertTrue("percobaan kedua harus sukses", ok)
+        assertEquals(2, calls)
+        assertEquals(1, writes.size)
+        assertTrue(autosave.lastWrittenVersion("ch1") >= 1L)
     }
 
     @Test
