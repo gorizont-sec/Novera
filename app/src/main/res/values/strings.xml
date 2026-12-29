@@ -467,11 +467,11 @@
     <string name="bk_trash_chapter_body">Bab “%1$s” dipindah ke Tempat Sampah — salinannya bisa dipulihkan di layar Tempat Sampah.</string>
     <string name="bk_trash_done">Pindah ke Tempat Sampah.</string>
     <string name="bk_confirm_yes">Ya, lanjutkan</string>
-    <string name="bk_info_series">%1$d Volume · %2$d dokumen · %3$d kata\nStatus: %4$s · Bahasa: %5$s</string>
-    <string name="bk_info_chapter">%1$d kata\nStatus: %2$s\nDiubah: %3$s</string>
-    <string name="files_series_meta">%1$d Volume · %2$d Bab · %3$d kata · diubah %4$s</string>
-    <string name="files_volume_meta">%1$d dokumen · %2$d kata</string>
-    <string name="files_chapter_meta">%1$d kata · %2$s</string>
+    <string name="bk_info_series">%1$d Volume · %2$d dokumen · %3$s kata\nStatus: %4$s · Bahasa: %5$s</string>
+    <string name="bk_info_chapter">%1$s kata\nStatus: %2$s\nDiubah: %3$s</string>
+    <string name="files_series_meta">%1$d Volume · %2$d Bab · %3$s kata · diubah %4$s</string>
+    <string name="files_volume_meta">%1$d dokumen · %2$s kata</string>
+    <string name="files_chapter_meta">%1$s kata · %2$s</string>
 
     <!-- ===================== v0.9.35: Dialog temuan cadangan ===================== -->
     <string name="bk_found_title">Cadangan ditemukan</string>

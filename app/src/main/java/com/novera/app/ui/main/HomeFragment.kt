@@ -48,7 +48,7 @@ class HomeFragment : Fragment() {
                 com.novera.app.util.StoreBus.changes.collect { version ->
                     if (version != renderedVersion && view != null && !isHidden) {
                         renderedVersion = version
-                        renderHome(view!!)
+                        renderHome(requireView())
                     }
                 }
             }
