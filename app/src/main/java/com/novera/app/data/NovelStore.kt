@@ -805,7 +805,7 @@ object NovelStore {
         if (!::repo.isInitialized) return 0
         var written = 0
         runCatching {
-            val coversDir = java.io.File(java.io.File(contextOfRepo()).filesDir, "covers")
+            val coversDir = java.io.File(contextOfRepo().filesDir, "covers")
                 .apply { mkdirs() }
 
             onProgress("Memulihkan Series…")
