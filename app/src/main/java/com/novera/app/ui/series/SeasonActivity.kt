@@ -16,6 +16,7 @@ import com.novera.app.util.Dialogs
 import com.novera.app.util.Ext
 import com.novera.app.util.States
 import com.novera.app.util.safeId
+import com.novera.app.util.observeNovelData
 
 /** SEASON DETAIL — Prolog, Arc, Bab tanpa Arc, Epilog. Arc = pengelompokan Bab, bukan dokumen. */
 class SeasonActivity : AppCompatActivity() {
@@ -62,11 +63,14 @@ class SeasonActivity : AppCompatActivity() {
             }
         }
         renderAll()
+        // v0.9.36: reaktif — Arc/Bab/Prolog/Epilog baru langsung tampil tanpa keluar-masuk Season.
+        observeNovelData { renderAll() }
     }
 
     private fun renderAll() {
-        val se = world.season(seid) ?: return
-        val v = world.volume(se.volId)!!
+        // Pengaman: bila Season/Volume dihapus dari layar lain, tutup rapi (bukan crash).
+        val se = world.season(seid) ?: run { finish(); return }
+        val v = world.volume(se.volId) ?: run { finish(); return }
 
         val pro = world.prologOf(seid)
         findViewById<TextView>(R.id.tvPrologEmpty).visibility = if (pro == null) View.VISIBLE else View.GONE

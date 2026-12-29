@@ -21,6 +21,7 @@ import com.novera.app.util.Dialogs
 import com.novera.app.util.Ext
 import com.novera.app.util.States
 import com.novera.app.util.safeId
+import com.novera.app.util.observeNovelData
 
 /** VOLUME OVERVIEW — cover 2:3, sinopsis, progres, Season (opsional), roster karakter, tautan cepat. */
 class VolumeActivity : AppCompatActivity() {
@@ -33,7 +34,7 @@ class VolumeActivity : AppCompatActivity() {
         setContentView(R.layout.activity_volume)
         vid = intent.safeId("vid", "v1")
         val v = world.volume(vid) ?: run { finish(); return }
-        val sr = world.seriesById(v.seriesId)!!
+        val sr = world.seriesById(v.seriesId) ?: run { finish(); return }
 
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
         findViewById<TextView>(R.id.tvTopTitle).text = "Volume ${v.no.toString().padStart(2, '0')}"
@@ -45,6 +46,21 @@ class VolumeActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.tvDates).text = "Dibuat ${v.created} · Diperbarui ${v.updated}"
         findViewById<TextView>(R.id.tvSyn).text = v.synopsis.ifBlank { "Sinopsis Volume belum ditulis." }
 
+        findViewById<View>(R.id.btnMenu).setOnClickListener { view -> menu(view, v) }
+        findViewById<View>(R.id.btnRoster).setOnClickListener {
+            Ext.go(this, VolumeCharactersActivity::class.java, "vid" to vid)
+        }
+        findViewById<View>(R.id.rowNotes).setOnClickListener { Ext.go(this, NoteEditActivity::class.java) }
+        findViewById<View>(R.id.rowTimeline).setOnClickListener { Ext.go(this, TimelineActivity::class.java) }
+        renderAll()
+        // v0.9.36: layar detail kini reaktif — Season/Arc/Bab yang baru dibuat langsung
+        // tampil tanpa keluar-masuk Volume (dulu hanya digambar sekali di onCreate).
+        observeNovelData { renderAll() }
+    }
+
+    /** v0.9.36: gambar ulang progres, Season, Bab langsung, dan roster dari snapshot terbaru. */
+    private fun renderAll() {
+        val v = world.volume(vid) ?: run { finish(); return }
         val chs = world.chaptersOfVol(vid)
         val done = chs.count { it.status == "selesai" }
         val pct = if (chs.isNotEmpty()) done * 100 / chs.size else 0
@@ -52,13 +68,6 @@ class VolumeActivity : AppCompatActivity() {
         findViewById<android.widget.ProgressBar>(R.id.pbVol).progress = pct
         findViewById<TextView>(R.id.tvProgressMeta).text =
             "$done dari ${chs.size} dokumen selesai · ${Ext.fmt(chs.sumOf { it.words })} kata"
-
-        findViewById<View>(R.id.btnMenu).setOnClickListener { view -> menu(view, v) }
-        findViewById<View>(R.id.btnRoster).setOnClickListener {
-            Ext.go(this, VolumeCharactersActivity::class.java, "vid" to vid)
-        }
-        findViewById<View>(R.id.rowNotes).setOnClickListener { Ext.go(this, NoteEditActivity::class.java) }
-        findViewById<View>(R.id.rowTimeline).setOnClickListener { Ext.go(this, TimelineActivity::class.java) }
         renderSeasons(v)
         renderRoster(v)
     }

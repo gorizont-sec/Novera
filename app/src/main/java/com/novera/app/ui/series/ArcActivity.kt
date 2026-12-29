@@ -18,6 +18,7 @@ import com.novera.app.util.Dialogs
 import com.novera.app.util.Ext
 import com.novera.app.util.States
 import com.novera.app.util.safeId
+import com.novera.app.util.observeNovelData
 
 /** ARC DETAIL — field detail Arc, karakter & lokasi terlibat, daftar Bab, tambah Bab (ada/baru). */
 class ArcActivity : AppCompatActivity() {
@@ -48,6 +49,16 @@ class ArcActivity : AppCompatActivity() {
 
         findViewById<View>(R.id.btnMenu).setOnClickListener { view -> menu(view, a.title) }
         findViewById<View>(R.id.btnAddBab).setOnClickListener { addChapterSheet(v.id) }
+        renderAll()
+        // v0.9.36: reaktif — Bab yang ditambahkan/dipindahkan ke Arc ini langsung tampil.
+        observeNovelData { renderAll() }
+    }
+
+    private fun renderAll() {
+        // Pengaman: bila Arc/Volume dihapus dari layar lain, tutup rapi (bukan crash).
+        val a = world.arc(aid) ?: run { finish(); return }
+        val se = world.season(a.seasonId)
+        val v = se?.let { world.volume(it.volId) } ?: a.volumeId?.let { world.volume(it) } ?: run { finish(); return }
         renderChars(a)
         renderLocs(a)
         renderChapters(v.id)
@@ -103,7 +114,7 @@ class ArcActivity : AppCompatActivity() {
     }
 
     private fun renderChapters(vid: String) {
-        val a = world.arc(aid)!!
+        world.arc(aid) ?: run { finish(); return }
         val chs = world.chaptersOfArc(aid)
         findViewById<TextView>(R.id.tvChCount).text = "Bab di Arc ini (${chs.size})"
         val rv = findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.rvChapters)

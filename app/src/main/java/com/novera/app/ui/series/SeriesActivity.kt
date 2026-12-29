@@ -29,6 +29,7 @@ import com.novera.app.util.Ext
 import com.novera.app.util.States
 import com.novera.app.util.safeId
 import com.novera.app.util.safeText
+import com.novera.app.util.observeNovelData
 
 /**
  * SERIES DETAIL — tab internal: Overview, Structure, Characters, World, Timeline, Notes.
@@ -44,18 +45,11 @@ class SeriesActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_series)
         sid = intent.safeId("sid", "s1")
-        val series = world.seriesById(sid) ?: run { finish(); return }
+        if (world.seriesById(sid) == null) { finish(); return }
 
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
-        findViewById<TextView>(R.id.tvPath).text = "Library / ${series.title}"
-        findViewById<com.novera.app.util.CoverArt>(R.id.cover).apply { variant = series.cover; title = "" }
-        findViewById<TextView>(R.id.tvSeriesTitle).text = series.title
-        findViewById<TextView>(R.id.tvGenre).text = series.genre.joinToString(" · ")
-        Ext.setBadge(findViewById(R.id.badge), series.status)
-        findViewById<TextView>(R.id.tvMeta).text =
-            "${world.volOf(sid).size} Volume · ${world.docsOf(sid).size} dokumen · ${Ext.fmt(world.wordsOf(sid))} kata"
 
-        findViewById<View>(R.id.btnMenu).setOnClickListener { v -> overflowMenu(v, series.title) }
+        findViewById<View>(R.id.btnMenu).setOnClickListener { v -> overflowMenu(v, world.seriesById(sid)?.title ?: "") }
 
         val tabsBar = findViewById<TabLayout>(R.id.tabs)
         val flipper = findViewById<android.widget.ViewFlipper>(R.id.flipper)
@@ -75,15 +69,32 @@ class SeriesActivity : AppCompatActivity() {
             override fun onTabReselected(t: TabLayout.Tab) {}
         })
 
-        bindOverview()
-        bindStructure()
-        bindCharacters()
-        bindWorld()
-        bindTimeline()
-        bindNotes()
+        bindCharacters()                 // pasang watcher & tombol SEKALI
+        renderAll()                      // gambar semua tab
+        // v0.9.36: layar detail kini reaktif — Volume/Season/Arc/Bab yang baru dibuat
+        // langsung tampil tanpa keluar-masuk Series (dulu hanya digambar sekali di onCreate).
+        observeNovelData { renderAll() }
 
         val initial = intent.safeText("tab", "overview")
         tabsBar.selectTab(tabsBar.getTabAt(tabs.indexOf(initial)))
+    }
+
+    /** v0.9.36: gambar ulang header + seluruh tab dari snapshot NovelStore terbaru. */
+    private fun renderAll() {
+        val series = world.seriesById(sid) ?: run { finish(); return }
+        findViewById<TextView>(R.id.tvPath).text = "Library / ${series.title}"
+        findViewById<com.novera.app.util.CoverArt>(R.id.cover).apply { variant = series.cover; title = ""; imagePath = series.coverPath }
+        findViewById<TextView>(R.id.tvSeriesTitle).text = series.title
+        findViewById<TextView>(R.id.tvGenre).text = series.genre.joinToString(" · ")
+        Ext.setBadge(findViewById(R.id.badge), series.status)
+        findViewById<TextView>(R.id.tvMeta).text =
+            "${world.volOf(sid).size} Volume · ${world.docsOf(sid).size} dokumen · ${Ext.fmt(world.wordsOf(sid))} kata"
+        bindOverview()
+        bindStructure()
+        renderCharacters()
+        bindWorld()
+        bindTimeline()
+        bindNotes()
     }
 
     private fun overflowMenu(v: View, title: String) {
@@ -159,39 +170,43 @@ class SeriesActivity : AppCompatActivity() {
     // ---------- Characters ----------
     private fun bindCharacters() {
         val view = findViewById<View>(R.id.viewCharacters)
-        val rv = view.findViewById<RecyclerView>(R.id.rvChars)
-        val empty = view.findViewById<LinearLayout>(R.id.charsEmpty)
         val et = view.findViewById<android.widget.EditText>(R.id.etCharSearch)
-        fun refresh() {
-            val q = et.text.toString().trim().lowercase()
-            val chars = world.characters.filter { it.seriesId == sid }
-                .filter { q.isEmpty() || it.name.lowercase().contains(q) || it.alias.lowercase().contains(q) }
-            if (chars.isEmpty()) {
-                rv.visibility = View.GONE; empty.visibility = View.VISIBLE
-                States.show(empty, States.empty(this, R.drawable.ic_users,
-                    if (q.isEmpty()) "Belum ada karakter" else "Tidak ada hasil",
-                    if (q.isEmpty()) "Character Library global di tingkat Series — profil yang sama bisa dipakai di banyak Volume."
-                    else "Coba kata kunci lain.",
-                    // v0.9.15: tanpa tombol di empty state — tombol aksi utama di bawah
-                    // (btnAddChar) tetap satu-satunya, jadi tidak ada tombol duplikat.
-                    null) { Ext.go(this, EditCharacterActivity::class.java, "sid" to sid) })
-            } else {
-                rv.visibility = View.VISIBLE; empty.visibility = View.GONE
-                rv.layoutManager = GridLayoutManager(this, 2)
-                rv.adapter = CharacterGridAdapter(chars) { chid ->
-                    Ext.go(this, CharacterProfileActivity::class.java, "chid" to chid)
-                }
-            }
-        }
+        // v0.9.36: watcher & tombol dipasang SEKALI; renderCharacters() aman dipanggil ulang
+        // setiap kali data novel berubah (dulu watcher ikut dipasang ulang tiap render).
         et.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-            override fun afterTextChanged(s: android.text.Editable?) { refresh() }
+            override fun afterTextChanged(s: android.text.Editable?) { renderCharacters() }
         })
         view.findViewById<View>(R.id.btnAddChar).setOnClickListener {
             Ext.go(this, EditCharacterActivity::class.java, "sid" to sid)
         }
-        refresh()
+        renderCharacters()
+    }
+
+    private fun renderCharacters() {
+        val view = findViewById<View>(R.id.viewCharacters)
+        val rv = view.findViewById<RecyclerView>(R.id.rvChars)
+        val empty = view.findViewById<LinearLayout>(R.id.charsEmpty)
+        val q = view.findViewById<android.widget.EditText>(R.id.etCharSearch).text.toString().trim().lowercase()
+        val chars = world.characters.filter { it.seriesId == sid }
+            .filter { q.isEmpty() || it.name.lowercase().contains(q) || it.alias.lowercase().contains(q) }
+        if (chars.isEmpty()) {
+            rv.visibility = View.GONE; empty.visibility = View.VISIBLE
+            States.show(empty, States.empty(this, R.drawable.ic_users,
+                if (q.isEmpty()) "Belum ada karakter" else "Tidak ada hasil",
+                if (q.isEmpty()) "Character Library global di tingkat Series — profil yang sama bisa dipakai di banyak Volume."
+                else "Coba kata kunci lain.",
+                // v0.9.15: tanpa tombol di empty state — tombol aksi utama di bawah
+                // (btnAddChar) tetap satu-satunya, jadi tidak ada tombol duplikat.
+                null) { Ext.go(this, EditCharacterActivity::class.java, "sid" to sid) })
+        } else {
+            rv.visibility = View.VISIBLE; empty.visibility = View.GONE
+            rv.layoutManager = GridLayoutManager(this, 2)
+            rv.adapter = CharacterGridAdapter(chars) { chid ->
+                Ext.go(this, CharacterProfileActivity::class.java, "chid" to chid)
+            }
+        }
     }
 
     // ---------- World ----------
