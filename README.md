@@ -2,11 +2,14 @@
 
 > *Build worlds. Write stories.* · Android native (Kotlin + XML) · `com.novera.app` · minSdk 24 / targetSdk 34
 
-**Versi saat ini: `0.9.35` (`versionCode 36`)** — nilai ini dibaca dari `versionName` di
+**Versi saat ini: `0.9.36` (`versionCode 37`)** — nilai ini dibaca dari `versionName` di
 [`app/build.gradle.kts`](app/build.gradle.kts). Layar **Tentang Novera** menampilkan
 `"Versi ${BuildConfig.VERSION_NAME}"`, jadi nomor versi tidak pernah di-hardcode lagi.
 
-**v0.9.35 = Cadangan ZIP lossless & Manajemen Berkas baru + 2 bug data besar beres**:
+**v0.9.36 = Perbaikan crash Manajemen Berkas + layar Series/Volume/Season/Arc kini reaktif**
+(`observeNovelData` di `util/ReactiveUi.kt`: Volume/Season/Arc/Bab baru langsung tampil
+tanpa keluar-masuk layar; pengaman tutup-rapi bila data dihapus dari layar lain). Rilis ini
+memuat seluruh fitur **v0.9.35** berikut (cadangan ZIP lossless & Manajemen Berkas baru + 2 bug data besar beres):
 
 - **Sistem cadangan ZIP penuh (SAF, atomic, lossless)** — `BackupRunner` + `NoveraBackup`
   + `BackupPrefs` + `BackupWorker`/`BackupScheduler` (WorkManager). ZIP
