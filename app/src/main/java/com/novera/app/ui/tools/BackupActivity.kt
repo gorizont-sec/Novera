@@ -222,14 +222,13 @@ class BackupActivity : AppCompatActivity() {
             val result = BackupRunner.runBackup(this@BackupActivity, BackupPrefs.BackupMode.MANUAL)
             withContext(Dispatchers.Main) {
                 busy = false
-                result.fold(
-                    onSuccess { (name, size) ->
+                result
+                    .onSuccess { (name, size) ->
                         Ext.toast(this@BackupActivity, getString(R.string.bk_backup_ok, name, LibraryArchive.sizeLabel(size)))
                         renderStatus()
                         renderList()
-                    },
-                    onFailure { Ext.toast(this@BackupActivity, getString(R.string.files_export_fail)) }
-                )
+                    }
+                    .onFailure { Ext.toast(this@BackupActivity, getString(R.string.files_export_fail)) }
             }
         }
     }
