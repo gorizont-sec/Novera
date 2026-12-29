@@ -157,7 +157,8 @@ class FileManagerActivity : AppCompatActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 com.novera.app.util.StoreBus.changes.collect {
-                    if (!isHidden) renderAll()
+                    // Activity (bukan Fragment): jangan menggambar setelah layar ditutup.
+                    if (!isFinishing && !isDestroyed) renderAll()
                 }
             }
         }
@@ -283,14 +284,13 @@ class FileManagerActivity : AppCompatActivity() {
             val result = BackupRunner.runBackup(this@FileManagerActivity, BackupPrefs.BackupMode.MANUAL)
             withContext(Dispatchers.Main) {
                 setBusy(false)
-                result.fold(
-                    onSuccess { (name, size) ->
+                result
+                    .onSuccess { (name, size) ->
                         toast(getString(R.string.bk_backup_ok, name, LibraryArchive.sizeLabel(size)))
                         renderFolderCard()
                         renderAll()
-                    },
-                    onFailure { toast(getString(R.string.files_export_fail)) }
-                )
+                    }
+                    .onFailure { toast(getString(R.string.files_export_fail)) }
             }
         }
     }
@@ -410,16 +410,15 @@ class FileManagerActivity : AppCompatActivity() {
             }
             withContext(Dispatchers.Main) {
                 setBusy(false)
-                result.fold(
-                    onSuccess { (summary, sample) ->
+                result
+                    .onSuccess { (summary, sample) ->
                         MaterialAlertDialogBuilder(this@FileManagerActivity)
                             .setTitle(name)
                             .setMessage("$summary\n\n${getString(R.string.bk_zip_entries, sample.size)}\n${sample.joinToString("\n")}")
                             .setPositiveButton(R.string.btn_batal, null)
                             .show()
-                    },
-                    onFailure { toast(getString(R.string.bk_zip_corrupt)) }
-                )
+                    }
+                    .onFailure { toast(getString(R.string.bk_zip_corrupt)) }
             }
         }
     }
@@ -642,7 +641,8 @@ class FileManagerActivity : AppCompatActivity() {
                 text = label
                 textSize = 11.5f
                 setTypeface(typeface, Typeface.BOLD)
-                setTextColor(if (index == crumbs.lastIndex) R.color.gold_text else R.color.text_secondary)
+                // Lint ResourceAsColor: setTextColor() menerima warna ARGB, bukan ID resource.
+                setTextColor(ContextCompat.getColor(this@FileManagerActivity, if (index == crumbs.lastIndex) R.color.gold_text else R.color.text_secondary))
                 setOnClickListener {
                     if (key == "root") {
                         expanded.clear()
