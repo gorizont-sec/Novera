@@ -15,6 +15,7 @@ import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import com.novera.app.R
 import com.novera.app.ui.music.MusicNowPlayingActivity
 import com.novera.app.util.SleepTimerStore
 
@@ -39,6 +40,11 @@ class NoveraMediaService : MediaSessionService() {
 
     private var player: ExoPlayer? = null
     private var session: MediaSession? = null
+
+    private companion object {
+        /** Kanal notifikasi pemutar (nama "Novera Music", deskripsi di strings). */
+        const val NOTIFICATION_CHANNEL_ID = "novera_music_playback"
+    }
 
     private val handler = Handler(Looper.getMainLooper())
     private var timerTask: Runnable? = null
@@ -78,6 +84,8 @@ class NoveraMediaService : MediaSessionService() {
         }
     }
 
+    // AcceptedResultBuilder masih ditandai UnstableApi di Media3 1.4.1; DefaultMediaNotificationProvider juga.
+    @androidx.annotation.OptIn(UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
         val exo = ExoPlayer.Builder(this)
@@ -91,6 +99,15 @@ class NoveraMediaService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .build()
         player = exo
+
+        // v0.9.37: notifikasi pemutar memakai identitas Novera Music (monogram N + nada)
+        // dan nama kanal sendiri, bukan ikon bawaan Media3. Artwork lagu tetap dipakai sebagai ikon besar.
+        val notificationProvider = androidx.media3.session.DefaultMediaNotificationProvider.Builder(this)
+            .setChannelId(NOTIFICATION_CHANNEL_ID)
+            .setChannelName(R.string.music_notif_channel)
+            .build()
+        notificationProvider.setSmallIcon(R.drawable.ic_stat_novera_music)
+        setMediaNotificationProvider(notificationProvider)
 
         val openUi = PendingIntent.getActivity(
             this, 0,

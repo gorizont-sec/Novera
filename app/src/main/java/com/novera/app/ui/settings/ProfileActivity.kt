@@ -40,11 +40,26 @@ class ProfileActivity : SimpleSettingsActivity() {
             Dialogs.formSheet(this, "Edit Profil", listOf(
                 Triple("Nama tampilan", u.name, false)
             )) { values ->
-                if (values[0].isNotBlank()) Ext.toast(this, "Profil diperbarui")
+                val name = values[0].trim()
+                if (name.isNotEmpty()) {
+                    // v0.9.37: BENAR-BENAR tersimpan — Beranda, sidebar, Pengaturan, dan layar ini
+                    // semuanya membaca NovelStore.user yang kini memakai ProfilePrefs.
+                    com.novera.app.util.ProfilePrefs.setDisplayName(this, name)
+                    Ext.toast(this, "Profil diperbarui")
+                    recreate()
+                }
             }
         }
-        rowLink(content, "Kelola akun Google", "Belum terhubung — tersedia setelah Google Sign-In diaktifkan") {
-            Ext.toast(this, "Kelola akun Google")
+        rowLink(content, "Kelola akun Google", "Belum terhubung — akun lokal tersimpan di perangkat") {
+            // v0.9.37: jujur + berguna — jelaskan keadaan akun, dan kirim info akun ke notifikasi
+            // bila pengguna mau (logo Novera, tanpa harus membuka aplikasi lagi).
+            Dialogs.info(this, "Akun lokal",
+                "Novera memakai akun lokal: seluruh naskah, karakter, dan cadangan tersimpan di perangkat ini " +
+                    "tanpa server. Masuk dengan Google belum tersambung; tidak ada data yang dikirim ke mana pun.",
+                posText = "Kirim info ke notifikasi") {
+                com.novera.app.util.NoveraNotifications.accountInfo(this)
+                Ext.toast(this, "Info akun dikirim ke notifikasi")
+            }
         }
         label(content, "PENYIMPANAN AKUN")
         rowLink(content, "Backup & Cloud", "Status penyimpanan akun") {

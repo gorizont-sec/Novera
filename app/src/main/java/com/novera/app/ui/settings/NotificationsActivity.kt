@@ -1,56 +1,110 @@
 package com.novera.app.ui.settings
 
-import android.view.View
+import android.content.Intent
+import android.provider.Settings
+import android.text.format.DateFormat
+import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.recyclerview.widget.LinearLayoutManager
 import com.novera.app.R
-import com.novera.app.data.NovelStore
-import com.novera.app.ui.adapters.ActivityAdapter
-import com.novera.app.util.Ext
+import com.novera.app.util.NoveraNotifications
 import com.novera.app.util.States
+import java.util.Date
 
-/** NOTIFICATION / ACTIVITY CENTER — aktivitas backup (simulasi), pengingat draft, sistem; baca/belum baca. */
+/**
+ * NOTIFIKASI (v0.9.37 — pengaturan NYATA, bukan "activity center simulasi").
+ *
+ * - Status izin notifikasi sistem + tombol membuka pengaturan aplikasi bila dimatikan.
+ * - Saklar kategori yang BENAR-BENAR dipakai [NoveraNotifications]/[com.novera.app.util.UpdateNotifications]:
+ *   Info & tips, Cadangan, Pembaruan — tersimpan persisten.
+ * - Daftar "Aktivitas terbaru" berisi kejadian nyata (sambutan, auto-backup, update) yang
+ *   dicatat saat notifikasi dikirim; tombol bersihkan menghapus riwayat.
+ */
 class NotificationsActivity : SimpleSettingsActivity() {
     override val titleText get() = getString(R.string.title_notifications)
 
     private lateinit var listBox: LinearLayout
+    private lateinit var statusCard: LinearLayout
 
-    override fun build(content: android.widget.LinearLayout) {
-        val world = NovelStore
-        label(content, "AKTIVITAS TERBARU")
+    override fun build(content: LinearLayout) {
+        NoveraNotifications.ensureChannels(this)
+        statusCard = LinearLayout(this).also { content.addView(it, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)) }
+        refreshStatus()
+
+        label(content, getString(R.string.notif_group_categories))
+        rowSwitch(content, getString(R.string.notif_toggle_info), getString(R.string.notif_toggle_info_sub),
+            NoveraNotifications.infoEnabled(this)) { NoveraNotifications.setInfoEnabled(this, it) }
+        rowSwitch(content, getString(R.string.notif_toggle_backup), getString(R.string.notif_toggle_backup_sub),
+            NoveraNotifications.backupEnabled(this)) { NoveraNotifications.setBackupEnabled(this, it) }
+        rowSwitch(content, getString(R.string.notif_toggle_updates), getString(R.string.notif_toggle_updates_sub),
+            NoveraNotifications.updatesEnabled(this)) { NoveraNotifications.setUpdatesEnabled(this, it) }
+
+        label(content, getString(R.string.notif_activity_title))
         content.addView(TextView(this).apply {
-            text = "Tandai semua dibaca"; textSize = 12.5f; setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(getColor(R.color.gold_text)); minHeight = dp(40); gravity = android.view.Gravity.CENTER_VERTICAL
-            setOnClickListener {
-                world.activity.forEach { it.unread = false }
-                Ext.toast(this@NotificationsActivity, "Semua dibaca")
-                renderList()
-            }
-        }, android.widget.LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        listBox = LinearLayout(this)
-        content.addView(listBox, android.widget.LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        renderList()
-        noteBox(content, "Notifikasi promosi tidak ada. Pengingat draft hanya muncul bila kamu mengaktifkannya di Notifikasi.")
+            text = getString(R.string.notif_activity_clear); textSize = 12.5f; setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(getColor(R.color.gold_text)); minHeight = dp(40); gravity = Gravity.CENTER_VERTICAL
+            setOnClickListener { clearLog() }
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        listBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(listBox, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        renderLog()
+        noteBox(content, getString(R.string.notif_note))
     }
 
-    private fun renderList() {
-        val world = NovelStore
+    override fun onResume() {
+        super.onResume()
+        if (::statusCard.isInitialized) refreshStatus()
+    }
+
+    private fun refreshStatus() {
+        statusCard.removeAllViews()
+        val granted = NoveraNotifications.canPost(this)
+        noteBox(statusCard, getString(if (granted) R.string.notif_status_on else R.string.notif_status_off), gold = !granted)
+        if (!granted) {
+            rowLink(statusCard, getString(R.string.notif_open_system), getString(R.string.notif_open_system_sub)) {
+                startActivity(
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
+        }
+    }
+
+    private fun clearLog() {
+        getSharedPreferences("novera_notifications", MODE_PRIVATE).edit().remove("activity_log").apply()
+        renderLog()
+    }
+
+    private fun renderLog() {
         listBox.removeAllViews()
-        if (world.activity.isEmpty()) {
-            listBox.addView(States.empty(this, R.drawable.ic_bell, "Tidak ada aktivitas",
-                "Aktivitas backup dan pembaruan naskah akan tampil di sini."))
+        val events = NoveraNotifications.readLog(this)
+        if (events.isEmpty()) {
+            listBox.addView(States.empty(this, R.drawable.ic_bell,
+                getString(R.string.notif_activity_empty), getString(R.string.notif_activity_empty_sub)))
             return
         }
-        val rv = androidx.recyclerview.widget.RecyclerView(this)
-        rv.layoutManager = LinearLayoutManager(this)
-        rv.adapter = ActivityAdapter(world.activity.toList()) {
-            Ext.go(this, com.novera.app.ui.main.MainActivity::class.java)
+        events.forEach { e ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = getDrawable(R.drawable.bg_card)
+                setPadding(dp(16), dp(12), dp(16), dp(12))
+            }
+            row.addView(TextView(this).apply {
+                text = e.title; textSize = 13.5f; setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(getColor(R.color.text_primary))
+            })
+            row.addView(TextView(this).apply {
+                text = e.body; textSize = 12f; setTextColor(getColor(R.color.text_secondary))
+                setPadding(0, dp(2), 0, dp(2))
+            })
+            row.addView(TextView(this).apply {
+                text = DateFormat.format("d MMM yyyy · HH:mm", Date(e.time)).toString()
+                textSize = 10.5f; setTextColor(getColor(R.color.text_tertiary))
+            })
+            listBox.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
         }
-        listBox.addView(rv, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(280)))
     }
 }

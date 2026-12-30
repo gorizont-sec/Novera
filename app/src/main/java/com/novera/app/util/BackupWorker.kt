@@ -37,6 +37,8 @@ class BackupWorker(
             BackupRunner.runBackup(context, BackupPrefs.BackupMode.AUTO).getOrThrow()
             Result.success()
         }.getOrElse {
+            // v0.9.37: kegagalan auto-backup tidak senyap — notifikasi + catatan aktivitas.
+            NoveraNotifications.backupFailed(context, it.message ?: it.javaClass.simpleName)
             if (runAttemptCount < 3) Result.retry() else Result.failure()
         }
     }

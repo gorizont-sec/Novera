@@ -110,6 +110,10 @@ class MainActivity : AppCompatActivity() {
         // agar tidak memenuhi memori. Notifikasi "Update tersedia" yang lama dibersihkan.
         UpdateDownloads.cleanupInstalled(this)
         UpdateNotifications.clearAvailable(this)
+        // v0.9.37: kanal notifikasi (Info/Cadangan/Pembaruan) dibuat sejak awal; sambutan
+        // dikirim SEKALI per instalasi begitu izin notifikasi diberikan (lihat onRequestPermissionsResult).
+        com.novera.app.util.NoveraNotifications.ensureChannels(this)
+        com.novera.app.util.NoveraNotifications.welcomeOnce(this)
         requestNotificationPermission()
         // Menu "sudah diunduh, belum terpasang" tampil SEKALI; kalau tidak ada,
         // cek GitHub Releases seperti biasa (v0.9.9).
@@ -124,6 +128,14 @@ class MainActivity : AppCompatActivity() {
             android.content.pm.PackageManager.PERMISSION_GRANTED
         ) return
         requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 4100)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 4100 && grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            // v0.9.37: begitu izin diberikan, sambutan Novera muncul tanpa harus membuka apa pun lagi.
+            com.novera.app.util.NoveraNotifications.welcomeOnce(this)
+        }
     }
 
     override fun onDestroy() {

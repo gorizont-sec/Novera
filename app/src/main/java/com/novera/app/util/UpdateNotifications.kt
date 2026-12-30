@@ -63,8 +63,10 @@ object UpdateNotifications {
 
     private fun base(context: Context, title: String, body: String): NotificationCompat.Builder {
         ensureChannel(context)
+        // v0.9.37: identitas Novera (monogram N + logo besar) menggantikan ikon unduhan generik.
         return NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_update_download)
+            .setSmallIcon(NoveraNotifications.smallIcon())
+            .setLargeIcon(NoveraNotifications.largeIcon(context))
             .setColor(context.getColor(R.color.gold_text))
             .setContentTitle(title)
             .setContentText(body)
@@ -73,6 +75,7 @@ object UpdateNotifications {
     }
 
     private fun post(context: Context, id: Int, notification: Notification) {
+        if (!NoveraNotifications.canPost(context)) return
         try {
             NotificationManagerCompat.from(context).notify(id, notification)
         } catch (e: SecurityException) {
@@ -82,11 +85,11 @@ object UpdateNotifications {
 
     /** "Update tersedia" — pengguna dapat membuka aplikasi dan menekan Unduh. */
     fun available(context: Context, version: String) {
-        val n = base(
-            context,
-            context.getString(R.string.update_notif_available_title),
-            context.getString(R.string.update_notif_available_body, version)
-        )
+        val title = context.getString(R.string.update_notif_available_title)
+        val body = context.getString(R.string.update_notif_available_body, version)
+        NoveraNotifications.log(context, title, body)
+        if (!NoveraNotifications.updatesEnabled(context)) return
+        val n = base(context, title, body)
             .setContentIntent(openApp(context))
             .build()
         post(context, ID_AVAILABLE, n)
