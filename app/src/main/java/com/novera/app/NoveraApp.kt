@@ -3,6 +3,7 @@ package com.novera.app
 import android.app.Application
 import android.content.ComponentCallbacks2
 import android.content.res.Configuration
+import android.os.Bundle
 import androidx.appcompat.app.AppCompatDelegate
 import com.novera.app.data.Flags
 import com.novera.app.data.NovelStore
@@ -52,6 +53,19 @@ class NoveraApp : Application() {
         // disusun ulang setiap aplikasi hidup — pilihan pengguna langsung berlaku.
         BackupPrefs.bind(this)
         BackupScheduler.schedule(this)
+        // v0.9.38: sapaan otomatis (hari spesial + kerinduan) jalan walau aplikasi tidak dibuka;
+        // catat "terakhir dibuka" setiap activity start supaya notifikasi kerinduan akurat.
+        com.novera.app.util.GreetingPrefs.noteAppOpen(this)
+        com.novera.app.util.GreetingScheduler.ensure(this)
+        registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
+            override fun onActivityStarted(activity: android.app.Activity) { com.novera.app.util.GreetingPrefs.noteAppOpen(applicationContext) }
+            override fun onActivityCreated(activity: android.app.Activity, savedInstanceState: Bundle?) {}
+            override fun onActivityResumed(activity: android.app.Activity) {}
+            override fun onActivityPaused(activity: android.app.Activity) {}
+            override fun onActivityStopped(activity: android.app.Activity) {}
+            override fun onActivitySaveInstanceState(activity: android.app.Activity, outState: Bundle) {}
+            override fun onActivityDestroyed(activity: android.app.Activity) {}
+        })
         // M3: preferensi Music dari DataStore (persisten setelah force-stop).
         MusicPrefs.bind(this)
         MusicPlayer.bindContext(this) // engine playback: konteks untuk audio focus + toast error

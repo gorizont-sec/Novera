@@ -44,6 +44,9 @@ object NoveraNotifications {
     const val ID_WELCOME = 4301
     const val ID_BACKUP_OK = 4302
     const val ID_BACKUP_FAIL = 4303
+    /** v0.9.38: notifikasi sapaan hari spesial + kerinduan (id stabil per kunci). */
+    const val ID_GREETING_BASE = 4400
+    const val ID_NUDGE = 4450
 
     private const val PREFS = "novera_notifications"
     private const val KEY_INFO = "info_enabled"
@@ -105,6 +108,72 @@ object NoveraNotifications {
         bmp
     }.getOrNull()
 
+    // ------------------------------------------------ v0.9.38: ikon per perayaan
+
+    /** Ikon status bar untuk tiap jenis sapaan (vektor monokrom khas perayaan). */
+    fun iconResFor(icon: GreetingIcon): Int = when (icon) {
+        GreetingIcon.PARTY -> R.drawable.ic_stat_party
+        GreetingIcon.TREE -> R.drawable.ic_stat_tree
+        GreetingIcon.CRESCENT -> R.drawable.ic_stat_crescent
+        GreetingIcon.MOSQUE -> R.drawable.ic_stat_mosque
+        GreetingIcon.FLAG -> R.drawable.ic_stat_flag
+        GreetingIcon.STAR -> R.drawable.ic_stat_star
+        GreetingIcon.SPARK -> R.drawable.ic_stat_spark
+        GreetingIcon.HEART -> R.drawable.ic_stat_heart
+        GreetingIcon.BOOK -> R.drawable.ic_stat_book
+    }
+
+    /** Warna aksen (ARGB terurai) untuk lingkaran ikon besar + tint notifikasi per perayaan. */
+    fun colorFor(context: Context, colorKey: String): Int = when (colorKey) {
+        Greeting.CYAN -> ContextCompat.getColor(context, R.color.cyan)
+        Greeting.GREEN -> ContextCompat.getColor(context, R.color.success)
+        Greeting.RED -> ContextCompat.getColor(context, R.color.error)
+        Greeting.PURPLE -> 0xFF6B4EFF.toInt()
+        Greeting.BLUE -> 0xFF2F6BFF.toInt()
+        else -> ContextCompat.getColor(context, R.color.gold)
+    }
+
+    /**
+     * Ikon besar khusus perayaan: lingkaran berwarna + vektor perayaan (putih) di tengah.
+     * Jatuh ke logo Novera bila vektor tak bisa digambar.
+     */
+    fun largeIconFor(context: Context, icon: GreetingIcon, colorKey: String): Bitmap? = runCatching {
+        val size = (128 * context.resources.displayMetrics.density).toInt().coerceAtLeast(128)
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.color = colorFor(context, colorKey)
+        canvas.drawOval(RectF(0f, 0f, size.toFloat(), size.toFloat()), paint)
+        val vector = androidx.core.content.ContextCompat.getDrawable(context, iconResFor(icon)) ?: return@runCatching null
+        val inner = (size * 0.56f).toInt()
+        val off = ((size - inner) / 2)
+        vector.setTint(android.graphics.Color.WHITE)
+        vector.setBounds(off, off, off + inner, off + inner)
+        vector.draw(canvas)
+        bmp
+    }.getOrNull() ?: largeIcon(context)
+
+    /**
+     * Kirim sapaan (hari spesial / kerinduan / sambutan) dengan ikon khas perayaan.
+     * Id stabil per kunci supaya sapaan yang sama tidak menumpuk.
+     */
+    fun greeting(context: Context, g: Greeting) {
+        if (!infoEnabled(context)) return
+        log(context, g.title, g.body)
+        val id = if (g.key.startsWith("miss-")) ID_NUDGE else ID_GREETING_BASE + (g.key.hashCode() % 400 + 400) % 400
+        val n = NotificationCompat.Builder(context, CHANNEL_INFO)
+            .setSmallIcon(iconResFor(g.icon))
+            .setLargeIcon(largeIconFor(context, g.icon, g.colorKey))
+            .setColor(colorFor(context, g.colorKey))
+            .setContentTitle(g.title)
+            .setContentText(g.body.lineSequence().firstOrNull().orEmpty())
+            .setStyle(NotificationCompat.BigTextStyle().bigText(g.body))
+            .setContentIntent(openApp(context))
+            .setAutoCancel(true)
+            .build()
+        post(context, id, n)
+    }
+
     private fun openApp(context: Context): PendingIntent = PendingIntent.getActivity(
         context, 11,
         Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
@@ -161,15 +230,12 @@ object NoveraNotifications {
 
     // -------------------------------------------------------------- kejadian
 
-    /** Sambutan sekali per instalasi — hanya bila izin sudah diberikan. */
+    /** Sambutan sekali per instalasi — hanya bila izin sudah diberikan (teks dari [GreetingEngine.welcome]). */
     fun welcomeOnce(context: Context) {
         val p = prefs(context)
         if (p.getBoolean(KEY_WELCOME, false) || !canPost(context) || !infoEnabled(context)) return
         p.edit().putBoolean(KEY_WELCOME, true).apply()
-        val title = context.getString(R.string.notif_welcome_title)
-        val body = context.getString(R.string.notif_welcome_body)
-        log(context, title, body)
-        post(context, ID_WELCOME, base(context, CHANNEL_INFO, title, body).build())
+        greeting(context, GreetingEngine.welcome())
     }
 
     /** Info akun lokal (dipakai layar Profil): tersimpan di perangkat, tanpa server. */
