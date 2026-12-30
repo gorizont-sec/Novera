@@ -96,7 +96,6 @@
     <string name="title_editor_settings">Editor</string>
     <string name="title_storage">Penyimpanan</string>
     <string name="title_privacy">Privasi &amp; Keamanan</string>
-    <string name="title_demo_state">Mode Uji Tampilan</string>
     <string name="title_world">Worldbuilding</string>
     <string name="title_notes">Catatan</string>
     <string name="title_timeline">Timeline</string>
@@ -162,8 +161,8 @@
     <string name="cd_sort">Urutkan</string>
     <string name="cd_close">Tutup</string>
     <string name="btn_edit">Edit</string>
-    <string name="detail_no_illustration">Belum ada ilustrasi</string>
-    <string name="detail_no_illustration_hint">Unggah gambar belum tersedia.</string>
+    <string name="detail_no_illustration">Tanpa ilustrasi</string>
+    <string name="detail_no_illustration_hint">Entri dunia &amp; timeline belum mendukung gambar. Gambar nyata tersedia untuk sampul Series, Volume, dan foto karakter.</string>
     <string name="detail_section_desc">Deskripsi</string>
     <string name="detail_section_rel">Relasi</string>
     <string name="detail_section_notes">Catatan</string>
@@ -261,7 +260,7 @@
     <string name="files_folder_hint_unset">Pilih folder untuk menyimpan cadangan ZIP dan mengimpor naskah dari ZIP.</string>
     <string name="files_folder_ok">Folder aktif: %1$s</string>
     <string name="files_pick">Pilih folder</string>
-    <string name="files_export">Cadangkan ZIP</string>
+    <string name="files_export">Cadankan ZIP</string>
     <string name="files_import">Impor ZIP</string>
     <string name="files_search_hint">Cari series, volume, season, arc, atau bab…</string>
     <string name="files_empty_body">Belum ada naskah. Buat Series dan Bab dulu; hierarki berkas akan muncul di sini.</string>
@@ -509,4 +508,49 @@
 
     <!-- ===================== v0.9.35: Pengaturan (subtitle nyata) ===================== -->
     <string name="settings_backup_sub_real">Folder SAF, auto-backup ZIP, pemulihan</string>
+
+    <!-- ===================== v0.9.37: Unggah gambar nyata ===================== -->
+    <string name="cover_pick">Pilih gambar sampul</string>
+    <string name="cover_pick_title">Gambar sampul</string>
+    <string name="cover_pick_change">Ganti gambar</string>
+    <string name="cover_pick_remove">Hapus gambar</string>
+    <string name="cover_import_fail">Gambar tidak bisa dibaca. Coba berkas lain (JPG/PNG/WebP).</string>
+    <string name="portrait_pick">Pilih foto</string>
+    <string name="portrait_pick_title">Foto karakter</string>
+    <string name="portrait_none_hint">Belum ada foto — inisial berwarna dipakai</string>
+    <string name="portrait_set_hint">Foto tersimpan di perangkat dan ikut ke cadangan ZIP</string>
+    <string name="series_export_zip">Ekspor ZIP Series</string>
+
+    <!-- ===================== v0.9.37: Notifikasi nyata ===================== -->
+    <string name="notif_channel_info">Info Novera</string>
+    <string name="notif_channel_info_desc">Sambutan, tips menulis, dan info akun lokal.</string>
+    <string name="notif_channel_backup">Cadangan</string>
+    <string name="notif_channel_backup_desc">Hasil auto-backup otomatis — berhasil atau gagal.</string>
+    <string name="music_notif_channel">Novera Music</string>
+    <string name="music_notif_channel_desc">Kontrol pemutaran Novera Music dari notifikasi, lock screen, dan headset.</string>
+    <string name="notif_welcome_title">Selamat datang di Novera</string>
+    <string name="notif_welcome_body">Naskahmu tersimpan aman di perangkat. Mulai dari Series pertamamu, aktifkan auto-backup ZIP di Cadangan &amp; Cloud, dan ketuk tombol ✓ di editor setiap kali selesai menulis. Selamat menulis!</string>
+    <string name="notif_account_title">Akun lokal Novera aktif</string>
+    <string name="notif_account_body">Semua naskah, karakter, dan cadangan tersimpan di perangkat ini tanpa server. Google Sign-In belum tersambung — tidak ada data yang dikirim ke mana pun.</string>
+    <string name="notif_backup_ok_title">Cadangan otomatis selesai</string>
+    <string name="notif_backup_ok_body">%1$s (%2$s) tersimpan di folder cadanganmu.</string>
+    <string name="notif_backup_manual_title">Cadangan manual dibuat</string>
+    <string name="notif_backup_fail_title">Cadangan otomatis gagal</string>
+    <string name="notif_backup_fail_body">%1$s. Buka Novera → Cadangan &amp; Cloud untuk memeriksa folder.</string>
+    <string name="notif_status_on">Notifikasi diizinkan — Novera bisa mengirim info pembaruan, hasil cadangan, dan sambutan.</string>
+    <string name="notif_status_off">Notifikasi dimatikan untuk Novera. Aktifkan di pengaturan sistem agar info pembaruan dan cadangan bisa muncul.</string>
+    <string name="notif_open_system">Buka pengaturan notifikasi</string>
+    <string name="notif_open_system_sub">Pengaturan sistem → Novera → Notifikasi</string>
+    <string name="notif_group_categories">KATEGORI NOTIFIKASI</string>
+    <string name="notif_toggle_info">Info &amp; tips</string>
+    <string name="notif_toggle_info_sub">Sambutan, tips menulis, info akun lokal</string>
+    <string name="notif_toggle_backup">Cadangan</string>
+    <string name="notif_toggle_backup_sub">Hasil auto-backup otomatis (berhasil/gagal)</string>
+    <string name="notif_toggle_updates">Pembaruan</string>
+    <string name="notif_toggle_updates_sub">Update tersedia, progres unduhan, siap dipasang</string>
+    <string name="notif_activity_title">AKTIVITAS TERBARU</string>
+    <string name="notif_activity_clear">Bersihkan riwayat</string>
+    <string name="notif_activity_empty">Belum ada aktivitas</string>
+    <string name="notif_activity_empty_sub">Sambutan, auto-backup, dan pembaruan akan tercatat di sini saat terjadi.</string>
+    <string name="notif_note">Novera tidak mengirim notifikasi promosi. Semua kategori bisa dimatikan di atas; izin sistem tetap yang memutuskan apakah notifikasi boleh tampil.</string>
 </resources>
