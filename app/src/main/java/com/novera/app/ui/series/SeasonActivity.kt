@@ -113,9 +113,8 @@ class SeasonActivity : AppCompatActivity() {
 
     private fun menu(v: View, title: String) {
         val pm = PopupMenu(this, v)
-        pm.menu.add("Sembunyikan Season").setOnMenuItemClickListener {
-            Ext.toast(this, "Season disembunyikan — proyek bisa ditulis tanpa Season"); true
-        }
+        // v0.9.37: item "Sembunyikan Season" (toast palsu) dihapus — mode tanpa Season
+        // sudah tersedia nyata lewat tombol "Gunakan/Tulis tanpa Season" di layar Volume.
         pm.menu.add("Hapus Season…").setOnMenuItemClickListener {
             Dialogs.confirm(this, "Hapus Season?",
                 "Season \u201c$title\u201d beserta struktur Arc-nya akan dihapus. Bab tetap aman dan berpindah ke daftar Bab langsung Volume.") {

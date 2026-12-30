@@ -23,7 +23,6 @@ import com.novera.app.data.NovelStore
 import com.novera.app.ui.files.FileManagerActivity
 import com.novera.app.ui.settings.AboutActivity
 import com.novera.app.ui.settings.AppearanceActivity
-import com.novera.app.ui.settings.DemoStateActivity
 import com.novera.app.ui.settings.EditorSettingsActivity
 import com.novera.app.ui.settings.NotificationsActivity
 import com.novera.app.ui.settings.PrivacyActivity
@@ -111,9 +110,8 @@ class SettingsFragment : Fragment() {
         fillRow(v, R.id.rowNotif, R.drawable.ic_bell, "Notifikasi", "Pengingat draft & backup") {
             Ext.go(requireContext(), NotificationsActivity::class.java)
         }
-        fillRow(v, R.id.rowDemo, R.drawable.ic_zap, "Mode Uji Tampilan", "Empty state, offline, gagal muat") {
-            Ext.go(requireContext(), DemoStateActivity::class.java)
-        }
+        // v0.9.37: "Mode Uji Tampilan" (saklar palsu yang hanya menampilkan toast) dihapus.
+        v.findViewById<View>(R.id.rowDemo)?.visibility = View.GONE
         fillRow(v, R.id.rowPrivacy, R.drawable.ic_shield, "Privasi & Keamanan", "Kunci aplikasi (desain)") {
             Ext.go(requireContext(), PrivacyActivity::class.java)
         }

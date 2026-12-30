@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.tabs.TabLayout
+import androidx.lifecycle.lifecycleScope
 import com.novera.app.R
 import com.novera.app.data.NovelStore
 import com.novera.app.ui.adapters.ActivityAdapter
@@ -26,10 +27,16 @@ import com.novera.app.ui.timeline.TimelineActivity
 import com.novera.app.ui.world.WorldListActivity
 import com.novera.app.util.Dialogs
 import com.novera.app.util.Ext
+import com.novera.app.util.LibraryArchive
+import com.novera.app.util.LibraryFolder
+import com.novera.app.util.NovelArchive
 import com.novera.app.util.States
 import com.novera.app.util.safeId
 import com.novera.app.util.safeText
 import com.novera.app.util.observeNovelData
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * SERIES DETAIL — tab internal: Overview, Structure, Characters, World, Timeline, Notes.
@@ -102,8 +109,9 @@ class SeriesActivity : AppCompatActivity() {
         pm.menu.add("Edit metadata").setOnMenuItemClickListener {
             Ext.go(this, CreateSeriesActivity::class.java, "editId" to sid); true
         }
-        pm.menu.add("Arsipkan").setOnMenuItemClickListener { Ext.toast(this, "Series diarsipkan"); true }
-        pm.menu.add("Ekspor").setOnMenuItemClickListener { Ext.toast(this, "Ekspor $title"); true }
+        // v0.9.37: menu "Arsipkan" (toast palsu) dihapus; "Ekspor" kini BENAR-BENAR menulis
+        // ZIP Series (hierarki Volume/Season/Arc/Bab) ke folder SAF pilihan pengguna.
+        pm.menu.add(R.string.series_export_zip).setOnMenuItemClickListener { exportSeriesZip(title); true }
         pm.menu.add("Hapus…").setOnMenuItemClickListener {
             Dialogs.confirm(this, "Hapus Series?",
                 "Seluruh Volume, Season, Arc, Bab, dan dokumen di dalam \u201c$title\u201d akan ikut dihapus dari perangkat. Tindakan ini tidak dapat dibatalkan.") {
@@ -113,6 +121,36 @@ class SeriesActivity : AppCompatActivity() {
             }; true
         }
         pm.show()
+    }
+
+    /** Ekspor satu Series sebagai ZIP ke folder SAF (tanpa gambar bila belum dipilih folder). */
+    private fun exportSeriesZip(title: String) {
+        val series = world.seriesById(sid) ?: return
+        val folder = LibraryFolder.uri
+        if (folder == null) {
+            Ext.toast(this, getString(R.string.files_need_folder))
+            Ext.go(this, com.novera.app.ui.files.FolderSetupActivity::class.java)
+            return
+        }
+        val vols = world.volOf(sid)
+        val volIds = vols.map { it.id }.toSet()
+        val entries = NovelArchive.plan(
+            listOf(series), vols,
+            world.seasons.filter { it.volId in volIds },
+            world.arcs.filter { it.volumeId in volIds },
+            world.docsOf(sid)
+        )
+        if (entries.isEmpty()) { Ext.toast(this, getString(R.string.files_export_empty)); return }
+        val name = NovelArchive.backupName(System.currentTimeMillis())
+            .replace("Novera-backup-", "Novera-${NovelArchive.clean(title).take(24)}-")
+        Ext.toast(this, getString(R.string.files_busy))
+        lifecycleScope.launch(Dispatchers.IO) {
+            val result = runCatching { LibraryArchive.export(this@SeriesActivity, folder, name, entries) }
+            withContext(Dispatchers.Main) {
+                result.onSuccess { Ext.toast(this@SeriesActivity, getString(R.string.files_export_ok, it, entries.size)) }
+                    .onFailure { Ext.toast(this@SeriesActivity, getString(R.string.files_export_fail)) }
+            }
+        }
     }
 
     // ---------- Overview ----------

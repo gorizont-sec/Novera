@@ -87,7 +87,6 @@
         <activity android:name=".ui.settings.EditorSettingsActivity" android:exported="false" />
         <activity android:name=".ui.settings.StorageActivity" android:exported="false" />
         <activity android:name=".ui.settings.PrivacyActivity" android:exported="false" />
-        <activity android:name=".ui.settings.DemoStateActivity" android:exported="false" />
         <activity android:name=".ui.settings.AboutActivity" android:exported="false" />
         <activity android:name=".ui.settings.ProfileActivity" android:exported="false" />
         <activity android:name=".ui.settings.NotificationsActivity" android:exported="false" />
