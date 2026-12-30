@@ -7,6 +7,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import android.widget.TextView
 import androidx.documentfile.provider.DocumentFile
+import com.novera.app.R
 import com.novera.app.data.ChKind
 import com.novera.app.data.Character
 import com.novera.app.data.NovelStore
@@ -194,6 +195,15 @@ object BackupRunner {
         val snapshot = BackupPrefs.get(context)
         val pruned = NoveraBackup.prunePlan(listBackups(context, folder), snapshot.retentionCount)
         pruned.forEach { deleteBackup(context, it.name) }
+        // v0.9.37: auto-backup melaporkan dirinya lewat notifikasi sistem (logo Novera);
+        // backup manual di layar sudah terlihat pengguna, jadi hanya dicatat ke aktivitas.
+        val sizeLabel = LibraryArchive.sizeLabel(size)
+        if (mode == BackupPrefs.BackupMode.AUTO) NoveraNotifications.backupDone(context, name, sizeLabel)
+        else NoveraNotifications.log(
+            context,
+            context.getString(R.string.notif_backup_manual_title),
+            context.getString(R.string.notif_backup_ok_body, name, sizeLabel)
+        )
         name to size
     }
 
