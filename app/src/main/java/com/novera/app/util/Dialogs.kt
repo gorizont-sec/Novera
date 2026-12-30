@@ -49,11 +49,6 @@ object Dialogs {
             "Alur reset kata sandi (email verifikasi, tautan reset) akan diimplementasikan pada tahap engineering. Alurnya akan hadir di pembaruan berikutnya.")
     }
 
-    fun coverPickerInfo(ctx: android.content.Context) {
-        info(ctx, "Unggah gambar",
-            "Unggah gambar dari perangkat belum tersedia. Sementara, pilih salah satu gaya sampul bawaan Novera.")
-    }
-
     /** Dokumen ToS/Privacy (ditampilkan di layar pengaturan). */
     fun doc(ctx: android.content.Context, title: String, body: String) {
         val d = ctx.resources.displayMetrics.density

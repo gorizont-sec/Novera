@@ -67,8 +67,19 @@ object NovelStore {
     /** Tempat Sampah: bab yang dihapus, salinan lengkapnya ada di tabel `trash_entry`. */
     val trash = mutableListOf<TrashItem>()
 
-    /** Profil ditampilkan masih placeholder sampai autentikasi M8. */
-    val user: World.User get() = MockData.world.user
+    /**
+     * Profil pengguna. Nama tampilan kini nyata (v0.9.37): bila pengguna mengeditnya di layar
+     * Profil, tersimpan di [com.novera.app.util.ProfilePrefs] dan dipakai di seluruh layar.
+     * Email/akun Google tetap jujur sebagai akun lokal sampai autentikasi M8.
+     */
+    val user: World.User get() {
+        val base = MockData.world.user
+        val custom = appContextHolder?.let { com.novera.app.util.ProfilePrefs.displayName(it) }
+        return if (custom.isNullOrBlank()) base else base.copy(
+            name = custom,
+            initials = com.novera.app.util.Ext.initials(custom).ifBlank { base.initials }
+        )
+    }
 
     private lateinit var repo: NovelRepository
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -223,14 +234,15 @@ object NovelStore {
         description: String = "",
         status: String = "ide",
         language: String = "Indonesia",
-        cover: Int = 0
+        cover: Int = 0,
+        coverImagePath: String? = null
     ): Series {
         val timestamp = System.currentTimeMillis()
         val variant = cover
         val item = Series(
             id = newId(), title = title, genre = genres, tags = tags, desc = description,
             status = status, lang = language, created = formatDate(timestamp), updated = formatDate(timestamp),
-            volOrder = mutableListOf(), cover = variant
+            volOrder = mutableListOf(), cover = variant, coverPath = coverImagePath
         )
         series += item
         StoreBus.bump(timestamp)
@@ -238,7 +250,7 @@ object NovelStore {
             repo.upsertSeries(
                 SeriesEntity(
                     id = item.id, ownerId = OWNER, title = title.trim(), description = description,
-                    status = status, language = language, coverPath = null,
+                    status = status, language = language, coverPath = coverImagePath,
                     genresJson = StringListCodec.encode(genres), tagsJson = StringListCodec.encode(tags),
                     createdAt = timestamp, updatedAt = timestamp
                 )
@@ -253,6 +265,8 @@ object NovelStore {
         // menyalin field ke objek cache yang benar supaya id tidak pernah berubah).
         existing.title = item.title; existing.genre = item.genre; existing.tags = item.tags
         existing.desc = item.desc; existing.status = item.status; existing.lang = item.lang
+        // v0.9.37: gambar sampul nyata ikut tersimpan (dulu field ini tidak pernah ditulis saat edit).
+        existing.coverPath = item.coverPath
         StoreBus.bump()
         persist {
             val base = repo.observeSeries(OWNER).first().find { it.id == existing.id }
@@ -261,7 +275,8 @@ object NovelStore {
                     base.copy(
                         title = item.title.trim(), description = item.desc, status = item.status,
                         language = item.lang, genresJson = StringListCodec.encode(item.genre),
-                        tagsJson = StringListCodec.encode(item.tags), updatedAt = System.currentTimeMillis()
+                        tagsJson = StringListCodec.encode(item.tags), coverPath = item.coverPath,
+                        updatedAt = System.currentTimeMillis()
                     )
                 )
             }
@@ -270,6 +285,10 @@ object NovelStore {
 
     fun deleteSeries(id: String) {
         val volIds = volumes.filter { it.seriesId == id }.map { it.id }.toSet()
+        // v0.9.37: bersihkan berkas gambar sampul milik Series/Volume/Character yang dihapus.
+        series.find { it.id == id }?.let { com.novera.app.util.CoverImages.delete(it.coverPath) }
+        volumes.filter { it.seriesId == id }.forEach { com.novera.app.util.CoverImages.delete(it.coverPath) }
+        characters.filter { it.seriesId == id }.forEach { com.novera.app.util.CoverImages.delete(it.portraitPath) }
         series.removeAll { it.id == id }
         volumes.removeAll { v -> v.seriesId == id }
         characters.removeAll { c -> c.seriesId == id }
@@ -290,13 +309,14 @@ object NovelStore {
         synopsis: String = "",
         status: String = "ide",
         cover: Int = 0,
-        useSeason: Boolean = false
+        useSeason: Boolean = false,
+        coverImagePath: String? = null
     ): Volume {
         val timestamp = System.currentTimeMillis()
         val item = Volume(
             id = newId(), seriesId = seriesId, no = number, title = title, synopsis = synopsis,
             status = status, useSeason = useSeason, seasonOrder = mutableListOf(), cover = cover,
-            created = formatDate(timestamp), updated = formatDate(timestamp)
+            created = formatDate(timestamp), updated = formatDate(timestamp), coverPath = coverImagePath
         )
         volumes += item
         StoreBus.bump(timestamp)
@@ -304,7 +324,7 @@ object NovelStore {
             repo.upsertVolume(
                 VolumeEntity(
                     id = item.id, seriesId = seriesId, number = number, title = title.trim(),
-                    synopsis = synopsis, status = status, useSeason = useSeason, coverPath = null,
+                    synopsis = synopsis, status = status, useSeason = useSeason, coverPath = coverImagePath,
                     createdAt = timestamp, updatedAt = timestamp, sortOrder = number - 1
                 )
             )
@@ -316,19 +336,23 @@ object NovelStore {
         val existing = volumes.find { it.id == item.id } ?: return
         existing.no = item.no; existing.title = item.title; existing.synopsis = item.synopsis
         existing.status = item.status; existing.useSeason = item.useSeason
+        // v0.9.37: gambar sampul nyata ikut tersimpan.
+        existing.coverPath = item.coverPath
         StoreBus.bump()
         persist {
             val base = repo.volumeEntity(existing.id) ?: return@persist
             repo.upsertVolume(
                 base.copy(
                     number = item.no, title = item.title.trim(), synopsis = item.synopsis,
-                    status = item.status, useSeason = item.useSeason, updatedAt = System.currentTimeMillis()
+                    status = item.status, useSeason = item.useSeason, coverPath = item.coverPath,
+                    updatedAt = System.currentTimeMillis()
                 )
             )
         }
     }
 
     fun deleteVolume(id: String) {
+        volumes.find { it.id == id }?.let { com.novera.app.util.CoverImages.delete(it.coverPath) }
         volumes.removeAll { it.id == id }
         seasons.removeAll { it.volId == id }
         arcs.removeAll { it.volumeId == id }
@@ -895,14 +919,16 @@ object NovelStore {
         goals: String,
         skills: String,
         notes: String,
-        portrait: Int
+        portrait: Int,
+        portraitImagePath: String? = null
     ): Character {
         val timestamp = System.currentTimeMillis()
         val item = Character(
             id = newId(), seriesId = seriesId, name = name, alias = alias, role = role,
             status = status, age = age, origin = origin, job = job, appearance = appearance,
             personality = personality, background = background, goals = goals, skills = skills,
-            relations = emptyList(), notes = notes, portrait = portrait, versions = mutableListOf()
+            relations = emptyList(), notes = notes, portrait = portrait, versions = mutableListOf(),
+            portraitPath = portraitImagePath
         )
         characters += item
         StoreBus.bump(timestamp)
@@ -912,7 +938,7 @@ object NovelStore {
                     id = item.id, seriesId = seriesId, name = name.trim(), alias = alias,
                     role = role, status = status, age = age, origin = origin, job = job,
                     appearance = appearance, personality = personality, background = background,
-                    goals = goals, skills = skills, notes = notes, portraitPath = null,
+                    goals = goals, skills = skills, notes = notes, portraitPath = portraitImagePath,
                     createdAt = timestamp, updatedAt = timestamp, sortOrder = characters.size - 1
                 )
             )
@@ -927,6 +953,8 @@ object NovelStore {
         existing.job = item.job; existing.appearance = item.appearance
         existing.personality = item.personality; existing.background = item.background
         existing.goals = item.goals; existing.skills = item.skills; existing.notes = item.notes
+        // v0.9.37: foto karakter nyata ikut tersimpan.
+        existing.portraitPath = item.portraitPath
         StoreBus.bump()
         persist {
             val base = repo.observeCharacters(existing.seriesId).first().find { it.id == existing.id }
@@ -936,13 +964,15 @@ object NovelStore {
                     name = item.name, alias = item.alias, role = item.role, status = item.status,
                     age = item.age, origin = item.origin, job = item.job, appearance = item.appearance,
                     personality = item.personality, background = item.background, goals = item.goals,
-                    skills = item.skills, notes = item.notes, updatedAt = System.currentTimeMillis()
+                    skills = item.skills, notes = item.notes, portraitPath = item.portraitPath,
+                    updatedAt = System.currentTimeMillis()
                 )
             )
         }
     }
 
     fun deleteCharacter(id: String) {
+        characters.find { it.id == id }?.let { com.novera.app.util.CoverImages.delete(it.portraitPath) }
         characters.removeAll { it.id == id }
         volChars.removeAll { it.chId == id }
         StoreBus.bump()

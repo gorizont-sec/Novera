@@ -58,6 +58,23 @@ object Ext {
         tv.text = initials(name)
     }
 
+    /**
+     * v0.9.37: foto karakter nyata sebagai avatar lingkaran. Mengembalikan `false`
+     * (dan membiarkan inisial) bila berkas tidak ada/tidak terbaca.
+     */
+    fun setAvatarPhoto(tv: TextView, path: String?): Boolean {
+        if (path.isNullOrBlank() || !java.io.File(path).exists()) return false
+        return runCatching {
+            val opts = android.graphics.BitmapFactory.Options().apply { inSampleSize = 4 }
+            val bmp = android.graphics.BitmapFactory.decodeFile(path, opts) ?: return false
+            val rd = androidx.core.graphics.drawable.RoundedBitmapDrawableFactory.create(tv.resources, bmp)
+            rd.isCircular = true
+            tv.background = rd
+            tv.text = ""
+            true
+        }.getOrDefault(false)
+    }
+
     fun go(ctx: Context, cls: Class<*>, vararg params: Pair<String, String>) {
         val i = Intent(ctx, cls)
         params.forEach { i.putExtra(it.first, it.second) }
