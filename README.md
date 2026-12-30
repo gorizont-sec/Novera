@@ -2,9 +2,21 @@
 
 > *Build worlds. Write stories.* · Android native (Kotlin + XML) · `com.novera.app` · minSdk 24 / targetSdk 34
 
-**Versi saat ini: `0.9.36` (`versionCode 37`)** — nilai ini dibaca dari `versionName` di
+**Versi saat ini: `0.9.37` (`versionCode 38`)** — nilai ini dibaca dari `versionName` di
 [`app/build.gradle.kts`](app/build.gradle.kts). Layar **Tentang Novera** menampilkan
 `"Versi ${BuildConfig.VERSION_NAME}"`, jadi nomor versi tidak pernah di-hardcode lagi.
+
+**v0.9.37 = Unggah gambar nyata (sampul Series/Volume, foto karakter, ikut cadangan) + notifikasi sistem
+berlogo Novera + pembersihan tombol palsu.** Pemilih foto sistem (`util/CoverImages.kt`) menyimpan
+JPEG terkompresi ke `filesDir/covers/`, pratinjau langsung berubah, `coverPath`/`portraitPath`
+tersimpan di Room dan ikut ke ZIP backup/restore. `util/NoveraNotifications.kt` membuat kanal
+**Info Novera** & **Cadangan** dengan ikon monogram N + logo besar: sambutan sekali per instalasi,
+laporan auto-backup, update tersedia, info akun; layar Notifikasi jadi pengaturan nyata (status izin,
+3 saklar kategori, aktivitas nyata). Notifikasi pemutar memakai ikon **Novera Music**. "Mode Uji
+Tampilan", "Arsipkan", dan "Sembunyikan Season" (toast palsu) dihapus; "Edit profil" benar-benar
+menyimpan nama. **Entri dunia/timeline belum punya kolom gambar** (perlu migrasi skema — v0.9.38).
+Memuat seluruh fitur v0.9.36 dan v0.9.35 berikut (layar detail reaktif; cadangan ZIP lossless &
+Manajemen Berkas baru + 2 bug data besar beres):
 
 **v0.9.36 = Perbaikan crash Manajemen Berkas + layar Series/Volume/Season/Arc kini reaktif**
 (`observeNovelData` di `util/ReactiveUi.kt`: Volume/Season/Arc/Bab baru langsung tampil
