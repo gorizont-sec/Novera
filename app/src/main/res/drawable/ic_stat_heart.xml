@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ikon status bar: hati (notifikasi kerinduan). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M12,21c-0.4,0 -0.8,-0.1 -1.1,-0.4C6.4,16.6 2.5,13.1 2.5,8.9C2.5,5.9 4.8,3.8 7.5,3.8c1.8,0 3.4,0.9 4.5,2.4c1.1,-1.5 2.7,-2.4 4.5,-2.4c2.7,0 5,2.1 5,5.1c0,4.2 -3.9,7.7 -8.4,11.7C12.8,20.9 12.4,21 12,21z"/>
+</vector>
