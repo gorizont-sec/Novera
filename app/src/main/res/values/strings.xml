@@ -260,7 +260,7 @@
     <string name="files_folder_hint_unset">Pilih folder untuk menyimpan cadangan ZIP dan mengimpor naskah dari ZIP.</string>
     <string name="files_folder_ok">Folder aktif: %1$s</string>
     <string name="files_pick">Pilih folder</string>
-    <string name="files_export">Cadankan ZIP</string>
+    <string name="files_export">Cadangkan ZIP</string>
     <string name="files_import">Impor ZIP</string>
     <string name="files_search_hint">Cari series, volume, season, arc, atau bab…</string>
     <string name="files_empty_body">Belum ada naskah. Buat Series dan Bab dulu; hierarki berkas akan muncul di sini.</string>
