@@ -2,9 +2,11 @@
 
 > *Build worlds. Write stories.* · Android native (Kotlin + XML) · `com.novera.app` · minSdk 24 / targetSdk 34
 
-**Versi saat ini: `0.9.37` (`versionCode 38`)** — nilai ini dibaca dari `versionName` di
+**Versi saat ini: `0.9.38` (`versionCode 39`)** — nilai ini dibaca dari `versionName` di
 [`app/build.gradle.kts`](app/build.gradle.kts). Layar **Tentang Novera** menampilkan
 `"Versi ${BuildConfig.VERSION_NAME}"`, jadi nomor versi tidak pernah di-hardcode lagi.
+
+**v0.9.38 = Sapaan otomatis yang tahu hari spesial + merindukanmu saat lama tidak dibuka.** `GreetingWorker` (WorkManager, tiap ±6 jam) jalan walau Novera tidak dibuka: tanggal Hijriah dihitung REAL-TIME dari **Umm al-Qura** bawaan Android (`HijrahChronology`; ICU fallback API 24–25), lalu mengirim notifikasi ber-ikon khas per perayaan — Tahun Baru (popper pesta), Natal (pohon), Ramadan (sabit: "selamat menjalani puasa" pagi, "selamat berbuka" sore), **Idul Fitri & Idul Adha** (masjid: "mohon maaf lahir dan batin dari Tim Novera dan Gorizont"), Tahun Baru Hijriah, Maulid, Isra Mi'raj, Kemerdekaan, Kartini, Pahlawan, Malam Tahun Baru, Tahun Baru Imlek — masing-masing SEKALI per tahun dengan variasi teks. Bila pengguna tidak membuka aplikasi 3/7/14/30 hari, Novera mengirim sapaan kerinduan (sekali per bucket). Sambutan pertama kini 3 langkah ramah. Memuat seluruh fitur v0.9.37 berikut:
 
 **v0.9.37 = Unggah gambar nyata (sampul Series/Volume, foto karakter, ikut cadangan) + notifikasi sistem
 berlogo Novera + pembersihan tombol palsu.** Pemilih foto sistem (`util/CoverImages.kt`) menyimpan
