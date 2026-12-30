@@ -235,7 +235,8 @@ class CharacterGridAdapter(private val items: List<Character>, private val onCli
     override fun getItemCount() = items.size
     override fun onBindViewHolder(h: VH, pos: Int) {
         val c = items[pos]
-        Ext.setAvatar(h.avatar, c.name, c.portrait)
+        // v0.9.37: foto karakter nyata bila ada; jika tidak kembali ke inisial berwarna.
+        if (!Ext.setAvatarPhoto(h.avatar, c.portraitPath)) Ext.setAvatar(h.avatar, c.name, c.portrait)
         h.name.text = c.name
         h.role.text = c.role
         h.meta.text = "${c.age} tahun · ${Ext.statusLabel(c.status)}"
@@ -259,7 +260,8 @@ class RosterAdapter(
     override fun getItemCount() = items.size
     override fun onBindViewHolder(h: VH, pos: Int) {
         val rc = items[pos]; val c = world.character(rc.chId) ?: return
-        Ext.setAvatar(h.avatar, c.name, c.portrait)
+        // v0.9.37: foto karakter nyata bila ada; jika tidak kembali ke inisial berwarna.
+        if (!Ext.setAvatarPhoto(h.avatar, c.portraitPath)) Ext.setAvatar(h.avatar, c.name, c.portrait)
         h.name.text = c.name
         val ver = c.versions.find { it.id == rc.verId }?.label
         h.meta.text = "Peran di Volume: ${rc.roleInVol}" + (ver?.let { " · Versi: $it" } ?: "")

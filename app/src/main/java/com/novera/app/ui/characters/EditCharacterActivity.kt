@@ -18,6 +18,9 @@ class EditCharacterActivity : AppCompatActivity() {
     private val world get() = NovelStore
     private var chid: String? = null
     private var sid = "s1"
+    /** v0.9.37: jalur foto karakter yang dipilih (null = inisial berwarna). */
+    private var pendingPortrait: String? = null
+    private lateinit var picker: com.novera.app.util.CoverImagePicker
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,7 +52,36 @@ class EditCharacterActivity : AppCompatActivity() {
                 val sts = resources.getStringArray(R.array.char_status)
                 roles.indexOfFirst { it.equals(c.role, true) }.takeIf { it >= 0 }?.let { spRole.setSelection(it) }
                 sts.indexOfFirst { it.equals(c.status, true) }.takeIf { it >= 0 }?.let { spStatus.setSelection(it) }
+                pendingPortrait = c.portraitPath
             }
+        }
+
+        // v0.9.37: foto karakter BENAR-BENAR bekerja — Photo Picker -> filesDir/covers -> pratinjau
+        // langsung -> tersimpan di portraitPath (dan ikut ke cadangan ZIP).
+        val portrait = findViewById<com.novera.app.util.CoverArt>(R.id.portraitPreview)
+        val tvHint = findViewById<android.widget.TextView>(R.id.tvPortraitHint)
+        val btnPortrait = findViewById<android.widget.Button>(R.id.btnPortrait)
+        picker = com.novera.app.util.CoverImagePicker(this, "portrait") { path ->
+            pendingPortrait = path
+            portrait.imagePath = path; portrait.invalidate()
+            refreshPortraitUi(portrait, tvHint, btnPortrait)
+        }
+        picker.restore(pendingPortrait)
+        portrait.imagePath = pendingPortrait
+        refreshPortraitUi(portrait, tvHint, btnPortrait)
+        btnPortrait.setOnClickListener {
+            if (pendingPortrait == null) { picker.pick(); return@setOnClickListener }
+            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.portrait_pick_title)
+                .setItems(arrayOf(getString(R.string.cover_pick_change), getString(R.string.cover_pick_remove))) { _, which ->
+                    if (which == 0) picker.pick() else {
+                        picker.clear(); pendingPortrait = null
+                        portrait.imagePath = null; portrait.invalidate()
+                        refreshPortraitUi(portrait, tvHint, btnPortrait)
+                    }
+                }
+                .setNegativeButton(R.string.btn_batal, null)
+                .show()
         }
 
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
@@ -74,7 +106,8 @@ class EditCharacterActivity : AppCompatActivity() {
                     goals = findViewById<EditText>(R.id.etGoals).text.toString().trim(),
                     skills = findViewById<EditText>(R.id.etSkills).text.toString().trim(),
                     notes = findViewById<EditText>(R.id.etNotes).text.toString().trim(),
-                    portrait = world.characters.size % 5
+                    portrait = world.characters.size % 5,
+                    portraitImagePath = pendingPortrait
                 )
                 Ext.toast(this, "Karakter dibuat")
             } else {
@@ -92,11 +125,20 @@ class EditCharacterActivity : AppCompatActivity() {
                     c.goals = findViewById<EditText>(R.id.etGoals).text.toString().trim()
                     c.skills = findViewById<EditText>(R.id.etSkills).text.toString().trim()
                     c.notes = findViewById<EditText>(R.id.etNotes).text.toString().trim()
+                    c.portraitPath = pendingPortrait
                     world.update(c)
                 }
                 Ext.toast(this, "Profil karakter diperbarui")
             }
             finish()
         }
+    }
+
+    private fun refreshPortraitUi(portrait: com.novera.app.util.CoverArt, tvHint: android.widget.TextView, btn: android.widget.Button) {
+        val hasPhoto = pendingPortrait != null
+        tvHint.text = getString(if (hasPhoto) R.string.portrait_set_hint else R.string.portrait_none_hint)
+        btn.text = getString(if (hasPhoto) R.string.cover_pick_change else R.string.portrait_pick)
+        portrait.title = findViewById<EditText>(R.id.etName).text.toString()
+        portrait.invalidate()
     }
 }

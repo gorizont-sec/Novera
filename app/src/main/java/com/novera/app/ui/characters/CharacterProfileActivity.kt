@@ -41,16 +41,24 @@ class CharacterProfileActivity : AppCompatActivity() {
         val box = findViewById<LinearLayout>(R.id.profileContent)
         box.removeAllViews()
 
-        // hero
+        // hero — v0.9.37: foto karakter nyata bila ada, jika tidak inisial berwarna.
         val hero = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        hero.addView(TextView(this).apply {
-            text = Ext.initials(c.name)
-            gravity = Gravity.CENTER; textSize = 24f; setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(getColor(R.color.gold_ink))
-            val bgs = intArrayOf(R.drawable.bg_avatar_0, R.drawable.bg_avatar_1, R.drawable.bg_avatar_2,
-                R.drawable.bg_avatar_3, R.drawable.bg_avatar_4)
-            setBackgroundResource(bgs[c.portrait % bgs.size])
-        }, LinearLayout.LayoutParams(dip(92), dip(92)))
+        if (c.portraitPath != null && java.io.File(c.portraitPath).exists()) {
+            hero.addView(com.novera.app.util.CoverArt(this).apply {
+                variant = c.portrait; title = c.name; imagePath = c.portraitPath
+                contentDescription = getString(R.string.cd_avatar)
+                setOnClickListener { Ext.go(this@CharacterProfileActivity, EditCharacterActivity::class.java, "chid" to c.id) }
+            }, LinearLayout.LayoutParams(dip(92), dip(92)))
+        } else {
+            hero.addView(TextView(this).apply {
+                text = Ext.initials(c.name)
+                gravity = Gravity.CENTER; textSize = 24f; setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(getColor(R.color.gold_ink))
+                val bgs = intArrayOf(R.drawable.bg_avatar_0, R.drawable.bg_avatar_1, R.drawable.bg_avatar_2,
+                    R.drawable.bg_avatar_3, R.drawable.bg_avatar_4)
+                setBackgroundResource(bgs[c.portrait % bgs.size])
+            }, LinearLayout.LayoutParams(dip(92), dip(92)))
+        }
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         col.addView(TextView(this).apply {
             text = c.name; textSize = 21f; setTypeface(android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.BOLD))

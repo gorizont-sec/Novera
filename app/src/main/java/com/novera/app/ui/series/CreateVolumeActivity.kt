@@ -24,6 +24,9 @@ class CreateVolumeActivity : AppCompatActivity() {
     private var sid = "s1"
     private var coverVariant = 0
     private var dirty = false
+    /** v0.9.37: jalur gambar sampul yang dipilih (null = gaya bawaan). */
+    private var pendingCover: String? = null
+    private lateinit var picker: com.novera.app.util.CoverImagePicker
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,7 +58,7 @@ class CreateVolumeActivity : AppCompatActivity() {
                 findViewById<TextView>(R.id.tvTitle).text = "Edit Volume"
                 btnSubmit.text = getString(R.string.btn_simpan)
                 etNo.setText(v.no.toString()); etTitle.setText(v.title); etSyn.setText(v.synopsis)
-                etNotes.setText(""); coverVariant = v.cover
+                etNotes.setText(""); coverVariant = v.cover; pendingCover = v.coverPath
                 spStatus.setSelection(statusPos(v.status))
             }
         } ?: run {
@@ -65,12 +68,24 @@ class CreateVolumeActivity : AppCompatActivity() {
 
         val preview = findViewById<com.novera.app.util.CoverArt>(R.id.coverPreview)
         preview.variant = coverVariant; preview.title = etTitle.text.toString().ifBlank { "Pratinjau" }
-        findViewById<android.widget.Button>(R.id.btnRotateCover).setOnClickListener {
+        val btnRotate = findViewById<android.widget.Button>(R.id.btnRotateCover)
+        val btnUpload = findViewById<android.widget.Button>(R.id.btnUpload)
+        // v0.9.37: unggah gambar BENAR-BENAR bekerja (Photo Picker -> filesDir/covers -> pratinjau
+        // langsung -> tersimpan di coverPath saat Simpan/Buat).
+        picker = com.novera.app.util.CoverImagePicker(this, "cover_volume") { path ->
+            pendingCover = path; dirty = true
+            preview.imagePath = path; preview.invalidate()
+            refreshCoverButtons(btnUpload, btnRotate)
+        }
+        picker.restore(pendingCover)
+        preview.imagePath = pendingCover
+        refreshCoverButtons(btnUpload, btnRotate)
+        btnRotate.setOnClickListener {
             coverVariant = (coverVariant + 1) % 4
             preview.variant = coverVariant; preview.title = etTitle.text.toString().ifBlank { "Pratinjau" }
             preview.invalidate()
         }
-        findViewById<android.widget.Button>(R.id.btnUpload).setOnClickListener { Dialogs.coverPickerInfo(this) }
+        btnUpload.setOnClickListener { onUploadClicked(btnUpload, btnRotate, preview) }
         etTitle.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) { dirty = true }
@@ -90,16 +105,42 @@ class CreateVolumeActivity : AppCompatActivity() {
                 world.volume(editId!!)?.let { v ->
                     v.no = no; v.title = title; v.synopsis = etSyn.text.toString().trim()
                     v.status = statusKey(spStatus.selectedItemPosition); v.cover = coverVariant
+                    v.coverPath = pendingCover
                     world.update(v)
                 }
                 Ext.toast(this, "Volume diperbarui")
             } else {
                 world.createVolume(sid, no, title, etSyn.text.toString().trim(),
-                    statusKey(spStatus.selectedItemPosition), coverVariant)
+                    statusKey(spStatus.selectedItemPosition), coverVariant, coverImagePath = pendingCover)
                 Ext.toast(this, "Volume dibuat")
             }
             finish()
         }
+    }
+
+    /** Belum ada gambar -> langsung pilih. Sudah ada -> tawarkan Ganti / Hapus. */
+    private fun onUploadClicked(btnUpload: android.widget.Button, btnRotate: android.widget.Button, preview: com.novera.app.util.CoverArt) {
+        if (pendingCover == null) { picker.pick(); return }
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.cover_pick_title)
+            .setItems(arrayOf(getString(R.string.cover_pick_change), getString(R.string.cover_pick_remove))) { _, which ->
+                if (which == 0) picker.pick() else {
+                    picker.clear()
+                    pendingCover = null; dirty = true
+                    preview.imagePath = null; preview.invalidate()
+                    refreshCoverButtons(btnUpload, btnRotate)
+                }
+            }
+            .setNegativeButton(R.string.btn_batal, null)
+            .show()
+    }
+
+    /** Gambar nyata diutamakan CoverArt, jadi tombol gaya bawaan dinonaktifkan sementara. */
+    private fun refreshCoverButtons(btnUpload: android.widget.Button, btnRotate: android.widget.Button) {
+        val hasImage = pendingCover != null
+        btnUpload.text = getString(if (hasImage) R.string.cover_pick_change else R.string.cover_pick)
+        btnRotate.isEnabled = !hasImage
+        btnRotate.alpha = if (hasImage) 0.45f else 1f
     }
 
     private fun exitOrClose() {

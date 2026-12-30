@@ -99,7 +99,7 @@
                         android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginTop="8dp"
                         android:text="Ganti gaya sampul"/>
                     <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp" android:text="Rasio disarankan 2:3. Unggah gambar dari perangkat belum tersedia di versi demo ini."
+                        android:layout_marginTop="8dp" android:text="Rasio disarankan 2:3. Pilih gambar dari perangkat — langsung tampil di pratinjau, tersimpan di perangkat, dan ikut ke cadangan ZIP."
                         android:textSize="11.5sp" android:textColor="@color/text_tertiary" android:lineSpacingExtra="2dp"/>
                 </LinearLayout>
             </LinearLayout>
