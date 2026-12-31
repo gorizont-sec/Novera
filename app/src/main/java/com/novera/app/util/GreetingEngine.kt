@@ -296,4 +296,39 @@ object GreetingEngine {
         icon = GreetingIcon.SPARK,
         colorKey = Greeting.GOLD
     )
+
+    // ------------------------------------------------ v0.9.39: tips & update
+
+    /** Tips menulis singkat (rotasi deterministik per hari). */
+    val TIPS: List<String> = listOf(
+        "Tulis satu kalimat pembuka yang bisa kamu baca ulang besok tanpa malu. Itu saja untuk hari ini.",
+        "Kalau buntu, pindahkan adegan ke tempat lain. Ruang baru sering membawa dialog baru.",
+        "Beri tokohmu satu kebiasaan kecil yang aneh — pembaca mengingatnya lebih lama daripada namanya.",
+        "Simpan kalimat favoritmu di Catatan. Suatu saat ia menjadi pembuka bab.",
+        "Sebelum menulis, baca ulang paragraf terakhir dengan suara keras. Telinga menemukan apa yang mata lewatkan.",
+        "Target harian boleh cuma 150 kata. Konsisten mengalahkan besar.",
+        "Hapus satu kata dari kalimat terakhirmu. Hampir selalu jadi lebih kuat."
+    )
+
+    /** Tips saat tidak ada hari spesial (sekali per hari, kunci `tip-<tanggal>`). */
+    fun tipFor(date: LocalDate): Greeting? {
+        if (date.monthValue == 1 && date.dayOfMonth == 1) return null   // hari besar: jangan bertabrakan
+        val tip = pick(TIPS, date.dayOfYear)
+        return Greeting(
+            "tip-$date",
+            "Tips menulis dari Novera",
+            "$tip\n$SIGNATURE",
+            GreetingIcon.BOOK, Greeting.CYAN
+        )
+    }
+
+    /** Notifikasi "Update tersedia" (dedupe per versi; dibangun dispatcher). */
+    fun updateAvailable(version: String, summary: String): Greeting = Greeting(
+        key = "update-$version",
+        title = "Novera $version tersedia",
+        body = if (summary.isBlank()) "Rilis baru siap diunduh — buka Novera, lalu ketuk Lihat Update.\n$SIGNATURE"
+            else "Rilis baru siap diunduh: $summary\n$SIGNATURE",
+        icon = GreetingIcon.SPARK,
+        colorKey = Greeting.GOLD
+    )
 }
