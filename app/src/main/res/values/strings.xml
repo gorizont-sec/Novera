@@ -553,4 +553,35 @@
     <string name="notif_activity_empty">Belum ada aktivitas</string>
     <string name="notif_activity_empty_sub">Sambutan, auto-backup, dan pembaruan akan tercatat di sini saat terjadi.</string>
     <string name="notif_note">Novera tidak mengirim notifikasi promosi. Semua kategori bisa dimatikan di atas; izin sistem tetap yang memutuskan apakah notifikasi boleh tampil.</string>
+    <!-- v0.9.39: kanal kategori hybrid + pengaturan lanjutan (strings yang hilang saat push terpotong) -->
+    <string name="notif_channel_greetings">Sapaan &amp; Hari Spesial</string>
+    <string name="notif_channel_greetings_desc">Sapaan hangat, hari besar, dan hari spesial dari Novera</string>
+    <string name="notif_channel_updates">Update Aplikasi</string>
+    <string name="notif_channel_updates_desc">Pengumuman versi baru Novera beserta catatan rilisnya</string>
+    <string name="notif_channel_reminders">Pengingat Menulis &amp; Kangen</string>
+    <string name="notif_channel_reminders_desc">Tips menulis harian dan sapaan kerinduan saat lama tidak dibuka</string>
+    <string name="notif_channel_announcements">Pengumuman Online</string>
+    <string name="notif_channel_announcements_desc">Pengumuman penting dari Tim Novera yang datang lewat internet</string>
+    <string name="notif_toggle_reminders">Pengingat Menulis &amp; Kangen</string>
+    <string name="notif_toggle_reminders_sub">Tips menulis harian dan sapaan kerinduan 3/7/14/30 hari</string>
+    <string name="notif_toggle_announcements">Pengumuman Online</string>
+    <string name="notif_toggle_announcements_sub">Info penting dari Tim Novera (butuh koneksi internet)</string>
+    <string name="notif_quiet_title">Jam Tenang</string>
+    <string name="notif_quiet_sub">Tahan notifikasi otomatis pada jam tenang (Tahun Baru 00:00 tetap lolos)</string>
+    <string name="notif_quiet_range">Notifikasi otomatis ditahan dari jam %1$d:00 sampai jam %2$d:00</string>
+    <string name="notif_quiet_pick_start">Pilih jam mulai tenang</string>
+    <string name="notif_quiet_pick_end">Pilih jam selesai tenang</string>
+    <string name="notif_group_tools">PERALATAN</string>
+    <string name="notif_test_button">Kirim Uji Notifikasi Lokal</string>
+    <string name="notif_test_body">Buktikan notifikasi Novera benar-benar muncul di perangkat ini</string>
+    <string name="notif_test_title">Uji Notifikasi Novera</string>
+    <string name="notif_test_done">Notifikasi uji terkirim — cek panel notifikasi!</string>
+    <string name="notif_battery_title">Ketahanan Baterai (MIUI/HyperOS/ColorOS/OneUI)</string>
+    <string name="notif_battery_sub">Izinkan autostart &amp; tanpa batasan baterai agar alarm dan sapaan tidak dibunuh sistem</string>
+    <string name="notif_fcm_status_on">Firebase Cloud Messaging aktif di build ini — pengumuman online siap diterima.</string>
+    <string name="notif_fcm_status_off">Build ini tanpa Firebase — notifikasi lokal, alarm, dan sapaan tetap berjalan penuh.</string>
+    <string name="notif_update_title">Novera %1$s tersedia!</string>
+    <string name="notif_update_body">Versi baru %1$s siap dipasang — ketuk untuk melihat apa yang baru.</string>
+    <string name="notif_update_body_summary">Versi %1$s: %2$s</string>
+    <string name="notif_update_action">Lihat Update</string>
 </resources>
