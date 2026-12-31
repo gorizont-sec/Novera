@@ -52,6 +52,13 @@ android {
         }
     }
     compileOptions {
+        // v0.9.39: util notifikasi hybrid (AlarmPlanner, GreetingEngine, HijriDates,
+        // NotificationDispatcher...) memakai java.time penuh — LocalDate, ZonedDateTime,
+        // Instant, bahkan HijrahChronology. java.time bawaan baru tersedia sejak API 26,
+        // padahal minSdk 24. Core library desugaring menjadikannya JALAN di API 24–25
+        // (bukan sekadar membisukan lint NewApi), sehingga alarm & sapaan tidak crash
+        // pada perangkat Android 7.0/7.1.
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -91,6 +98,10 @@ tasks.matching { it.name == "preBuild" }.configureEach {
 }
 
 dependencies {
+    // v0.9.39: runtime desugared java.time untuk minSdk 24 (wajib saat
+    // isCoreLibraryDesugaringEnabled = true; lihat compileOptions di atas).
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")
+
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.google.android.material:material:1.12.0")
