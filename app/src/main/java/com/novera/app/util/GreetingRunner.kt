@@ -4,8 +4,13 @@ import android.content.Context
 import java.time.LocalDate
 
 /**
- * Orkestrasi sapaan (dipisah dari Worker agar bisa dites tanpa WorkManager).
- * Mengembalikan daftar kunci yang benar-benar dikirim (untuk diuji).
+ * GreetingRunner (v0.9.39) — mengumpulkan kandidat sapaan untuk satu putaran
+ * (hari spesial / kerinduan / tips) lalu menyerahkannya ke [NotificationDispatcher]
+ * (satu jalur keputusan). Dipisah dari Worker agar dapat diuji tanpa WorkManager.
+ * Mengembalikan daftar kunci sapaan yang benar-benar dikirim.
+ *
+ * [includeTips] false secara default (hanya Worker yang mengaktifkan) agar kerinduan
+ * tidak "bersaing" dengan tips pada jalur AlarmManager.
  */
 object GreetingRunner {
 
@@ -17,30 +22,39 @@ object GreetingRunner {
         hijri: HijriDate? = runCatching { HijriDates.from(date) }.getOrNull(),
         post: (Context, Greeting) -> Unit = { c, g -> NoveraNotifications.greeting(c, g) },
         canPost: (Context) -> Boolean = { NoveraNotifications.canPost(it) && NoveraNotifications.infoEnabled(it) },
-        prefs: GreetingPrefsFacade = GreetingPrefsFacade.DEFAULT
+        prefs: GreetingPrefsFacade = GreetingPrefsFacade.DEFAULT,
+        includeTips: Boolean = false
     ): List<String> {
         if (!canPost(context)) return emptyList()
-        val sent = mutableListOf<String>()
-        // 1) Hari spesial (Masehi + Hijriah). Imlek dicek terpisah karena butuh kalender Cina.
         val special = GreetingEngine.forDate(date, hijri, hour) ?: GreetingEngine.imlek(date)
-        if (special != null && !prefs.isSent(context, special.key)) {
-            post(context, special)
-            prefs.markSent(context, special.key)
-            sent += special.key
-        }
-        // 2) Kerinduan bila lama tidak dibuka — tidak di hari spesial (jangan dua notifikasi sekaligus).
+        val candidates = mutableListOf<Greeting>()
+        special?.let { candidates += it }
         if (special == null) {
             val days = prefs.daysSinceOpen(context, nowMs)
             val nudge = GreetingEngine.nudgeFor(days, date.year)
-            if (nudge != null && !prefs.isSent(context, nudge.key) && prefs.canNudge(context, nowMs)) {
-                post(context, nudge)
-                prefs.markSent(context, nudge.key)
-                prefs.markNudged(context, nowMs)
-                sent += nudge.key
-            }
+            if (nudge != null && prefs.canNudge(context, nowMs)) candidates += nudge
+            if (nudge == null && includeTips) GreetingEngine.tipFor(date)?.let { candidates += it }
         }
-        return sent
+        if (candidates.isEmpty()) return emptyList()
+        // Prioritas: satu sapaan saja per putaran; kerinduan tidak dikirim di hari spesial.
+        val g = NotificationPolicy.pickHighest(candidates) { it.key } ?: return emptyList()
+        val dedupeKey = DedupeKeys.forGreeting(g, date.year, prefs.lastOpenDay(context, nowMs))
+        if (prefs.isSent(context, dedupeKey)) return emptyList()
+        // Jam tenang: lewati kecuali perayaan penting (Idul Fitri/Adha/Tahun Baru 00:00).
+        val quiet = if (canQuiet(context)) NoveraNotifications.quietHours(context) else QuietHours.DEFAULT.copy(enabled = false)
+        if (quiet.isQuiet(hour) && !NotificationPolicy.isCritical(g.key) && !g.key.startsWith("newyear")) return emptyList()
+        // Rate-limit: maksimal 1 sapaan otomatis per 6 jam, kecuali perayaan penting
+        // (pengiriman pertama — lastAuto masih 0 — selalu boleh).
+        val lastAuto = prefs.lastAutoSentMs(context)
+        if (lastAuto > 0L && !NotificationPolicy.isCritical(g.key) && nowMs - lastAuto < NotificationPolicy.AUTO_WINDOW_MS) return emptyList()
+        post(context, g)
+        prefs.markSent(context, dedupeKey)
+        prefs.markAutoSent(context, nowMs)
+        return listOf(g.key)
     }
+
+    /** Jalur tes menyuntik `canPost`; pengaturan jam tenang dibaca hanya bila tersedia (bukan tes). */
+    private fun canQuiet(context: Context): Boolean = runCatching { NoveraNotifications.quietHours(context); true }.getOrDefault(false)
 }
 
 /** Lapisan tipis atas [GreetingPrefs] agar runner dapat diuji dengan implementasi palsu. */
@@ -50,6 +64,10 @@ interface GreetingPrefsFacade {
     fun daysSinceOpen(ctx: Context, nowMs: Long): Long
     fun canNudge(ctx: Context, nowMs: Long): Boolean
     fun markNudged(ctx: Context, nowMs: Long)
+    /** v0.9.39: hari (epoch/86_400_000) terakhir aplikasi dibuka — untuk kunci `miss_you:<bucket>:<day>`. */
+    fun lastOpenDay(ctx: Context, nowMs: Long): Long = 0L
+    fun lastAutoSentMs(ctx: Context): Long = 0L
+    fun markAutoSent(ctx: Context, nowMs: Long) {}
 
     companion object {
         val DEFAULT: GreetingPrefsFacade = object : GreetingPrefsFacade {
@@ -58,6 +76,9 @@ interface GreetingPrefsFacade {
             override fun daysSinceOpen(ctx: Context, nowMs: Long) = GreetingPrefs.daysSinceOpen(ctx, nowMs)
             override fun canNudge(ctx: Context, nowMs: Long) = GreetingPrefs.canNudge(ctx, nowMs)
             override fun markNudged(ctx: Context, nowMs: Long) = GreetingPrefs.markNudged(ctx, nowMs)
+            override fun lastOpenDay(ctx: Context, nowMs: Long) = GreetingPrefs.lastOpenMs(ctx) / 86_400_000L
+            override fun lastAutoSentMs(ctx: Context) = com.novera.app.util.NotificationDedupeStoreBridge.lastAutoSentMs(ctx)
+            override fun markAutoSent(ctx: Context, nowMs: Long) = com.novera.app.util.NotificationDedupeStoreBridge.markAutoSent(ctx, nowMs)
         }
     }
 }
