@@ -2,9 +2,31 @@
 
 > *Build worlds. Write stories.* · Android native (Kotlin + XML) · `com.novera.app` · minSdk 24 / targetSdk 34
 
-**Versi saat ini: `0.9.38` (`versionCode 39`)** — nilai ini dibaca dari `versionName` di
+**Versi saat ini: `0.9.39` (`versionCode 40`)** — nilai ini dibaca dari `versionName` di
 [`app/build.gradle.kts`](app/build.gradle.kts). Layar **Tentang Novera** menampilkan
 `"Versi ${BuildConfig.VERSION_NAME}"`, jadi nomor versi tidak pernah di-hardcode lagi.
+
+**v0.9.39 = Sistem notifikasi hybrid tersatukan (WorkManager + AlarmManager + FCM Topics).**
+Semua notifikasi kini mengalir ke satu pintu — `util/NotificationDispatcher` — dengan satu
+gudang dedupe (`util/NotificationDedupeStore`): tidak ada notifikasi ganda lintas jalur.
+AlarmManager (`setAndAllowWhileIdle`, **tanpa izin exact alarm**) menjaga momen yang
+waktunya pasti — Tahun Baru 1 Januari 00:00 (menembus Jam Tenang), Ramadan 07:00 & 17:30
+("selamat menjalani puasa" / "selamat berbuka"), Idul Fitri & Idul Adha 07:00 — tanggalnya
+dihitung Hijriah **Umm al-Qura** real-time, dan seluruh jadwal disusun ulang otomatis saat
+perangkat boot, aplikasi diperbarui, zona waktu berubah, atau jam diatur ulang
+(`AlarmReceiver` berantai + `BootAndUpdateReceiver`). WorkManager (`GreetingWorker` ±6 jam)
+tetap mengirim sapaan kerinduan 3/7/14/30 hari, tips menulis harian, dan kini juga
+**cek update GitHub Releases** (hanya versi lebih baru, ringkasan APA YANG BARU maksimal
+120 karakter, satu versi = satu notifikasi). **FCM Topics** (`novera_all` /
+`novera_updates` / `novera_greetings`) opsional untuk pengumuman online: parser tahan
+payload rusak, update lama diabaikan (`silent_if_same_version`), pesan `urgent` boleh
+menembus Jam Tenang — dan tanpa `google-services.json` semuanya no-op yang aman.
+Prioritas sopan saat tabrakan: **Idul Fitri > Idul Adha > Ramadan > Hari Besar > Update >
+Kerinduan > Tips**; Jam Tenang 22:00–06:00; maksimal satu sapaan otomatis per sesi 6 jam.
+Layar Notifikasi jadi pusat kendali nyata: status izin Android 13+, 4 saklar kategori
+(sinkron topic FCM), Jam Tenang + pemilih jam, tombol **Uji Notifikasi Lokal** yang
+benar-benar menyalakan notifikasi, info Ketahanan Baterai (MIUI/HyperOS/ColorOS/OneUI),
+dan status Firebase jujur. Memuat seluruh fitur v0.9.38 berikut:
 
 **v0.9.38 = Sapaan otomatis yang tahu hari spesial + merindukanmu saat lama tidak dibuka.** `GreetingWorker` (WorkManager, tiap ±6 jam) jalan walau Novera tidak dibuka: tanggal Hijriah dihitung REAL-TIME dari **Umm al-Qura** bawaan Android (`HijrahChronology`; ICU fallback API 24–25), lalu mengirim notifikasi ber-ikon khas per perayaan — Tahun Baru (popper pesta), Natal (pohon), Ramadan (sabit: "selamat menjalani puasa" pagi, "selamat berbuka" sore), **Idul Fitri & Idul Adha** (masjid: "mohon maaf lahir dan batin dari Tim Novera dan Gorizont"), Tahun Baru Hijriah, Maulid, Isra Mi'raj, Kemerdekaan, Kartini, Pahlawan, Malam Tahun Baru, Tahun Baru Imlek — masing-masing SEKALI per tahun dengan variasi teks. Bila pengguna tidak membuka aplikasi 3/7/14/30 hari, Novera mengirim sapaan kerinduan (sekali per bucket). Sambutan pertama kini 3 langkah ramah. Memuat seluruh fitur v0.9.37 berikut:
 
@@ -173,8 +195,9 @@ kini membuka chip sumber sesuai asal lagu. Semua tanpa API key, HTTPS saja. Dyna
 M3 Expressive, dan semua fitur lama tidak diubah. Lihat RELEASE_NOTES_v0.9.27.md.
 (Fitur v0.9.26: `RELEASE_NOTES_v0.9.26.md`.)
 
-Angka aktual: **194 berkas Kotlin, 48 berkas tes (336 tes JVM), 117 layout,
-187 drawable, 61 activity (21 layar Music), 1 MediaSessionService, 1 update download
+Angka aktual: **211 berkas Kotlin, 54 berkas tes (382 tes JVM), 117 layout,
+187 drawable, 61 activity (21 layar Music), 1 MediaSessionService,
+1 NoveraFirebaseMessagingService (FCM, opsional), 1 update download
 service, 1 FileProvider.**
 Build, tes JVM, lint, dan 5 audit statis terverifikasi di VM. Uji perangkat belum dijalankan —
 lihat [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
@@ -190,6 +213,7 @@ Dokumentasi: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
 | Novel: Volume / Season / Arc / Bab | Tersimpan di **Room** (`NovelStore`, SATU ID domain=Room sejak v0.9.35); layar reaktif — item baru & hasil restore langsung tampil |
 | Editor | Autosave serial + debounce + anti-timpa versi + retry otomatis; tombol ✓ simpan-keluar + dialog "Simpan perubahan sebelum keluar?" 3 pilihan (v0.9.35) |
 | Statistik & Kata v0.9.20 | 3 sub-tab (Tren / Distribusi / Bahasa) + pemilih 4 mode hitung; `WordCountEngine` & `LanguageEngine` offline berjalan di `Dispatchers.Default` |
+| Notifikasi hybrid v0.9.39 | Tiga jalur (WorkManager ±6 jam, AlarmManager, FCM Topics opsional) → satu `NotificationDispatcher` + dedupe terpusat (`NotificationDedupeStore`); Tahun Baru 00:00, Ramadan 07:00/17:30, Idul Fitri & Idul Adha 07:00 lewat `setAndAllowWhileIdle` **tanpa izin exact**, rantai otomatis + susun ulang saat boot/update/zona waktu/jam diubah; prioritas Idul Fitri > Idul Adha > Ramadan > Hari Besar > Update > Kerinduan; Jam Tenang 22:00–06:00 (Tahun Baru & FCM `urgent` dikecualikan); layar Notifikasi: izin Android 13+, 4 saklar kategori (sinkron topic FCM), jam tenang, tombol uji nyata, info baterai OEM |
 | Cadangan ZIP v0.9.35 | ZIP atomik `NoveraBackup_*_auto/manual.zip` ke folder SAF (manifest lossless + naskah .txt + gambar sampul/potret); auto-backup WorkManager 15 mnt…Mingguan; retensi hanya `*_auto.zip`; dialog "Cadangan ditemukan" + restore dengan progres; fallback arsip lama |
 | Manajemen Berkas v0.9.35 | Tab Naskah (pohon berikon + breadcrumb + pencarian + sortir 5 mode) & tab Cadangan (ZIP AUTO/MANUAL: Restore/Inspect/Share/Delete); kartu status folder + izin; Export ZIP/TXT per item; Move to Trash |
 | Riwayat v0.9.23 | 60 perubahan terakhir dari Room (bab, catatan, Series), dikelompokkan Hari ini / Kemarin / Minggu ini / Lebih lama; ketuk untuk membuka item |
@@ -208,7 +232,7 @@ Dokumentasi: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
 | UI & Animasi M3 Expressive v0.9.14 | Scroll elastis semua daftar (stretch native API 31+ / bounce spring di bawahnya), tombol jelly (scale 0.92 + spring balik + haptic + morph pil), collapsing header, transisi fade-through tema, mini player → Now Playing shared element + geser-atas, tarik-ke-bawah tutup + spring snap, jelly di semua bottom sheet, tarik-tepi memanjang + pantulan jelly v0.9.14 — Dynamic Bar & semua fitur lama utuh; reduced motion dihormati |
 | Perpustakaan perangkat | Pemindaian MediaStore + rekonsiliasi indeks |
 | Ikon resmi & splash | Adaptive icon + animasi splash 4 fase (2.500 ms) + video sinematik `novera_splash.mp4` |
-| Pembaruan otomatis (v0.9.10) | Deteksi versi terbaru dari GitHub Releases saat aplikasi dibuka; dialog "Update Tersedia" (Saat ini → Baru) + ringkasan **APA YANG BARU** dari catatan rilis (bisa digulir, v0.9.16) → tombol **Unduh** → progres bergelombang + loader ∞ + MB/persen → langsung pasang APK |
+| Pembaruan otomatis (v0.9.10) | Deteksi versi terbaru dari GitHub Releases saat aplikasi dibuka; dialog "Update Tersedia" (Saat ini → Baru) + ringkasan **APA YANG BARU** dari catatan rilis (bisa digulir, v0.9.16) → tombol **Unduh** → progres bergelombang + loader ∞ + MB/persen → langsung pasang APK; sejak v0.9.39 worker juga mengirim **notifikasi update** (sekali per versi, tombol "Lihat Update" membuka dialog langsung) |
 | Infinity Loader | Lemniskat Gerono global + pull-to-refresh `InfinityRefreshLayout` yang sadar nested scroll |
 | Keamanan | `allowBackup=false`, aturan ekstraksi data, HTTPS saja, validasi extras Intent, batas ukuran respons |
 | Login, Google Drive, import/export berkas | **Simulasi** (tombol menampilkan dialog) — belum tersambung ke layanan nyata |
@@ -220,7 +244,8 @@ Dokumentasi: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
 | Resource linking, compile Kotlin, APK debug | Lolos di CI (build asli, bukan hanya heuristik) |
 | Crash awal (`SeriesAdapter`), NPE Library, `ivPin` | Diperbaiki; perlu uji ulang di perangkat |
 | Lint | 0 error, 1360 warning (triase di handoff) |
-| Unit test JVM | 336 tes, 0 gagal (termasuk 9 tes spring v0.9.14, 6 tes gelombang v0.9.15, 5 tes sleep timer v0.9.17, 24 tes hitung kata & bahasa v0.9.19, 9 tes laporan statistik v0.9.20, 6 tes format ZIP v0.9.21, 5 tes FAQ v0.9.22, 8 tes Riwayat v0.9.23, 1 tes Tempat Sampah catatan v0.9.24, 2 tes tombol hapus di daftar Catatan v0.9.25, 12 tes ekstensi musik v0.9.27, 4 tes ranking pencarian v0.9.29, +18 tes v0.9.33: Two-Pass bahasa, snapshot harian, jadwal recap, +21 tes v0.9.34: kelayakan periode Recap & geometri donut, +13 tes v0.9.35: round-trip cadangan ZIP, retensi tanpa menyentuh manual, bus reaktif, anti-timpa & retry autosave) |
+| Unit test JVM | 382 tes, 0 gagal (termasuk 9 tes spring v0.9.14, 6 tes gelombang v0.9.15, 5 tes sleep timer v0.9.17, 24 tes hitung kata & bahasa v0.9.19, 9 tes laporan statistik v0.9.20, 6 tes format ZIP v0.9.21, 5 tes FAQ v0.9.22, 8 tes Riwayat v0.9.23, 1 tes Tempat Sampah catatan v0.9.24, 2 tes tombol hapus di daftar Catatan v0.9.25, 12 tes ekstensi musik v0.9.27, 4 tes ranking pencarian v0.9.29, +18 tes v0.9.33: Two-Pass bahasa, snapshot harian, jadwal recap, +21 tes v0.9.34: kelayakan periode Recap & geometri donut, +13 tes v0.9.35: round-trip cadangan ZIP, retensi tanpa menyentuh manual, bus reaktif, anti-timpa & retry autosave, +22 tes v0.9.38: sapaan hari spesial Masehi & Hijriah Umm al-Qura, kerinduan, +24 tes v0.9.39: dedupe terpusat lintas jalur, AlarmPlanner Tahun Baru/Ramadan/Idul + jam tenang deterministik, filter update semver, parser payload FCM tahan rusak) |
+| Notifikasi hybrid v0.9.39 | Aktif: WorkManager + AlarmManager berantai (susun ulang otomatis saat boot/update/zona waktu/jam diubah); FCM Topics opsional — no-op aman tanpa `google-services.json`; layar Notifikasi = pusat kendali nyata |
 | Audit statis `tools/` | LULUS (static 0 blocker, member 0, unresolved 0, room 9/9, UI 15/15) |
 | Pembaruan dalam aplikasi | Aktif (v0.9.10): cek otomatis di `MainActivity`; dialog menampilkan catatan rilis dari body GitHub Release; unduhan ke `filesDir/updates` + pasang via FileProvider; rilis otomatis `release.yml` |
 | APK menimpa versi lama | Keystore debug tetap; **uninstall sekali** saat pemasangan pertama |
@@ -243,10 +268,45 @@ membaca `versionName`, membangun APK release (ditandatangani keystore debug teta
 GitHub Release **final** dengan aset `Novera-v<versi>.apk` bila tag tersebut belum ada —
 idempoten. Aset inilah yang diunduh fitur pembaruan otomatis di dalam aplikasi.
 
-### 3) Android Studio
+### 3) Firebase opsional (untuk pemilik repo & fork)
+Novera berjalan penuh **tanpa Firebase**: `google-services.json` tidak pernah di-commit
+(dijaga `.gitignore`) dan plugin `com.google.gms.google-services` hanya aktif bila berkasnya
+ada (kondisional di `app/build.gradle.kts`). Untuk mengaktifkan notifikasi online
+(FCM Topics `novera_all`, `novera_updates`, `novera_greetings`):
+
+1. Buat proyek di [Firebase Console](https://console.firebase.google.com) → tambahkan aplikasi
+   Android dengan package **`com.novera.app`**.
+2. Unduh `google-services.json`, lalu encode: `base64 -w0 google-services.json`.
+3. GitHub → **Settings → Secrets and variables → Actions → New repository secret** →
+   nama `GOOGLE_SERVICES_JSON_BASE64`, isi hasil encode.
+4. Tempel langkah berikut ke `.github/workflows/android-ci.yml` **dan** `.github/workflows/release.yml`,
+   tepat setelah langkah *Checkout* (token App GitHub integrasi belum punya izin Workflows,
+   jadi berkas workflow ditempel manual sekali — pola yang sama dipakai `release.yml` sejak
+   v0.9.9; untuk build lokal cukup taruh berkasnya di `app/`):
+
+```yaml
+      - name: Firebase opsional (google-services.json dari secret)
+        env:
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        shell: bash
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON_B64" ]; then
+            echo "$GOOGLE_SERVICES_JSON_B64" | base64 -d > app/google-services.json
+            echo "google-services.json ditulis dari secret ($(stat -c %s app/google-services.json) byte)."
+          else
+            echo "Secret tidak diatur - lanjut TANPA Firebase (plugin google-services dilewati)."
+          fi
+```
+
+5. Aktifkan **Cloud Messaging** di Console lalu kirim pesan tes ke topic `novera_all`.
+   Payload data opsional: `notif_id`, `category` (greetings/updates/reminders/announcements),
+   `title`, `body`, `icon_key`, `version_tag`, `deep_link`, `silent_if_same_version`,
+   `urgent`. Tanpa secret, CI & Release tetap hijau tanpa Firebase.
+
+### 4) Android Studio
 `File → Open` → pilih folder ini → tunggu sync (AGP 8.5.2, Gradle 8.7, JDK 17) → Run pada perangkat/emulator Android 7.0+.
 
-### 4) Termux (catatan jujur)
+### 5) Termux (catatan jujur)
 Termux cocok untuk edit, `git`, dan pemeriksaan statis. **Build APK lokal di Termux tidak dijamin**
 (binary `aapt2` x86_64 dari Maven tidak berjalan di ARM). Gunakan GitHub Actions untuk build.
 
@@ -274,15 +334,16 @@ Heuristik tanpa compiler; dijalankan otomatis (informatif) di awal CI. **Bukan p
 │   └── src/
 │       ├── main/
 │       │   ├── AndroidManifest.xml    # 61 <activity>, allowBackup=false, cleartext ditolak
-│       │   ├── java/com/novera/app/   # 194 file Kotlin
+│       │   ├── java/com/novera/app/   # 211 file Kotlin
 │       │   │   ├── NoveraApp.kt       # tema DayNight, container DI lazy, MusicOverlay, MotionFx, BackupPrefs + jadwal auto-backup
 │       │   │   ├── data/              # model, mock, db/ (Room v3: + kolom catatan di trash_entry), prefs/ (DataStore), repository/, di/, StatsHistoryStore
 │       │   │   ├── media/             # NoveraMediaService (Media3 MediaSessionService)
-│       │   │   ├── util/              # Ext, States, WordCountEngine, LanguageEngine (Two-Pass), StatsReport, RecapManager, UsageTracker, StoreBus (reaktivitas), NoveraBackup + BackupRunner + BackupPrefs + BackupWorker + BackupScheduler (cadangan ZIP), Music*, Motion* (MotionCurves/Jelly/ElasticScroll/CollapseHeader/MotionFx), QueueDiff, IntentExtras, Dialogs, AppUpdate, NoveraFileProvider
+│       │   │   ├── push/              # NoveraFirebaseMessagingService + TopicSubscriber (FCM Topics, opsional & aman tanpa Firebase)
+│       │   │   ├── util/              # Ext, States, WordCountEngine, LanguageEngine (Two-Pass), StatsReport, RecapManager, UsageTracker, StoreBus (reaktivitas), NoveraBackup + BackupRunner + BackupPrefs + BackupWorker + BackupScheduler (cadangan ZIP), NotificationDispatcher + NotificationDedupeStore + AlarmPlanner + AlarmScheduler + AlarmReceiver + BootAndUpdateReceiver + UpdateNotificationFilter + FcmPayload (notifikasi hybrid v0.9.39), GreetingWorker/GreetingRunner/GreetingEngine/GreetingPrefs/HijriDates (sapaan v0.9.38), Music*, Motion* (MotionCurves/Jelly/ElasticScroll/CollapseHeader/MotionFx), QueueDiff, IntentExtras, Dialogs, AppUpdate, NoveraFileProvider
 │       │   │   └── ui/                # adapters, auth, characters, discover, editor, files, history, main,
 │       │   │                          # notes, series, settings, stats (+4 chart & Recap), timeline, tools, trash, world, music
 │       │   └── res/                   # 117 layout, 187 drawable, anim, menu, mipmap, color, values, xml
-│       ├── test/                      # 48 berkas tes JVM (336 tes; Room/DataStore via Robolectric)
+│       ├── test/                      # 54 berkas tes JVM (382 tes; Room/DataStore via Robolectric)
 │       └── androidTest/               # LibraryFlowTest (Espresso, manual)
 ├── docs/                              # handoff PDF, master prompt, SCREEN_MAP, DATA_MODEL, TEST_PLAN
 ├── gradle/wrapper/gradle-wrapper.properties           # Gradle 8.7 (JAR dibuat workflow)
@@ -292,7 +353,8 @@ Heuristik tanpa compiler; dijalankan otomatis (informatif) di awal CI. **Bukan p
 ```
 
 Komponen: **61 Activity** terdaftar di Manifest + **9 Fragment** Music M3 (Beranda, Koleksi, Repo, Telusuri, Setelan) + **4 Fragment** novel (Home, Library, Planning, Settings)
-+ 1 base class abstrak (`SimpleSettingsActivity`, induk 6 layar pengaturan).
++ 1 base class abstrak (`SimpleSettingsActivity`, induk 6 layar pengaturan)
++ **1 NoveraFirebaseMessagingService** (FCM Topics v0.9.39).
 
 ## Dokumen acuan
 - Desain/produk: [`docs/Novera_Design_Handoff.pdf`](docs/Novera_Design_Handoff.pdf) (spesifikasi layar A–AC, design system, user flow).
@@ -305,5 +367,5 @@ Komponen: **61 Activity** terdaftar di Manifest + **9 Fragment** Music M3 (Beran
 4. String UI baru wajib di `strings.xml`.
 5. Hapus Arc/Season **tidak** menghapus Bab. Hapus karakter dari roster Volume **tidak** menghapus profil global.
 6. Tindakan destruktif selalu lewat `Dialogs.confirm` dengan penjelasan dampak.
-7. Jangan menyimpan kredensial/keystore di repo (lihat `.gitignore`).
+7. Jangan menyimpan kredensial/keystore di repo (lihat `.gitignore`); `google-services.json` juga tidak pernah di-commit.
 8. Nomor versi hanya di `app/build.gradle.kts`; UI membacanya lewat `BuildConfig`.
