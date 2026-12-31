@@ -130,6 +130,12 @@ dependencies {
     // Tes instrumentasi (UI) — dijalankan di emulator lewat workflow manual 'Android instrumented tests'.
     androidTestImplementation("androidx.test.ext:junit:1.1.5")
     androidTestImplementation("androidx.test:core:1.5.0")
-    androidTestImplementation("androidx.test:espresso:espresso-core:3.5.1")
+    // Group yang benar = androidx.test.espresso. Commit bump v0.9.39 (33850f9) salah
+    // mengubahnya menjadi "androidx.test:espresso:espresso-core" (artifact tidak ada
+    // di Maven Central/Google) sehingga resolve debugAndroidTestCompileClasspath gagal
+    // dan Android CI run #245 merah pada langkah assembleDebugAndroidTest / lintDebug,
+    // sementara Release (hanya assembleRelease) tetap hijau. Dikembalikan persis
+    // seperti v0.9.38 yang CI-nya hijau.
+    androidTestImplementation("androidx.test.espresso:espresso-core:3.5.1")
     androidTestImplementation("androidx.room:room-testing:2.6.1")
 }
