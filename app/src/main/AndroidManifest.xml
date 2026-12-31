@@ -22,6 +22,9 @@
          di Android 13+ (bila ditolak, unduhan tetap jalan tanpa notifikasi). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- v0.9.39: jadwal ulang alarm sapaan setelah reboot/pembaruan/perubahan zona waktu.
+         TIDAK memakai SCHEDULE_EXACT_ALARM/USE_EXACT_ALARM (setAndAllowWhileIdle cukup). -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- M1/C: Auto Backup OS DIMATIKAN secara sadar. Naskah adalah data privat;
          backup/restore akan dibangun eksplisit dan terverifikasi di milestone Backup.
@@ -103,6 +106,24 @@
             android:name=".ui.main.UpdateInstallActivity"
             android:exported="false"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- v0.9.39: alarm sapaan (rantai) + boot/update/zona-waktu → jadwal ulang. -->
+        <receiver android:name=".util.AlarmReceiver" android:exported="false" />
+        <receiver android:name=".util.BootAndUpdateReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+            </intent-filter>
+        </receiver>
+
+        <!-- v0.9.39: FCM Topics (opsional — hanya aktif bila google-services.json ada saat build). -->
+        <service android:name=".push.NoveraFirebaseMessagingService" android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
 
         <!-- M6: satu engine pemutaran. exported=false — hanya aplikasi ini yang mengontrol. -->
         <service

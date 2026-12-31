@@ -3,6 +3,12 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("com.google.devtools.ksp")
 }
+// v0.9.39: Firebase OPSIONAL. google-services.json TIDAK PERNAH di-commit (lihat .gitignore);
+// plugin hanya diterapkan bila berkas ada lokal (atau ditulis CI dari secret
+// GOOGLE_SERVICES_JSON_BASE64). Build fork tanpa Firebase tetap sukses & lolos semua tes.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
 
 android {
     namespace = "com.novera.app"
@@ -104,6 +110,9 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.9.1")
     // Identitas visual: AndroidX SplashScreen API untuk SplashActivity.
     implementation("androidx.core:core-splashscreen:1.0.1")
+    // v0.9.39: FCM Topics (notifikasi online real-time). Aman tanpa google-services.json:
+    // TopicSubscriber & NoveraFirebaseMessagingService memakai try/catch penuh.
+    implementation("com.google.firebase:firebase-messaging:24.0.1")
 
     // M6 — Media3: satu engine pemutaran (ExoPlayer) + MediaSessionService + kontrol UI.
     implementation("androidx.media3:media3-exoplayer:1.4.1")
