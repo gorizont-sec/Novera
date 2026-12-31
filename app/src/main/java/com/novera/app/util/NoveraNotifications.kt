@@ -41,17 +41,30 @@ object NoveraNotifications {
 
     const val CHANNEL_INFO = "novera_info"
     const val CHANNEL_BACKUP = "novera_backup"
+    // v0.9.39: kanal per kategori (nama ramah; kanal lama tetap terdaftar agar preferensi pengguna lama aman).
+    const val CHANNEL_GREETINGS = "novera_greetings"
+    const val CHANNEL_UPDATES = "novera_updates"
+    const val CHANNEL_REMINDERS = "novera_reminders"
+    const val CHANNEL_ANNOUNCEMENTS = "novera_announcements"
     const val ID_WELCOME = 4301
     const val ID_BACKUP_OK = 4302
     const val ID_BACKUP_FAIL = 4303
     /** v0.9.38: notifikasi sapaan hari spesial + kerinduan (id stabil per kunci). */
     const val ID_GREETING_BASE = 4400
     const val ID_NUDGE = 4450
+    const val ID_UPDATES = 4500
+    const val ID_FCM_BASE = 4600
+    const val ID_TEST = 4700
 
     private const val PREFS = "novera_notifications"
     private const val KEY_INFO = "info_enabled"
     private const val KEY_BACKUP = "backup_enabled"
     private const val KEY_UPDATES = "updates_enabled"
+    private const val KEY_REMINDERS = "reminders_enabled"
+    private const val KEY_ANNOUNCEMENTS = "announcements_enabled"
+    private const val KEY_QUIET_EN = "quiet_enabled"
+    private const val KEY_QUIET_START = "quiet_start"
+    private const val KEY_QUIET_END = "quiet_end"
     private const val KEY_WELCOME = "welcome_shown"
     private const val KEY_LOG = "activity_log"
     private const val LOG_MAX = 20
@@ -64,6 +77,20 @@ object NoveraNotifications {
     fun setInfoEnabled(ctx: Context, v: Boolean) = prefs(ctx).edit().putBoolean(KEY_INFO, v).apply()
     fun setBackupEnabled(ctx: Context, v: Boolean) = prefs(ctx).edit().putBoolean(KEY_BACKUP, v).apply()
     fun setUpdatesEnabled(ctx: Context, v: Boolean) = prefs(ctx).edit().putBoolean(KEY_UPDATES, v).apply()
+    /** v0.9.39: "Sapaan & Hari Spesial" = saklar info lama (kompatibel dengan v0.9.37–38). */
+    fun greetingsEnabled(ctx: Context) = infoEnabled(ctx)
+    fun setGreetingsEnabled(ctx: Context, v: Boolean) = setInfoEnabled(ctx, v)
+    fun remindersEnabled(ctx: Context) = prefs(ctx).getBoolean(KEY_REMINDERS, true)
+    fun setRemindersEnabled(ctx: Context, v: Boolean) = prefs(ctx).edit().putBoolean(KEY_REMINDERS, v).apply()
+    fun announcementsEnabled(ctx: Context) = prefs(ctx).getBoolean(KEY_ANNOUNCEMENTS, true)
+    fun setAnnouncementsEnabled(ctx: Context, v: Boolean) = prefs(ctx).edit().putBoolean(KEY_ANNOUNCEMENTS, v).apply()
+    fun quietEnabled(ctx: Context) = prefs(ctx).getBoolean(KEY_QUIET_EN, true)
+    fun setQuietEnabled(ctx: Context, v: Boolean) = prefs(ctx).edit().putBoolean(KEY_QUIET_EN, v).apply()
+    fun quietStart(ctx: Context) = prefs(ctx).getInt(KEY_QUIET_START, 22)
+    fun quietEnd(ctx: Context) = prefs(ctx).getInt(KEY_QUIET_END, 6)
+    fun setQuietRange(ctx: Context, start: Int, end: Int) = prefs(ctx).edit().putInt(KEY_QUIET_START, start).putInt(KEY_QUIET_END, end).apply()
+    /** Jam tenang aktif dari pengaturan (default 22:00–06:00). */
+    fun quietHours(ctx: Context) = QuietHours(quietEnabled(ctx), quietStart(ctx), quietEnd(ctx))
 
     fun ensureChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -78,6 +105,17 @@ object NoveraNotifications {
             ch.description = context.getString(R.string.notif_channel_backup_desc)
             nm.createNotificationChannel(ch)
         }
+        // v0.9.39: empat kanal kategori.
+        fun channel(id: String, name: Int, desc: Int, importance: Int) {
+            if (nm.getNotificationChannel(id) != null) return
+            val ch = NotificationChannel(id, context.getString(name), importance)
+            ch.description = context.getString(desc)
+            nm.createNotificationChannel(ch)
+        }
+        channel(CHANNEL_GREETINGS, R.string.notif_channel_greetings, R.string.notif_channel_greetings_desc, NotificationManager.IMPORTANCE_DEFAULT)
+        channel(CHANNEL_UPDATES, R.string.notif_channel_updates, R.string.notif_channel_updates_desc, NotificationManager.IMPORTANCE_DEFAULT)
+        channel(CHANNEL_REMINDERS, R.string.notif_channel_reminders, R.string.notif_channel_reminders_desc, NotificationManager.IMPORTANCE_LOW)
+        channel(CHANNEL_ANNOUNCEMENTS, R.string.notif_channel_announcements, R.string.notif_channel_announcements_desc, NotificationManager.IMPORTANCE_DEFAULT)
     }
 
     /** Izin notifikasi aktif (Android 13+) dan tidak dimatikan pengguna di sistem. */
@@ -157,11 +195,20 @@ object NoveraNotifications {
      * Kirim sapaan (hari spesial / kerinduan / sambutan) dengan ikon khas perayaan.
      * Id stabil per kunci supaya sapaan yang sama tidak menumpuk.
      */
+    /** Kanal untuk sebuah sapaan (kerinduan/tips → REMINDERS, update → UPDATES, lainnya → GREETINGS). */
+    fun channelFor(key: String): String = when {
+        key.startsWith("miss-") || key.startsWith("tip-") -> CHANNEL_REMINDERS
+        key.startsWith("update-") -> CHANNEL_UPDATES
+        else -> CHANNEL_GREETINGS
+    }
+
     fun greeting(context: Context, g: Greeting) {
-        if (!infoEnabled(context)) return
+        if (!infoEnabled(context) && !g.key.startsWith("update-")) return
+        if (!remindersEnabled(context) && (g.key.startsWith("miss-") || g.key.startsWith("tip-"))) return
+        if (g.key.startsWith("update-") && !updatesEnabled(context)) return
         log(context, g.title, g.body)
         val id = if (g.key.startsWith("miss-")) ID_NUDGE else ID_GREETING_BASE + (g.key.hashCode() % 400 + 400) % 400
-        val n = NotificationCompat.Builder(context, CHANNEL_INFO)
+        val n = NotificationCompat.Builder(context, channelFor(g.key))
             .setSmallIcon(iconResFor(g.icon))
             .setLargeIcon(largeIconFor(context, g.icon, g.colorKey))
             .setColor(colorFor(context, g.colorKey))
@@ -261,5 +308,84 @@ object NoveraNotifications {
         log(context, title, body)
         if (!backupEnabled(context)) return
         post(context, ID_BACKUP_FAIL, base(context, CHANNEL_BACKUP, title, body).build())
+    }
+
+    // ------------------------------------------------ v0.9.39: update, FCM, uji
+
+    private fun openUpdates(context: Context): PendingIntent = PendingIntent.getActivity(
+        context, 12,
+        Intent(context, MainActivity::class.java)
+            .putExtra("open_updates", true)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+    )
+
+    /** Notifikasi "Update tersedia" dengan tombol Lihat Update (membuka dialog update di aplikasi). */
+    fun updateAvailable(context: Context, version: String, summary: String) {
+        val title = context.getString(R.string.notif_update_title, version)
+        val body = if (summary.isBlank()) context.getString(R.string.notif_update_body, version)
+            else context.getString(R.string.notif_update_body_summary, version, summary)
+        log(context, title, body)
+        val n = NotificationCompat.Builder(context, CHANNEL_UPDATES)
+            .setSmallIcon(R.drawable.ic_stat_spark)
+            .setLargeIcon(largeIconFor(context, GreetingIcon.SPARK, Greeting.GOLD))
+            .setColor(ContextCompat.getColor(context, R.color.gold))
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentIntent(openUpdates(context))
+            .addAction(0, context.getString(R.string.notif_update_action), openUpdates(context))
+            .setAutoCancel(true)
+            .build()
+        post(context, ID_UPDATES, n)
+    }
+
+    /** Pengumuman dari FCM: kategori → kanal; ikon dari payload; deep-link bila ada. */
+    fun announcement(context: Context, p: FcmPayload) {
+        val channel = when {
+            p.isUpdate -> CHANNEL_UPDATES
+            p.category.equals(FcmPayloadParser.CATEGORY_REMINDER, ignoreCase = true) -> CHANNEL_REMINDERS
+            p.category.equals(FcmPayloadParser.CATEGORY_GREETING, ignoreCase = true) -> CHANNEL_GREETINGS
+            else -> CHANNEL_ANNOUNCEMENTS
+        }
+        log(context, p.title, p.body)
+        val intent = if (p.isUpdate || p.deepLink.equals("updates", ignoreCase = true)) {
+            Intent(context, MainActivity::class.java).putExtra("open_updates", true)
+        } else {
+            Intent(context, MainActivity::class.java)
+        }
+        val pi = PendingIntent.getActivity(context, 13,
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val colorKey = if (p.isUpdate) Greeting.GOLD else Greeting.CYAN
+        val n = NotificationCompat.Builder(context, channel)
+            .setSmallIcon(iconResFor(p.icon))
+            .setLargeIcon(largeIconFor(context, p.icon, colorKey))
+            .setColor(colorFor(context, colorKey))
+            .setContentTitle(p.title)
+            .setContentText(p.body.lineSequence().firstOrNull().orEmpty())
+            .setStyle(NotificationCompat.BigTextStyle().bigText(p.body))
+            .setContentIntent(pi)
+            .setAutoCancel(true)
+            .build()
+        post(context, ID_FCM_BASE + (p.notifId.hashCode() % 300 + 300) % 300, n)
+    }
+
+    /** Tombol "Uji Notifikasi Lokal" — contoh nyata dari builder, TIDAK menyentuh dedupe. */
+    fun postTest(context: Context) {
+        val title = context.getString(R.string.notif_test_title)
+        val body = context.getString(R.string.notif_test_body)
+        log(context, title, body)
+        val n = NotificationCompat.Builder(context, CHANNEL_GREETINGS)
+            .setSmallIcon(R.drawable.ic_stat_spark)
+            .setLargeIcon(largeIconFor(context, GreetingIcon.SPARK, Greeting.GOLD))
+            .setColor(ContextCompat.getColor(context, R.color.gold))
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentIntent(openApp(context))
+            .setAutoCancel(true)
+            .build()
+        post(context, ID_TEST, n)
     }
 }
