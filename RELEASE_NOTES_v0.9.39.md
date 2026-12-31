@@ -86,15 +86,20 @@ seperti sahabat, bukan spammer.
 
 ### 8) Firebase opsional untuk pemilik repo & fork
 `google-services.json` **tidak pernah di-commit** (dijaga `.gitignore`). Plugin
-`com.google.gms.google-services` hanya aktif bila berkas ada. CI & Release otomatis
-menulis berkas ini dari secret `GOOGLE_SERVICES_JSON_BASE64` bila diatur:
+`com.google.gms.google-services` hanya aktif bila berkas ada — jadi build & 382 tes
+tetap sukses tanpa Firebase. Untuk mengaktifkan notifikasi online:
 
 1. Buat proyek di [Firebase Console](https://console.firebase.google.com) → tambahkan
    aplikasi Android dengan package **`com.novera.app`**.
 2. Unduh `google-services.json`, lalu encode: `base64 -w0 google-services.json`.
 3. GitHub → Settings → Secrets and variables → Actions → New repository secret →
    nama **`GOOGLE_SERVICES_JSON_BASE64`**, isi hasil encode tadi.
-4. Push apa saja (atau *Run workflow* manual) — CI menulis berkasnya sebelum build.
+4. Tempel langkah **"Firebase opsional (google-services.json dari secret)"** ke
+   `.github/workflows/android-ci.yml` dan `.github/workflows/release.yml` tepat setelah
+   langkah Checkout — potongan YAML siap salin ada di README bagian **Firebase opsional**.
+   (Token App GitHub integrasi belum punya izin Workflows, jadi berkas workflow ditempel
+   manual sekali — pola yang sama dipakai `release.yml` sejak v0.9.9. Untuk build lokal,
+   cukup taruh berkasnya di `app/`.)
 5. Aktifkan **Cloud Messaging** lalu kirim tes ke topic `novera_all` dari Console.
 
 Lewati semua langkah ini dan Novera tetap dibangun sempurna tanpa Firebase.
@@ -110,8 +115,8 @@ Lewati semua langkah ini dan Novera tetap dibangun sempurna tanpa Firebase.
   karakter), dan `FcmPayloadParserTest` (payload rusak tidak pernah crash).
 - **Build tanpa Firebase sukses**: `testDebugUnitTest` + `assembleRelease` hijau tanpa
   `google-services.json`; dengan berkas (dummy) `processReleaseGoogleServices` juga sukses.
-- CI (`android-ci.yml`) dan Release (`release.yml`) menulis `google-services.json` dari
-  secret saat tersedia; tanpa secret build lanjut tanpa Firebase.
+- CI & Release idemponen terhadap Firebase: plugin google-services hanya aktif bila
+  berkasnya ada (kondisional di `app/build.gradle.kts`), dengan atau tanpa secret.
 
 ## Uji cepat di perangkat
 
