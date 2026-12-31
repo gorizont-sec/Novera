@@ -71,7 +71,7 @@ class NotificationsActivity : SimpleSettingsActivity() {
         label(content, getString(R.string.notif_activity_title))
         content.addView(TextView(this).apply {
             text = getString(R.string.notif_activity_clear); textSize = 12.5f; setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(getColor(R.string.gold_text)); minHeight = dp(40); gravity = Gravity.CENTER_VERTICAL
+            setTextColor(getColor(R.color.gold_text)); minHeight = dp(40); gravity = Gravity.CENTER_VERTICAL
             setOnClickListener { clearLog() }
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         listBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
