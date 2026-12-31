@@ -42,6 +42,9 @@ object GreetingPrefs {
         return ((nowMs - last) / 86_400_000L).coerceAtLeast(0L)
     }
 
+    /** v0.9.39: epoch ms terakhir dibuka (untuk kunci dedupe `miss_you:<bucket>:<hari>`). */
+    fun lastOpenMs(ctx: Context): Long = sp(ctx).getLong(KEY_LAST_OPEN, sp(ctx).getLong(KEY_INSTALLED, 0L))
+
     fun canNudge(ctx: Context, nowMs: Long = System.currentTimeMillis(), minGapMs: Long = 3L * 86_400_000L): Boolean =
         nowMs - sp(ctx).getLong(KEY_LAST_NUDGE, 0L) >= minGapMs
 
