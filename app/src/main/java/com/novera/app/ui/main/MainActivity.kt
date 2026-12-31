@@ -119,6 +119,18 @@ class MainActivity : AppCompatActivity() {
         // cek GitHub Releases seperti biasa (v0.9.9).
         val pendingShown = UpdateDialogs.promptPending(this) { dlg -> updateDialog = dlg }
         if (!pendingShown) UpdateDialogs.checkAndOffer(this) { dlg -> updateDialog = dlg }
+        // v0.9.39: notifikasi "Update tersedia" (WorkManager/FCM) membuka dialog update lewat extra ini.
+        if (intent?.getBooleanExtra("open_updates", false) == true) {
+            UpdateDialogs.checkAndOffer(this) { dlg -> updateDialog = dlg }
+        }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra("open_updates", false)) {
+            UpdateDialogs.checkAndOffer(this) { dlg -> updateDialog = dlg }
+        }
     }
 
     /** Android 13+ butuh izin notifikasi untuk progres unduhan dan "Update tersedia". */
