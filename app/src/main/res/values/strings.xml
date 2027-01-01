@@ -437,15 +437,16 @@
     <string name="bk_folder_revoke_body">Akses ke folder penyimpanan tidak lagi berlaku (izin dicabut atau folder dipindah). Pilih ulang folder untuk memakai cadangan.</string>
     <string name="bk_last_line">Backup terakhir: %1$s · %2$s · %3$s</string>
     <string name="bk_last_none">Backup terakhir: belum ada</string>
+    <string name="bk_folder_newest">Cadangan terbaru di folder: %1$s · %2$s</string>
     <string name="bk_next_line">Auto-backup berikutnya: %1$s</string>
     <string name="bk_next_manual">Auto-backup: manual saja</string>
     <string name="bk_zip_stats">%1$d berkas ZIP · total %2$s</string>
     <string name="bk_zip_stats_hint">Daftar ZIP nyata ada di bagian bawah layar ini dan tab Cadangan di Manajemen Berkas.</string>
     <string name="bk_zip_empty">Belum ada cadangan ZIP di folder ini. Ketuk “Backup Sekarang” untuk membuat yang pertama.</string>
     <string name="bk_zip_empty_hint">Belum ada ZIP di folder terpilih.</string>
-    <string name="bk_zip_restore">Restore</string>
-    <string name="bk_zip_inspect">Inspect Contents</string>
-    <string name="bk_zip_share">Share / Export</string>
+    <string name="bk_zip_restore">Pulihkan</string>
+    <string name="bk_zip_inspect">Lihat Isi Arsip</string>
+    <string name="bk_zip_share">Bagikan / Ekspor</string>
     <string name="bk_zip_delete">Hapus ZIP</string>
     <string name="bk_zip_delete_body">Hapus cadangan “%1$s” dari folder? Berkas tidak bisa dikembalikan.</string>
     <string name="bk_zip_deleted">ZIP dihapus.</string>
@@ -459,9 +460,9 @@
     <string name="bk_crumb_root">Root</string>
     <string name="bk_action_open">Buka</string>
     <string name="bk_action_info">Info / Detail</string>
-    <string name="bk_action_export">Export Single ZIP</string>
-    <string name="bk_action_export_txt">Export TXT</string>
-    <string name="bk_action_trash">Move to Trash</string>
+    <string name="bk_action_export">Ekspor ZIP Series</string>
+    <string name="bk_action_export_txt">Ekspor TXT</string>
+    <string name="bk_action_trash">Pindah ke Tempat Sampah</string>
     <string name="bk_trash_series_body">Series “%1$s” beserta seluruh isi (Volume, Season, Arc, Bab) dihapus dari daftar utama. Tindakan ini permanen.</string>
     <string name="bk_trash_chapter_body">Bab “%1$s” dipindah ke Tempat Sampah — salinannya bisa dipulihkan di layar Tempat Sampah.</string>
     <string name="bk_trash_done">Pindah ke Tempat Sampah.</string>
@@ -472,15 +473,19 @@
     <string name="files_volume_meta">%1$d dokumen · %2$s kata</string>
     <string name="files_chapter_meta">%1$s kata · %2$s</string>
 
-    <!-- ===================== v0.9.35: Dialog temuan cadangan ===================== -->
+    <!-- ===================== v0.9.40: Dialog temuan & pemulihan cadangan ===================== -->
     <string name="bk_found_title">Cadangan ditemukan</string>
     <string name="bk_found_body">Cadangan terakhir: %1$s\nUkuran: %2$s\nIsi: %3$s\nJenis: %4$s\n\nPulihkan seluruh library ke aplikasi ini?</string>
-    <string name="bk_restore_latest">Restore Latest Backup</string>
-    <string name="bk_choose_file">Choose Backup File…</string>
-    <string name="bk_skip">Skip</string>
+    <string name="bk_restore_latest">Pulihkan Cadangan Terbaru</string>
+    <string name="bk_choose_file">Pilih File Backup…</string>
+    <string name="bk_skip">Lewati</string>
     <string name="bk_restoring_title">Memulihkan…</string>
     <string name="bk_restoring_wait">Membaca arsip dan memulihkan data…</string>
-    <string name="bk_restore_ok">Pemulihan selesai — %1$d entri ditulis. Beranda/Library langsung diperbarui.</string>
+    <string name="bk_restore_done_title">Pemulihan selesai</string>
+    <string name="bk_restore_summary">Berhasil memulihkan %1$s.\n\nBeranda, Library, Manajemen Berkas, dan Statistik sudah diperbarui seketika — tidak perlu membuka ulang aplikasi.</string>
+    <string name="bk_checksum_mismatch">%1$d berkas tidak cocok dengan CHECKSUMS.sha256 — isinya mungkin berubah sejak cadangan dibuat.</string>
+    <string name="bk_restore_warnings">Beberapa bagian tidak bisa dipulihkan:\n%1$s</string>
+    <string name="bk_restore_ok">Pemulihan selesai — %1$s.</string>
     <string name="bk_restore_fail">Pemulihan gagal — arsip tidak dikenali atau rusak.</string>
     <string name="bk_restore_confirm_body">Pulihkan data dari “%1$s”? Data dengan ID sama akan diganti isi arsip; tidak ada data lain yang hilang.</string>
 
