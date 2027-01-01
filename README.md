@@ -2,9 +2,28 @@
 
 > *Build worlds. Write stories.* · Android native (Kotlin + XML) · `com.novera.app` · minSdk 24 / targetSdk 34
 
-**Versi saat ini: `0.9.39` (`versionCode 40`)** — nilai ini dibaca dari `versionName` di
+**Versi saat ini: `0.9.40` (`versionCode 41`)** — nilai ini dibaca dari `versionName` di
 [`app/build.gradle.kts`](app/build.gradle.kts). Layar **Tentang Novera** menampilkan
 `"Versi ${BuildConfig.VERSION_NAME}"`, jadi nomor versi tidak pernah di-hardcode lagi.
+
+**v0.9.40 = Restore cadangan ZIP yang benar-benar andal + struktur `Novera_Backup/` + Firebase di CI.**
+Dua bug fatal dari pengujian nyata ditutup sampai ke akar: (1) **setelah restore "berhasil" Beranda tetap
+kosong** sampai aplikasi dibuka ulang — kini `NovelStore.load()` + `StoreBus.bump()` dijalankan di blok
+`finally` apa pun hasilnya, jadi Beranda/Library/Manajemen Berkas/Statistik langsung terisi dan dialog
+ringkasan menampilkan jumlah nyata (*"Berhasil memulihkan 2 Series, 4 Bab, 2 Karakter, 1 Catatan, 5 Gambar"*);
+(2) **semua sampul/foto karakter hilang setelah restore** — akarnya penamaan folder Series saat menulis
+ZIP memakai urutan judul (A–Z) sedangkan saat membaca memakai urutan array manifest, sehingga
+`Sampul.jpg` tidak pernah cocok; kini manifest schema 2 mencantumkan **jalur relatif eksplisit** untuk
+setiap gambar/berkas, pembaca ZIP toleran awalan `Novera_Backup/`/kapitasi/nama lama, ditambah fallback
+pemindaian folder dan verifikasi `exists() && length() > 0`. Struktur ZIP diperbarui ke standar
+**`Novera_Backup/`** (README_BACKUP.txt, CHECKSUMS.sha256 terverifikasi saat restore, `INFO_SERIES/`,
+`PLOT_DAN_STRUKTUR/`, `CATATAN_PENULIS/`, folder per-Volume/Season/Arc lengkap, `TEMPLATE_NOVERA/`,
+`PENGATURAN_NOVERA/`, `MEDIA_BERSAMA/`), nama berkas memakai **zona waktu perangkat** (bukan UTC,
+sehingga "10:21" tidak lagi tampil "17:21"), dialog cadangan berbahasa Indonesia, tab **Naskah** kini
+kontras (emas hangat di atas pil navy), kartu status & daftar naskah ikut menyegar setelah restore/backup,
+dan jarak kartu Library diperlonggar. CI/Release kini mendukung **`GOOGLE_SERVICES_JSON_BASE64`**
+(templat siap tempel: `release-workflow.yml.txt` dan `ci-workflow.yml.txt`). Memuat seluruh fitur
+v0.9.39 berikut:
 
 **v0.9.39 = Sistem notifikasi hybrid tersatukan (WorkManager + AlarmManager + FCM Topics).**
 Semua notifikasi kini mengalir ke satu pintu — `util/NotificationDispatcher` — dengan satu
@@ -51,13 +70,14 @@ memuat seluruh fitur **v0.9.35** berikut (cadangan ZIP lossless & Manajemen Berk
   + `BackupPrefs` + `BackupWorker`/`BackupScheduler` (WorkManager). ZIP
   `NoveraBackup_YYYYMMDD_HHmmss_auto/manual.zip` ditulis ATOMIK (staging di
   `cacheDir` → verifikasi → stream ke folder SAF pilihan pengguna) berisi
-  `novera_manifest.json` + hierarki `Series_01_…/Vol_01_…/Season_01_…/Arc_01_…/01_Bab.txt`
-  + `Sampul.jpg` (gambar sampul nyata) + `INFO_KARAKTER/` + `WORLDBUILDING/` +
-  `TIMELINE/timeline.json` + `NOTES/` + `Catatan_Cepat/` — rapi dibaca di ZArchiver/PC
-  dan 100% bisa dipulihkan (manifest lossless + fallback impor arsip lama). ZIP tetap
-  aman walau data aplikasi dihapus/install ulang; memilih folder yang sama langsung
-  menampilkan dialog **Cadangan ditemukan** (Restore Latest / Choose File / Skip) dengan
-  progres nyata, dan Beranda/Library langsung terisi tanpa restart.
+  `Novera_Backup/novera_manifest.json` + hierarki `Series_01_…/Vol_01_…/Season_01_…/Arc_01_…/01_Bab.txt`
+  + `Sampul.jpg` (gambar sampul nyata) + `INFO_SERIES/` + `INFO_KARAKTER/` + `WORLDBUILDING/` +
+  `TIMELINE/timeline.json` + `CATATAN_PENULIS/` + `Catatan_Cepat/` + `README_BACKUP.txt` +
+  `CHECKSUMS.sha256` — rapi dibaca di ZArchiver/PC dan 100% bisa dipulihkan (manifest schema 2
+  dengan jalur relatif eksplisit + fallback impor arsip lama). ZIP tetap aman walau data aplikasi
+  dihapus/install ulang; memilih folder yang sama langsung menampilkan dialog **Cadangan ditemukan**
+  (Pulihkan Cadangan Terbaru / Pilih File Backup… / Lewati) dengan progres nyata, dan
+  Beranda/Library/Manajemen Berkas langsung terisi **tanpa restart** (v0.9.40).
 - **Pengaturan cadangan NYATA** di Cadangan & Cloud + Manajemen Berkas: auto-backup
   ON/OFF, frekuensi 15 mnt/30 mnt/1 jam/6 jam/12 jam/Harian/Mingguan/Manual saja
   (WorkManager disusun ulang SEKETIKA tiap perubahan), retensi 5/10/20/30/Tanpa batas
@@ -69,8 +89,8 @@ memuat seluruh fitur **v0.9.35** berikut (cadangan ZIP lossless & Manajemen Berk
   Ganti folder, tab **Naskah** vs **Cadangan (ZIP)**, breadcrumb hidup, pencarian lintas
   semua jenis + ZIP, menu sortir (A–Z, Z–A, terbaru, terlama, terbesar), ikon berbeda per
   jenis (sampul nyata, Volume/Season/Arc/Bab `.txt`, ZIP dengan badge AUTO/MANUAL), serta
-  menu aksi nyata: Buka / Ubah nama / Info / Export ZIP / Export TXT / Pindah Volume /
-  Move to Trash / Restore / Inspect / Share / Hapus.
+  menu aksi nyata: Buka / Ubah nama / Info / Ekspor ZIP / Ekspor TXT / Pindah Volume /
+  Pindah ke Tempat Sampah / Pulihkan / Lihat Isi Arsip / Bagikan / Hapus.
 - **BUG "item baru lambat/hilang" TUNTAS** — akarnya ada dua: (1) `NovelStore` tanpa
   reaktivitas dan layar menggambar sekali di `onViewCreated`; (2) **dual-ID**: cache domain
   memakai ID sendiri sementara Room membuat UUID lain, sehingga item baru bisa "tidak
@@ -195,7 +215,7 @@ kini membuka chip sumber sesuai asal lagu. Semua tanpa API key, HTTPS saja. Dyna
 M3 Expressive, dan semua fitur lama tidak diubah. Lihat RELEASE_NOTES_v0.9.27.md.
 (Fitur v0.9.26: `RELEASE_NOTES_v0.9.26.md`.)
 
-Angka aktual: **211 berkas Kotlin, 54 berkas tes (382 tes JVM), 117 layout,
+Angka aktual: **211 berkas Kotlin, 54 berkas tes (388 tes JVM), 117 layout,
 187 drawable, 61 activity (21 layar Music), 1 MediaSessionService,
 1 NoveraFirebaseMessagingService (FCM, opsional), 1 update download
 service, 1 FileProvider.**
@@ -214,8 +234,8 @@ Dokumentasi: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
 | Editor | Autosave serial + debounce + anti-timpa versi + retry otomatis; tombol ✓ simpan-keluar + dialog "Simpan perubahan sebelum keluar?" 3 pilihan (v0.9.35) |
 | Statistik & Kata v0.9.20 | 3 sub-tab (Tren / Distribusi / Bahasa) + pemilih 4 mode hitung; `WordCountEngine` & `LanguageEngine` offline berjalan di `Dispatchers.Default` |
 | Notifikasi hybrid v0.9.39 | Tiga jalur (WorkManager ±6 jam, AlarmManager, FCM Topics opsional) → satu `NotificationDispatcher` + dedupe terpusat (`NotificationDedupeStore`); Tahun Baru 00:00, Ramadan 07:00/17:30, Idul Fitri & Idul Adha 07:00 lewat `setAndAllowWhileIdle` **tanpa izin exact**, rantai otomatis + susun ulang saat boot/update/zona waktu/jam diubah; prioritas Idul Fitri > Idul Adha > Ramadan > Hari Besar > Update > Kerinduan; Jam Tenang 22:00–06:00 (Tahun Baru & FCM `urgent` dikecualikan); layar Notifikasi: izin Android 13+, 4 saklar kategori (sinkron topic FCM), jam tenang, tombol uji nyata, info baterai OEM |
-| Cadangan ZIP v0.9.35 | ZIP atomik `NoveraBackup_*_auto/manual.zip` ke folder SAF (manifest lossless + naskah .txt + gambar sampul/potret); auto-backup WorkManager 15 mnt…Mingguan; retensi hanya `*_auto.zip`; dialog "Cadangan ditemukan" + restore dengan progres; fallback arsip lama |
-| Manajemen Berkas v0.9.35 | Tab Naskah (pohon berikon + breadcrumb + pencarian + sortir 5 mode) & tab Cadangan (ZIP AUTO/MANUAL: Restore/Inspect/Share/Delete); kartu status folder + izin; Export ZIP/TXT per item; Move to Trash |
+| Cadangan ZIP v0.9.40 | ZIP atomik `NoveraBackup_*_auto/manual.zip` ke folder SAF dengan standar `Novera_Backup/` (manifest schema 2 berisi jalur relatif, naskah .txt, gambar, `README_BACKUP.txt`, `CHECKSUMS.sha256`); auto-backup WorkManager 15 mnt…Mingguan; retensi hanya `*_auto.zip`; dialog "Cadangan ditemukan" + restore dengan progres nyata, verifikasi checksum, dan **reload store di `finally`** sehingga layar langsung terisi tanpa restart |
+| Manajemen Berkas v0.9.40 | Tab Naskah (pohon berikon + breadcrumb + pencarian + sortir 5 mode) & tab Cadangan (ZIP AUTO/MANUAL: Pulihkan/Lihat Isi Arsip/Bagikan/Hapus); kartu status folder + izin + cadangan terbaru; tab aktif kontras emas; kartu & daftar menyegar setelah restore/backup; Ekspor ZIP/TXT per item; Pindah ke Tempat Sampah |
 | Riwayat v0.9.23 | 60 perubahan terakhir dari Room (bab, catatan, Series), dikelompokkan Hari ini / Kemarin / Minggu ini / Lebih lama; ketuk untuk membuka item |
 | Tempat Sampah v0.9.24 | Hapus Bab atau Catatan = pindah ke tabel Room `trash_entry`; Bab pulih ke Volume asal, Catatan pulih dengan isi dan pin; hapus permanen dengan konfirmasi |
 | Pengaturan v0.9.22 | Tab **Opsi** (mode hitung kata awal tersimpan, saklar Kurangi gerakan, pintasan berkas, grup preferensi) + tab **FAQs** (14 tanya jawab, 5 kategori, pencarian langsung); baris Backup & Cloud menampilkan status cadangan nyata |
@@ -244,7 +264,7 @@ Dokumentasi: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
 | Resource linking, compile Kotlin, APK debug | Lolos di CI (build asli, bukan hanya heuristik) |
 | Crash awal (`SeriesAdapter`), NPE Library, `ivPin` | Diperbaiki; perlu uji ulang di perangkat |
 | Lint | 0 error, 1360 warning (triase di handoff) |
-| Unit test JVM | 382 tes, 0 gagal (termasuk 9 tes spring v0.9.14, 6 tes gelombang v0.9.15, 5 tes sleep timer v0.9.17, 24 tes hitung kata & bahasa v0.9.19, 9 tes laporan statistik v0.9.20, 6 tes format ZIP v0.9.21, 5 tes FAQ v0.9.22, 8 tes Riwayat v0.9.23, 1 tes Tempat Sampah catatan v0.9.24, 2 tes tombol hapus di daftar Catatan v0.9.25, 12 tes ekstensi musik v0.9.27, 4 tes ranking pencarian v0.9.29, +18 tes v0.9.33: Two-Pass bahasa, snapshot harian, jadwal recap, +21 tes v0.9.34: kelayakan periode Recap & geometri donut, +13 tes v0.9.35: round-trip cadangan ZIP, retensi tanpa menyentuh manual, bus reaktif, anti-timpa & retry autosave, +22 tes v0.9.38: sapaan hari spesial Masehi & Hijriah Umm al-Qura, kerinduan, +24 tes v0.9.39: dedupe terpusat lintas jalur, AlarmPlanner Tahun Baru/Ramadan/Idul + jam tenang deterministik, filter update semver, parser payload FCM tahan rusak) |
+| Unit test JVM | 388 tes, 0 gagal (termasuk 9 tes spring v0.9.14, 6 tes gelombang v0.9.15, 5 tes sleep timer v0.9.17, 24 tes hitung kata & bahasa v0.9.19, 9 tes laporan statistik v0.9.20, 6 tes format ZIP v0.9.21, 5 tes FAQ v0.9.22, 8 tes Riwayat v0.9.23, 1 tes Tempat Sampah catatan v0.9.24, 2 tes tombol hapus di daftar Catatan v0.9.25, 12 tes ekstensi musik v0.9.27, 4 tes ranking pencarian v0.9.29, +18 tes v0.9.33: Two-Pass bahasa, snapshot harian, jadwal recap, +21 tes v0.9.34: kelayakan periode Recap & geometri donut, +13 tes v0.9.35: round-trip cadangan ZIP, retensi tanpa menyentuh manual, bus reaktif, anti-timpa & retry autosave, +22 tes v0.9.38: sapaan hari spesial Masehi & Hijriah Umm al-Qura, kerinduan, +24 tes v0.9.39: dedupe terpusat lintas jalur, AlarmPlanner Tahun Baru/Ramadan/Idul + jam tenang deterministik, filter update semver, parser payload FCM tahan rusak, +6 tes v0.9.40: jalur relatif manifest, restore saat urutan Series berbeda, toleransi awalan/kapitasi, fallback pemindaian gambar, checksum SHA-256, ringkasan RestoreResult) |
 | Notifikasi hybrid v0.9.39 | Aktif: WorkManager + AlarmManager berantai (susun ulang otomatis saat boot/update/zona waktu/jam diubah); FCM Topics opsional — no-op aman tanpa `google-services.json`; layar Notifikasi = pusat kendali nyata |
 | Audit statis `tools/` | LULUS (static 0 blocker, member 0, unresolved 0, room 9/9, UI 15/15) |
 | Pembaruan dalam aplikasi | Aktif (v0.9.10): cek otomatis di `MainActivity`; dialog menampilkan catatan rilis dari body GitHub Release; unduhan ke `filesDir/updates` + pasang via FileProvider; rilis otomatis `release.yml` |
@@ -279,10 +299,14 @@ ada (kondisional di `app/build.gradle.kts`). Untuk mengaktifkan notifikasi onlin
 2. Unduh `google-services.json`, lalu encode: `base64 -w0 google-services.json`.
 3. GitHub → **Settings → Secrets and variables → Actions → New repository secret** →
    nama `GOOGLE_SERVICES_JSON_BASE64`, isi hasil encode.
-4. Tempel langkah berikut ke `.github/workflows/android-ci.yml` **dan** `.github/workflows/release.yml`,
-   tepat setelah langkah *Checkout* (token App GitHub integrasi belum punya izin Workflows,
-   jadi berkas workflow ditempel manual sekali — pola yang sama dipakai `release.yml` sejak
-   v0.9.9; untuk build lokal cukup taruh berkasnya di `app/`):
+4. Tempel isi **`release-workflow.yml.txt`** ke `.github/workflows/release.yml` dan
+   **`ci-workflow.yml.txt`** ke `.github/workflows/android-ci.yml` (keduanya di root repo,
+   siap salin-tempel). Token App GitHub integrasi **tidak punya izin Workflows**, jadi
+   langkah ini ditempel manual sekali oleh akun dengan akses workflows — pola yang sama
+   dipakai `release.yml` sejak v0.9.9. Untuk build lokal cukup taruh `google-services.json`
+   di `app/`.
+
+Langkah kuncinya di kedua workflow (setelah *Checkout*):
 
 ```yaml
       - name: Firebase opsional (google-services.json dari secret)
@@ -292,9 +316,9 @@ ada (kondisional di `app/build.gradle.kts`). Untuk mengaktifkan notifikasi onlin
         run: |
           if [ -n "$GOOGLE_SERVICES_JSON_B64" ]; then
             echo "$GOOGLE_SERVICES_JSON_B64" | base64 -d > app/google-services.json
-            echo "google-services.json ditulis dari secret ($(stat -c %s app/google-services.json) byte)."
+            echo "google-services.json ditulis dari secret — build terhubung ke Firebase."
           else
-            echo "Secret tidak diatur - lanjut TANPA Firebase (plugin google-services dilewati)."
+            echo "Secret GOOGLE_SERVICES_JSON_BASE64 tidak diatur — build TANPA Firebase (plugin google-services dilewati)."
           fi
 ```
 
@@ -339,15 +363,17 @@ Heuristik tanpa compiler; dijalankan otomatis (informatif) di awal CI. **Bukan p
 │       │   │   ├── data/              # model, mock, db/ (Room v3: + kolom catatan di trash_entry), prefs/ (DataStore), repository/, di/, StatsHistoryStore
 │       │   │   ├── media/             # NoveraMediaService (Media3 MediaSessionService)
 │       │   │   ├── push/              # NoveraFirebaseMessagingService + TopicSubscriber (FCM Topics, opsional & aman tanpa Firebase)
-│       │   │   ├── util/              # Ext, States, WordCountEngine, LanguageEngine (Two-Pass), StatsReport, RecapManager, UsageTracker, StoreBus (reaktivitas), NoveraBackup + BackupRunner + BackupPrefs + BackupWorker + BackupScheduler (cadangan ZIP), NotificationDispatcher + NotificationDedupeStore + AlarmPlanner + AlarmScheduler + AlarmReceiver + BootAndUpdateReceiver + UpdateNotificationFilter + FcmPayload (notifikasi hybrid v0.9.39), GreetingWorker/GreetingRunner/GreetingEngine/GreetingPrefs/HijriDates (sapaan v0.9.38), Music*, Motion* (MotionCurves/Jelly/ElasticScroll/CollapseHeader/MotionFx), QueueDiff, IntentExtras, Dialogs, AppUpdate, NoveraFileProvider
+│       │   │   ├── util/              # Ext, States, WordCountEngine, LanguageEngine (Two-Pass), StatsReport, RecapManager, UsageTracker, StoreBus (reaktivitas), NoveraBackup + BackupRunner + BackupPrefs + BackupWorker + BackupScheduler (cadangan ZIP schema 2), NotificationDispatcher + NotificationDedupeStore + AlarmPlanner + AlarmScheduler + AlarmReceiver + BootAndUpdateReceiver + UpdateNotificationFilter + FcmPayload (notifikasi hybrid v0.9.39), GreetingWorker/GreetingRunner/GreetingEngine/GreetingPrefs/HijriDates (sapaan v0.9.38), Music*, Motion* (MotionCurves/Jelly/ElasticScroll/CollapseHeader/MotionFx), QueueDiff, IntentExtras, Dialogs, AppUpdate, NoveraFileProvider
 │       │   │   └── ui/                # adapters, auth, characters, discover, editor, files, history, main,
 │       │   │                          # notes, series, settings, stats (+4 chart & Recap), timeline, tools, trash, world, music
 │       │   └── res/                   # 117 layout, 187 drawable, anim, menu, mipmap, color, values, xml
-│       ├── test/                      # 54 berkas tes JVM (382 tes; Room/DataStore via Robolectric)
+│       ├── test/                      # 54 berkas tes JVM (388 tes; Room/DataStore via Robolectric)
 │       └── androidTest/               # LibraryFlowTest (Espresso, manual)
 ├── docs/                              # handoff PDF, master prompt, SCREEN_MAP, DATA_MODEL, TEST_PLAN
 ├── gradle/wrapper/gradle-wrapper.properties           # Gradle 8.7 (JAR dibuat workflow)
 ├── tools/                             # static_audit, member_scan, unresolved_scan, check_room_safety, check_ui_contract
+├── release-workflow.yml.txt           # templat release.yml v0.9.40 (langkah Firebase dari secret)
+├── ci-workflow.yml.txt                # templat android-ci.yml v0.9.40 (langkah Firebase dari secret)
 ├── build.gradle.kts  settings.gradle.kts  gradle.properties
 └── ENGINEERING_HANDOFF.md  README.md  .gitignore
 ```
