@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- MANAJEMEN BERKAS v0.9.35 — kartu status cadangan, tab Naskah/Cadangan,
-     breadcrumb, pencarian + sortir, dan hierarki berikon (Dark Navy + Warm Gold). -->
+<!-- MANAJEMEN BERKAS v0.9.40 — kartu status cadangan, tab Naskah/Cadangan,
+     breadcrumb, pencarian + sortir, dan hierarki berikon (Dark Navy + Warm Gold).
+     v0.9.40: tab aktif memakai gold_text (emas hangat) di atas pil navy —
+     gold_ink (#201A0B) hampir hitam sehingga teks "Naskah" nyaris tak terbaca. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent" android:layout_height="match_parent"
@@ -64,13 +66,13 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Tab: Naskah / Cadangan (ZIP) -->
+            <!-- Tab: Naskah / Cadangan (ZIP) — warna aktif/nonaktif diatur applyTabStyle() -->
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:orientation="horizontal" android:layout_marginTop="14dp">
                 <TextView android:id="@+id/tabFiles" android:layout_width="0dp" android:layout_height="40dp"
                     android:layout_weight="1" android:gravity="center" android:textSize="13sp" android:textStyle="bold"
                     android:text="@string/bk_tab_files" android:background="@drawable/bg_pill_soft"
-                    android:textColor="@color/gold_ink"/>
+                    android:textColor="@color/gold_text"/>
                 <TextView android:id="@+id/tabBackups" android:layout_width="0dp" android:layout_height="40dp"
                     android:layout_weight="1" android:gravity="center" android:textSize="13sp" android:textStyle="bold"
                     android:text="@string/bk_tab_backups" android:background="@drawable/bg_chip"
