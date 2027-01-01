@@ -814,70 +814,145 @@ object NovelStore {
     // -------------------------------------------------- Pemulihan Cadangan ZIP
 
     /**
-     * v0.9.35: pulihkan penuh isi cadangan ZIP (manifest + berkas naskah + gambar).
+     * v0.9.40: pulihkan penuh isi cadangan ZIP (manifest + berkas naskah + gambar).
+     *
+     * AKAR BUG "restore berhasil tapi Beranda tetap kosong": seluruh proses dahulu
+     * dibungkus SATU `runCatching`, dan `onProgress` (yang memperbarui dialog dari
+     * thread latar) bisa melempar → `load()` di akhir TIDAK pernah jalan, padahal
+     * sebagian data sudah tertulis di Room. Layar pun memegang cache lama sampai
+     * aplikasi dibuka ulang.
+     *
+     * Kini:
+     * 1. setiap langkah ditangani sendiri — satu entitas gagal ≠ seluruh restore batal;
+     * 2. `load()` + `StoreBus.bump()` dijalankan di `finally`, APA PUN hasilnya, sehingga
+     *    Beranda/Library/Manajemen Berkas/Statistik langsung menggambar data baru;
+     * 3. gambar diverifikasi `exists() && length() > 0` sebelum jalurnya disimpan;
+     * 4. hasil ringkas ([com.novera.app.util.NoveraBackup.RestoreResult]) dipakai
+     *    dialog "Pemulihan selesai".
+     *
      * ID asli dipertahankan (upsert) → pemulihan idempoten: mengulang restore yang
      * sama tidak menggandakan data. Urutan tulis mengikuti ForeignKey:
      * Series → Volume → Season → Arc → Bab → Karakter → Roster → World → Timeline → Catatan.
      * Gambar sampul/potret disalin ke `filesDir/covers/` dan jalurnya disimpan di
      * kolom `coverPath`/`portraitPath` yang memang sudah disediakan Room.
-     * [onProgress] dipanggil di thread pemanggil — UI menampilkan "Memulihkan …".
      */
     suspend fun restoreFull(
         payload: com.novera.app.util.NoveraBackup.RestorePayload,
         onProgress: suspend (String) -> Unit = {}
-    ): Int {
-        if (!::repo.isInitialized) return 0
-        var written = 0
-        runCatching {
-            val coversDir = java.io.File(contextOfRepo().filesDir, "covers")
-                .apply { mkdirs() }
+    ): com.novera.app.util.NoveraBackup.RestoreResult {
+        val errors = mutableListOf<String>()
+        var nSeries = 0
+        var nVolumes = 0
+        var nSeasons = 0
+        var nArcs = 0
+        var nChapters = 0
+        var nCharacters = 0
+        var nWorld = 0
+        var nTimeline = 0
+        var nNotes = 0
+        var nRoster = 0
+        var nImages = 0
 
-            onProgress("Memulihkan Series…")
-            for (s in payload.series) {
-                val path = payload.coverImages[s.id]?.let { bytes ->
-                    storeCover(coversDir, "cover_${s.id}", bytes)
-                }
-                repo.upsertSeries(s.copy(coverPath = path))
-                written++
-            }
-            onProgress("Memulihkan Volume…")
-            for (v in payload.volumes) {
-                val path = payload.volumeCoverImages[v.id]?.let { bytes ->
-                    storeCover(coversDir, "cover_${v.id}", bytes)
-                }
-                repo.upsertVolume(v.copy(coverPath = path))
-                written++
-            }
-            onProgress("Memulihkan Season & Arc…")
-            for (se in payload.seasons) { repo.upsertSeason(se); written++ }
-            for (a in payload.arcs) { repo.upsertArc(a); written++ }
+        /** Progres tidak boleh bisa membatalkan restore — kegagalan UI diabaikan. */
+        suspend fun say(msg: String) { runCatching { onProgress(msg) } }
 
-            onProgress("Memulihkan Bab…")
-            for ((index, c) in payload.chapters.withIndex()) {
-                val content = payload.chapterContent[c.id] ?: c.content
-                repo.upsertChapter(c.copy(content = content, wordCount = WordCountEngine.count(content)))
-                written++
-                if (index % 5 == 0) onProgress("Memulihkan Bab ${index + 1}/${payload.chapters.size}…")
+        /** Satu langkah = satu tangkapan kegagalan; langkah lain tetap berjalan. */
+        suspend fun step(label: String, block: suspend () -> Unit) {
+            runCatching { block() }.onFailure {
+                if (errors.size < 6) errors += "$label: ${it.message ?: it.javaClass.simpleName}"
             }
-
-            onProgress("Memulihkan Karakter…")
-            for (k in payload.characters) {
-                val path = payload.portraitImages[k.id]?.let { bytes ->
-                    storeCover(coversDir, "portrait_${k.id}", bytes)
-                }
-                repo.upsertCharacter(k.copy(portraitPath = path))
-                written++
-            }
-            onProgress("Memulihkan Roster, Dunia, Timeline, Catatan…")
-            for (r in payload.roster) repo.addRoster(r.volumeId, r.characterId, r.roleInVolume, r.appearanceId, r.sortOrder)
-            for (w in payload.world) repo.upsertWorldEntry(w)
-            for (t in payload.timeline) repo.upsertTimelineEvent(t)
-            for (n in payload.notes) repo.updateNote(n)
-
-            onProgress("Menyegarkan tampilan…")
-            load()
         }
-        return written
+
+        if (!::repo.isInitialized) {
+            return com.novera.app.util.NoveraBackup.RestoreResult(
+                errors = listOf("Penyimpanan belum siap — buka kembali aplikasi lalu ulangi.")
+            )
+        }
+        try {
+            val coversDir = java.io.File(contextOfRepo().filesDir, "covers").apply { mkdirs() }
+
+            say("Memulihkan Series…")
+            for (s in payload.series) {
+                step("Series \"${s.title}\"") {
+                    val path = payload.coverImages[s.id]?.let { bytes ->
+                        storeCover(coversDir, "cover_${s.id}", bytes)?.also { nImages++ }
+                    }
+                    repo.upsertSeries(s.copy(coverPath = path))
+                    nSeries++
+                }
+            }
+
+            say("Memulihkan Volume…")
+            for (v in payload.volumes) {
+                step("Volume \"${v.title}\"") {
+                    val path = payload.volumeCoverImages[v.id]?.let { bytes ->
+                        storeCover(coversDir, "cover_${v.id}", bytes)?.also { nImages++ }
+                    }
+                    repo.upsertVolume(v.copy(coverPath = path))
+                    nVolumes++
+                }
+            }
+
+            say("Memulihkan Season & Arc…")
+            for (se in payload.seasons) {
+                step("Season \"${se.title}\"") { repo.upsertSeason(se); nSeasons++ }
+            }
+            for (a in payload.arcs) {
+                step("Arc \"${a.title}\"") { repo.upsertArc(a); nArcs++ }
+            }
+
+            say("Memulihkan Bab…")
+            for ((index, c) in payload.chapters.withIndex()) {
+                step("Bab \"${c.title}\"") {
+                    val content = payload.chapterContent[c.id] ?: c.content
+                    repo.upsertChapter(c.copy(content = content, wordCount = WordCountEngine.count(content)))
+                    nChapters++
+                }
+                if (index % 5 == 0) say("Memulihkan Bab ${index + 1}/${payload.chapters.size}…")
+            }
+
+            say("Memulihkan Karakter…")
+            for (k in payload.characters) {
+                step("Karakter \"${k.name}\"") {
+                    val path = payload.portraitImages[k.id]?.let { bytes ->
+                        storeCover(coversDir, "portrait_${k.id}", bytes)?.also { nImages++ }
+                    }
+                    repo.upsertCharacter(k.copy(portraitPath = path))
+                    nCharacters++
+                }
+            }
+
+            say("Memulihkan Roster, Dunia, Timeline, Catatan…")
+            for (r in payload.roster) {
+                step("Roster ${r.characterId}") {
+                    repo.addRoster(r.volumeId, r.characterId, r.roleInVolume, r.appearanceId, r.sortOrder)
+                    nRoster++
+                }
+            }
+            for (w in payload.world) {
+                step("Entri dunia \"${w.name}\"") { repo.upsertWorldEntry(w); nWorld++ }
+            }
+            for (t in payload.timeline) {
+                step("Timeline \"${t.name}\"") { repo.upsertTimelineEvent(t); nTimeline++ }
+            }
+            for (n in payload.notes) {
+                step("Catatan \"${n.title}\"") { repo.updateNote(n); nNotes++ }
+            }
+
+            say("Menyegarkan tampilan…")
+        } finally {
+            // WAJIB jalan apa pun hasilnya: tanpa ini layar memegang cache kosong
+            // sampai aplikasi dibuka ulang (bug asli yang dilaporkan pengguna).
+            runCatching { load() }
+            StoreBus.bump()
+            runCatching { com.novera.app.util.CoverImages.clearCaches(contextOfRepo()) }
+        }
+        return com.novera.app.util.NoveraBackup.RestoreResult(
+            series = nSeries, volumes = nVolumes, seasons = nSeasons, arcs = nArcs,
+            chapters = nChapters, characters = nCharacters, world = nWorld,
+            timeline = nTimeline, notes = nNotes, roster = nRoster, images = nImages,
+            errors = errors
+        )
     }
 
     private fun storeCover(dir: java.io.File, base: String, bytes: ByteArray): String? {
@@ -885,7 +960,8 @@ object NovelStore {
         return runCatching {
             val file = java.io.File(dir, "$base.jpg")
             file.writeBytes(bytes)
-            file.absolutePath
+            // v0.9.40: verifikasi nyata — hanya pakai jalur yang benar-benar terisi.
+            if (file.exists() && file.length() > 0) file.absolutePath else null
         }.getOrNull()
     }
 
