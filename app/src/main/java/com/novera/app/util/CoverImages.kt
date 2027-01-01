@@ -66,6 +66,17 @@ object CoverImages {
     fun delete(path: String?) {
         path?.let { runCatching { File(it).delete() } }
     }
+
+    /**
+     * v0.9.40: bersihkan cache gambar di disk setelah restore. Loader Novera
+     * (`CoverArt`, `Ext.setAvatarPhoto`) mendekode langsung dari berkas dan tidak
+     * menyimpan bitmap statis, jadi yang perlu dibersihkan adalah sisa cache
+     * disk/sementara agar gambar hasil restore selalu dibaca dari berkas baru.
+     */
+    fun clearCaches(context: Context) {
+        runCatching { File(context.cacheDir, "cover_cache").deleteRecursively() }
+        runCatching { File(context.cacheDir, "image_cache").deleteRecursively() }
+    }
 }
 
 /**
