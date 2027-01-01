@@ -1,32 +1,29 @@
-name: Release — Build APK & publish GitHub Release
+name: Android CI — Build APK
 
 # ============ CARA PASANG / PERBARUI (sekali copy) ============
-# Salin SELURUH isi file ini ke .github/workflows/release.yml
-#   (web: buka https://github.com/gorizont-sec/Novera/edit/main/.github/workflows/release.yml
+# Salin SELURUH isi file ini ke .github/workflows/android-ci.yml
+#   (web: buka https://github.com/gorizont-sec/Novera/edit/main/.github/workflows/android-ci.yml
 #    -> Replace semua isi -> Commit changes)
 # Token integrasi pengerjaan tidak punya izin Workflows, sehingga file final
 # perlu dipasang manual oleh akun dengan akses workflows.
 
-# Rilis otomatis Novera. Sumber kebenaran versi = versionName di app/build.gradle.kts
-# (bukan tag manual). Trigger: setiap push ke main (dan manual via workflow_dispatch).
-# Idempoten: bila release untuk versionName saat ini sudah ada, seluruh build
-# dan publikasi dilewati.
-
+# Root repository = isi folder proyek ini (settings.gradle.kts, app/, .github/ di root).
 on:
   push:
-    branches: [ main ]
+    branches: [ main, master, 'engineering/**' ]
+  pull_request:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
-  cancel-in-progress: false
+  group: android-ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  release:
-    name: Build release APK & publish
+  build:
+    name: Build • Unit test • Lint
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -34,12 +31,10 @@ jobs:
         uses: actions/checkout@v4
 
       # v0.9.40: Firebase OPSIONAL. Bila secret GOOGLE_SERVICES_JSON_BASE64 diatur,
-      # google-services.json ditulis SEBELUM build sehingga APK rilis terhubung ke
-      # Firebase (FCM Topics aktif). Tanpa secret → build tetap berhasil TANPA
-      # Firebase: plugin com.google.gms.google-services dilewati karena berkasnya
-      # tidak ada (kondisional di app/build.gradle.kts). Berkas tidak pernah di-commit.
+      # google-services.json ditulis SEBELUM build sehingga APK debug ikut
+      # terhubung ke Firebase (FCM Topics). Tanpa secret → build tetap berhasil
+      # TANPA Firebase: plugin google-services dilewati karena berkasnya tidak ada.
       - name: Firebase opsional (google-services.json dari secret)
-        if: steps.rel.outputs.exists != 'true'
         shell: bash
         env:
           GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
@@ -51,58 +46,46 @@ jobs:
             echo "Secret GOOGLE_SERVICES_JSON_BASE64 tidak diatur — build TANPA Firebase (plugin google-services dilewati)."
           fi
 
-      - name: Baca versi dari build.gradle.kts
-        id: ver
+      # Informatif (continue-on-error): pemindai heuristik; BUKAN pengganti build. Memberi pesan cepat & terbaca.
+      - name: Preflight statis (informatif)
+        continue-on-error: true
         shell: bash
         run: |
-          # FIX run 50431278816: pola lama tidak menyertakan tanda '=' sehingga
-          # `versionName = "0.9.9"` (Kotlin DSL) tidak terbaca -> VERSION kosong.
-          # Sekarang '=' dibuat opsional (=\{0,1\}) agar menerima KEDUA gaya:
-          # `versionName = "x.y.z"` (Kotlin DSL) dan `versionName "x.y.z"` (Groovy).
-          VERSION=$(sed -n 's/.*versionName[[:space:]]*=\{0,1\}[[:space:]]*"\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n1)
-          if [ -z "$VERSION" ]; then
-            echo "::error::versionName tidak ditemukan di app/build.gradle.kts"
-            exit 1
-          fi
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Versi terdeteksi: $VERSION -> tag v$VERSION"
+          for t in static_audit member_scan unresolved_scan; do
+            echo "::group::$t"
+            python3 "tools/$t.py" . || echo "::warning title=Preflight $t::ada temuan - lihat log langkah ini"
+            echo "::endgroup"
+          done
 
-      # Idempoten: bila release v{versi} sudah ada, seluruh sisa langkah dilewati.
-      - name: Cek release sudah ada?
-        id: rel
+      # BLOCKING: kebijakan data M1. Gagal bila ada fallback destruktif, exportSchema mati,
+      # atau Auto Backup OS dinyalakan kembali tanpa aturan eksplisit.
+      - name: Guard kebijakan data (Room & backup)
         shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if gh release view "v${{ steps.ver.outputs.version }}" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-            echo "Release v${{ steps.ver.outputs.version }} sudah ada - dilewati (idempoten)."
-          else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
-            echo "Release v${{ steps.ver.outputs.version }} belum ada - akan dibangun dan diterbitkan."
-          fi
+        run: python3 tools/check_room_safety.py .
+
+      # BLOCKING: FAB/BottomSheet inline (referensi R6), 20 layar Music, dan batas M1
+      # (belum ada wiring repository di UI) dijaga agar tidak berubah diam-diam.
+      - name: Guard kontrak UI (FAB & Music)
+        shell: bash
+        run: python3 tools/check_ui_contract.py .
 
       - name: Set up JDK 17
-        if: steps.rel.outputs.exists != 'true'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Set up Android SDK (platform 34 = compileSdk)
-        if: steps.rel.outputs.exists != 'true'
         uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
 
       - name: Set up Gradle 8.7
-        if: steps.rel.outputs.exists != 'true'
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
 
       - name: Pilih perintah Gradle (Wrapper bila lengkap)
-        if: steps.rel.outputs.exists != 'true'
         shell: bash
         run: |
           if [ -f gradlew ] && [ -f gradle/wrapper/gradle-wrapper.jar ]; then
@@ -110,54 +93,68 @@ jobs:
             echo "GRADLE_CMD=./gradlew" >> "$GITHUB_ENV"
             echo "Memakai Gradle Wrapper proyek."
           else
+            echo "::warning title=Gradle Wrapper belum lengkap::Memakai Gradle 8.7 dari setup-gradle. Jalankan workflow 'Generate Gradle Wrapper' sekali lalu commit hasilnya."
             echo "GRADLE_CMD=gradle" >> "$GITHUB_ENV"
-            echo "Memakai Gradle 8.7 dari setup-gradle."
           fi
 
-      # signingConfig release = keystore debug TETAP (app/debug.keystore di repo)
-      # agar APK rilis dapat menimpa instalasi sebelumnya (overwrite-install).
-      - name: Build release APK
-        if: steps.rel.outputs.exists != 'true'
+      - name: Versi toolchain
+        shell: bash
+        run: |
+          ${GRADLE_CMD} --version
+          java -version
+
+      # --continue: bila unit test gagal, assembleDebug tetap dicoba agar APK tersedia untuk diuji;
+      # job tetap MERAH sehingga kegagalan tidak tersamarkan.
+      - name: Build debug APK + unit test
         shell: bash
         run: |
           set -o pipefail
-          ${GRADLE_CMD} assembleRelease --stacktrace 2>&1 | tee release-build.log
+          ${GRADLE_CMD} clean testDebugUnitTest assembleDebug --continue --stacktrace 2>&1 | tee build.log
 
-      - name: Siapkan nama APK (Novera-v{versi}.apk)
-        if: steps.rel.outputs.exists != 'true'
-        shell: bash
-        run: |
-          APK=$(ls app/build/outputs/apk/release/*.apk | head -n1)
-          cp "$APK" "Novera-v${{ steps.ver.outputs.version }}.apk"
-          echo "APK: Novera-v${{ steps.ver.outputs.version }}.apk ($(stat -c %s "Novera-v${{ steps.ver.outputs.version }}.apk") byte)"
-
-      # FINAL release (bukan prerelease): fitur pembaruan dalam aplikasi membaca
-      # /releases/latest yang hanya mengembalikan release final.
-      - name: Terbitkan GitHub Release + APK
-        if: steps.rel.outputs.exists != 'true'
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          VERSION="${{ steps.ver.outputs.version }}"
-          NOTES="RELEASE_NOTES_v${VERSION}.md"
-          if [ -f "$NOTES" ]; then
-            gh release create "v${VERSION}" "Novera-v${VERSION}.apk" \
-              --repo "$GITHUB_REPOSITORY" \
-              --title "Novera v${VERSION}" \
-              --notes-file "$NOTES"
-          else
-            gh release create "v${VERSION}" "Novera-v${VERSION}.apk" \
-              --repo "$GITHUB_REPOSITORY" \
-              --title "Novera v${VERSION}" \
-              --notes "Novera v${VERSION}"
-          fi
-          echo "Release v${VERSION} terbit (final)."
-
-      - name: Unggah log build (bila gagal)
-        if: failure()
+      - name: Unggah debug APK
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: release-build-log
-          path: release-build.log
+          name: novera-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: warn
+
+      # Blocking: kode tes UI/Room instrumentasi wajib tetap dapat dikompilasi.
+      # Eksekusinya di emulator tetap lewat workflow manual (API 33).
+      - name: Kompilasi UI test (androidTest)
+        shell: bash
+        run: |
+          set -o pipefail
+          ${GRADLE_CMD} assembleDebugAndroidTest --stacktrace 2>&1 | tee androidtest-compile.log
+
+      - name: Lint (debug)
+        shell: bash
+        run: |
+          set -o pipefail
+          ${GRADLE_CMD} lintDebug --stacktrace 2>&1 | tee lint.log
+
+      - name: Ringkas error (jika gagal)
+        if: failure()
+        shell: bash
+        run: |
+          {
+            echo "### Ringkasan error build/lint"
+            echo '```'
+            grep -hE '^e: |error:|What went wrong|FAILED|Execution failed|Lint found' -A3 build.log lint.log 2>/dev/null | head -150 || true
+            echo '```'
+            echo "Log lengkap ada di artifact **novera-reports** (build.log, lint.log, laporan HTML)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Unggah laporan & log lengkap
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: novera-reports
+          path: |
+            build.log
+            lint.log
+            androidtest-compile.log
+            app/build/reports/**
+            app/build/test-results/**
+            app/schemas/**
           if-no-files-found: ignore
