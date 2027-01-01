@@ -34,11 +34,12 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 /**
- * BackupRunner (v0.9.35) — jembatan Android untuk sistem cadangan ZIP:
+ * BackupRunner (v0.9.40) — jembatan Android untuk sistem cadangan ZIP:
  * - tulis ZIP ATOMIK (cacheDir dulu → verifikasi → stream ke folder SAF), jadi
  *   crash di tengah jalan tidak pernah merusak arsip lama;
  * - daftar / hapus / bagikan berkas cadangan di folder SAF pilihan pengguna;
- * - pemulihan penuh (manifest + fallback arsip lama) dengan progres nyata.
+ * - pemulihan penuh (manifest + fallback arsip lama) dengan progres nyata,
+ *   verifikasi checksum, dan ringkasan hasil.
  *
  * Seluruh fungsi I/O WAJIB dipanggil dari dispatcher background (Dispatchers.IO).
  */
@@ -139,7 +140,7 @@ object BackupRunner {
     /**
      * Jalankan backup SEKARANG. Langkah:
      * 1. validasi folder (izin dicabut → gagal jelas, bukan senyap);
-     * 2. susun manifest + entri ZIP dari `NovelStore` (teks, gambar, JSON);
+     * 2. susun manifest + entri ZIP dari `NovelStore` (teks, gambar, JSON, checksum);
      * 3. tulis ke `cacheDir` dulu → verifikasi (entri > 0, ukuran > 0);
      * 4. stream ke folder SAF dengan nama `NoveraBackup_..._auto/manual.zip`;
      * 5. catat status di [BackupPrefs] + pangkas retensi `*_auto.zip`.
@@ -160,7 +161,10 @@ object BackupRunner {
         NovelStore.volumes.forEach { v -> volumeCoverImages[v.id] = coverBytes(context, v.title, v.cover, v.coverPath) }
         NovelStore.characters.forEach { k -> portraitImages[k.id] = portraitBytes(context, k) }
 
-        val entries = NoveraBackup.planEntries(manifest, contentMap, coverImages, volumeCoverImages, portraitImages)
+        val entries = NoveraBackup.planEntries(
+            manifest, contentMap, coverImages, volumeCoverImages, portraitImages,
+            settingsJson(context)
+        )
         if (entries.size < 2) throw IllegalStateException("Tidak ada data untuk dicadangkan")
 
         // 1) tulis dulu di cacheDir (atomic-staging)
@@ -231,7 +235,26 @@ object BackupRunner {
         val info = Class.forName("com.novera.app.BuildConfig")
             .getField("VERSION_NAME").get(null) as String
         info
-    }.getOrDefault("0.9.35")
+    }.getOrDefault("0.9.40")
+
+    /**
+     * v0.9.40: pengaturan non-rahasia untuk `PENGATURAN_NOVERA/pengaturan.json`.
+     * TIDAK memuat token, kredensial, atau google-services.json.
+     */
+    private fun settingsJson(context: Context): String {
+        val prefs = BackupPrefs.get(context)
+        return org.json.JSONObject()
+            .put("appVersion", currentVersion())
+            .put("autoBackup", prefs.autoEnabled)
+            .put("frekuensi", prefs.freq.label)
+            .put("retensiAutoZip", if (prefs.retentionCount <= 0) "Tanpa batas" else "${prefs.retentionCount} terbaru")
+            .put("backupSaatBerubah", prefs.onlyWhenChanged)
+            .put("backupSaatMenulis", if (prefs.editBackupMinutes > 0) "${prefs.editBackupMinutes} menit" else "Nonaktif")
+            .put("folderCadangan", LibraryFolder.name)
+            .put("tema", com.novera.app.data.Flags.theme)
+            .put("catatan", "Berkas ini tidak berisi kredensial, token, atau rahasia apa pun.")
+            .toString(2)
+    }
 
     // ------------------------------------------------------- mapping domain→entity
 
@@ -391,6 +414,8 @@ object BackupRunner {
     /**
      * Baca HANYA `novera_manifest.json` dari ZIP (stream berhenti di entri itu) —
      * dipakai dialog "Cadangan ditemukan" agar cepat tanpa ekstraksi penuh.
+     * v0.9.40: cocokkan dengan `endsWith` karena manifest kini berada di dalam
+     * folder `Novera_Backup/` (schema 2); arsip lama tanpa awalan tetap ketemu.
      */
     fun readManifestJson(context: Context, uri: Uri?): org.json.JSONObject? {
         if (uri == null) return null
@@ -399,7 +424,7 @@ object BackupRunner {
                 ZipInputStream(input.buffered()).use { zip ->
                     var entry = zip.nextEntry
                     while (entry != null) {
-                        if (entry.name.trimStart('/').equals(NoveraBackup.MANIFEST_NAME, true)) {
+                        if (entry.name.trimStart('/').endsWith(NoveraBackup.MANIFEST_NAME, true)) {
                             return@runCatching org.json.JSONObject(String(zip.readBytes(), Charsets.UTF_8))
                         }
                         zip.closeEntry()
@@ -436,16 +461,28 @@ object BackupRunner {
 
     /**
      * Pulihkan ZIP ke `NovelStore`. [onProgress] menerima teks seperti
-     * "Memulihkan Bab 5/42…". Aman terhadap ZIP rusak: `Result.failure` jelas.
+     * "Memulihkan Bab 5/42…" — pemanggil wajib meneruskannya ke main thread
+     * bila teks itu dipakai untuk memperbarui dialog (lihat RestoreOffer).
+     *
+     * v0.9.40: mengembalikan [NoveraBackup.RestoreResult] berisi jumlah tiap jenis
+     * data + jumlah gambar + peringatan checksum + daftar langkah yang gagal,
+     * dipakai dialog "Pemulihan selesai". Aman terhadap ZIP rusak.
      */
-    fun restore(context: Context, zipUri: Uri, onProgress: (String) -> Unit = {}): Result<Int> = runCatching {
+    fun restore(
+        context: Context,
+        zipUri: Uri,
+        onProgress: (String) -> Unit = {}
+    ): Result<NoveraBackup.RestoreResult> = runCatching {
         onProgress("Membaca arsip…")
         val entries = readZipEntries(context, zipUri)
         if (entries.isEmpty()) throw IllegalStateException("ZIP kosong atau rusak")
+        onProgress("Memeriksa integritas arsip…")
+        val badChecksums = NoveraBackup.checksumMismatches(entries)
         val payload = NoveraBackup.restorePayloadFrom(entries)
             ?: throw IllegalStateException("Arsip tidak dikenali sebagai cadangan Novera")
-        kotlinx.coroutines.runBlocking {
+        val result = kotlinx.coroutines.runBlocking {
             NovelStore.restoreFull(payload) { msg -> onProgress(msg) }
         }
+        result.copy(checksumWarnings = badChecksums)
     }
 }
