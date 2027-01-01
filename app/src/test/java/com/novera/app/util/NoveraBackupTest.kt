@@ -301,7 +301,7 @@ class NoveraBackupTest {
         val mangled = entries.associate { e ->
             val p = e.path.removePrefix("${NoveraBackup.ROOT}/")
                 .replace("Sampul.jpg", "SAMPUL.JPG")
-                .replace("01_Pintu Terbuka.txt", "01_pintu_terbuka.TXT")
+                .replace("01_Pintu Terbuka.txt", "01_PINTU TERBUKA.TXT")
             "/$p" to (e.text?.toByteArray(Charsets.UTF_8) ?: e.bytes ?: ByteArray(0))
         }
         val payload = NoveraBackup.restorePayloadFrom(mangled)!!
