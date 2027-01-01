@@ -52,7 +52,7 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * MANAJEMEN BERKAS (v0.9.35 — perombakan penuh).
+ * MANAJEMEN BERKAS (v0.9.40 — perombakan penuh + perbaikan reaktivitas).
  *
  * Layar satu atap untuk:
  * - Kartu status: folder SAF + izin (peringatan bila dicabut), cadangan terakhir,
@@ -61,7 +61,16 @@ import java.util.Locale
  * - Tab NASKAH: hierarki Series → Volume → Season → Arc → Bab berikon + metadata
  *   (jumlah, kata, tanggal), breadcrumb hidup, pencarian, dan menu sortir.
  * - Tab CADANGAN (ZIP): seluruh ZIP nyata di folder SAF dengan badge AUTO/MANUAL
- *   dan menu Restore / Inspect Contents / Share-Export / Delete.
+ *   dan menu Pulihkan / Lihat Isi Arsip / Bagikan / Hapus.
+ *
+ * v0.9.40:
+ * 1. Tab aktif memakai emas hangat di atas pil navy (sebelumnya `gold_ink`
+ *    hampir hitam di atas latar navy gelap — teks "Naskah" nyaris tak terbaca).
+ * 2. Kartu status + daftar naskah ikut menyegar setiap kali data berubah
+ *    (restore/backup), jadi "Backup terakhir: belum ada" dan "Belum ada naskah"
+ *    tidak lagi menggantung padahal data & ZIP sudah ada.
+ * 3. Bila belum pernah backup di perangkat ini tetapi folder sudah berisi ZIP
+ *    (mis. setelah clear data), cadangan terbaru di folder ditampilkan.
  */
 class FileManagerActivity : AppCompatActivity() {
 
@@ -94,6 +103,8 @@ class FileManagerActivity : AppCompatActivity() {
     private var backupJob: Job? = null
     /** Jejak breadcrumb dari simpul terakhir yang dibuka: (kunci, label). */
     private var trail: List<Pair<String, String>> = emptyList()
+    /** v0.9.40: teks dasar kartu cadangan (statistik ZIP dilampirkan async). */
+    private var backupInfoBase: String = ""
 
     private val pickFolder = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri == null) return@registerForActivityResult
@@ -151,14 +162,19 @@ class FileManagerActivity : AppCompatActivity() {
             }
         })
 
+        applyTabStyle()
         renderFolderCard()
         renderAll()
-        // v0.9.35: layar ini reaktif — hasil restore cadangan langsung terlihat.
+        // v0.9.40: layar ini reaktif — hasil restore/backup langsung terlihat,
+        // termasuk kartu status ("Backup terakhir") dan daftar naskah.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                com.novera.app.util.StoreBus.changes.collect {
+                StoreBus.changes.collect {
                     // Activity (bukan Fragment): jangan menggambar setelah layar ditutup.
-                    if (!isFinishing && !isDestroyed) renderAll()
+                    if (!isFinishing && !isDestroyed) {
+                        renderFolderCard()
+                        renderAll()
+                    }
                 }
             }
         }
@@ -178,7 +194,21 @@ class FileManagerActivity : AppCompatActivity() {
 
     private fun switchTab(next: Tab) {
         tab = next
+        applyTabStyle()
         renderAll()
+    }
+
+    /**
+     * v0.9.40: tab aktif = `gold_text` (emas hangat) di atas `bg_pill_soft`
+     * (pil navy). Sebelumnya memakai `gold_ink` (#201A0B, hampir hitam) di atas
+     * navy gelap sehingga teks "Naskah" nyaris tak terbaca.
+     */
+    private fun applyTabStyle() {
+        val filesActive = tab == Tab.FILES
+        tabFiles.setBackgroundResource(if (filesActive) R.drawable.bg_pill_soft else R.drawable.bg_chip)
+        tabFiles.setTextColor(getColor(if (filesActive) R.color.gold_text else R.color.text_secondary))
+        tabBackups.setBackgroundResource(if (!filesActive) R.drawable.bg_pill_soft else R.drawable.bg_chip)
+        tabBackups.setTextColor(getColor(if (!filesActive) R.color.gold_text else R.color.text_secondary))
     }
 
     private fun showSortMenu() {
@@ -234,7 +264,8 @@ class FileManagerActivity : AppCompatActivity() {
         val next = if (prefs.autoEnabled && prefs.freq != BackupPrefs.Freq.MANUAL) {
             getString(R.string.bk_next_line, prefs.freq.label)
         } else getString(R.string.bk_next_manual)
-        tvBackupInfo.text = "$last\n$next"
+        backupInfoBase = "$last\n$next"
+        tvBackupInfo.text = backupInfoBase
         fetchZipStats()
     }
 
@@ -244,10 +275,24 @@ class FileManagerActivity : AppCompatActivity() {
         backupJob = lifecycleScope.launch(Dispatchers.IO) {
             val files = runCatching { BackupRunner.listBackups(this@FileManagerActivity) }.getOrDefault(emptyList())
             val total = files.sumOf { it.sizeBytes }
+            val newest = files.maxByOrNull { it.epochMs }
             withContext(Dispatchers.Main) {
                 if (!isFinishing && !isDestroyed) {
-                    tvBackupInfo.text = tvBackupInfo.text.toString() +
-                        "\n" + getString(R.string.bk_zip_stats, files.size, LibraryArchive.sizeLabel(total))
+                    // v0.9.40: setelah clear data, BackupPrefs kosong padahal folder sudah
+                    // berisi ZIP. Tampilkan cadangan terbaru di folder agar status tidak
+                    // jujur menggantung di "Backup terakhir: belum ada".
+                    val newestLine = if (
+                        BackupPrefs.get(this@FileManagerActivity).lastBackupEpochMs <= 0 &&
+                        newest != null && newest.epochMs > 0
+                    ) {
+                        "\n" + getString(
+                            R.string.bk_folder_newest,
+                            DateFormat.format("d MMM yyyy · HH:mm", Date(newest.epochMs)).toString(),
+                            LibraryArchive.sizeLabel(newest.sizeBytes)
+                        )
+                    } else ""
+                    tvBackupInfo.text = backupInfoBase + newestLine + "\n" +
+                        getString(R.string.bk_zip_stats, files.size, LibraryArchive.sizeLabel(total))
                 }
             }
         }
